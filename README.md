@@ -20,7 +20,7 @@ El objetivo es desarrollar un sistema configurable y reutilizable que permita ad
 | Componente | Tecnología |
 |---|---|
 | Backend | Python + FastAPI |
-| Frontend | React + Vite |
+| Frontend | React + Vite + Tailwind CSS |
 | Base de datos | PostgreSQL |
 | ORM | SQLAlchemy |
 | Migraciones | Alembic |
@@ -67,5 +67,3 @@ El desarrollo de funcionalidades comenzará una vez definidos y documentados los
 Proyecto personal de aprendizaje, ingeniería de software y portafolio profesional.
 
 ---
-
-*Calendar System — Professional Calendar & Scheduling Platform.*
