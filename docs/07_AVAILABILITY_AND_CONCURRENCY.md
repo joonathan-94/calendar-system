@@ -1,0 +1,83 @@
+# 07 — Availability and Concurrency (`Calendar System`)
+
+- **Versión:** 1.0 (base del MVP)
+- **Dependencias:** `02`, `06`, `ADR/0002`, `ADR/0003`, `ADR/0009`
+
+## 1. Generación de cupos
+
+**Entrada:** calendario, recurso (opcional), rango de fechas locales (máximo 31 días), cantidad de bloques.
+
+Por cada recurso activo asociado y cada fecha:
+
+1. Reunir los bloqueos del recurso y de la empresa, y convertirlos a intervalos UTC.
+2. Para cada ventana del día de la semana, convertir sus límites a UTC.
+3. Recorrer las **horas de pared** `inicio_ventana + k × paso`, menores que el fin de la ventana.
+4. Descartar las horas inexistentes (DR-08).
+5. Convertir con `fold=0` (DR-09) y calcular `fin = inicio_utc + bloques × bloque`.
+6. Descartar si `fin` supera el fin de la ventana en UTC.
+7. Descartar si `[inicio, fin)` se solapa con un bloqueo.
+8. Descartar si `[inicio, fin + margen)` se solapa con el `[start_at, occupied_until)` de una reserva no cancelada.
+9. Descartar los pasados y, según el rol, los que incumplen anticipación u horizonte. Para el personal se conserva el cupo en curso hasta que termine su primer bloque, aunque haya anticipación mínima (DR-38).
+
+### Paso y margen
+
+Con bloque de 60 minutos y margen de 15, una grilla cada 60 deja huecos inútiles: la reserva de 09:00 ocupa hasta las 10:15 y el siguiente cupo sería a las 11:00. Con paso de 75 minutos los cupos son 09:00, 10:15 y 11:30. Al configurar un margen, la interfaz sugiere `paso = bloque + margen`.
+
+### Próximo cupo disponible
+
+Usa el mismo motor: avanza por tramos de hasta 31 días desde la fecha pedida, dentro del horizonte del calendario, y devuelve los 5 primeros cupos entre los recursos activos. Si coinciden en hora, ordena por nombre del recurso.
+
+### Conversión de límites
+
+| Caso | Resultado |
+|---|---|
+| Minuto 1440 | 00:00 del día siguiente |
+| Hora inexistente | primer instante válido posterior |
+| Hora ambigua | primera ocurrencia |
+
+`zoneinfo` no lanza error ante una hora inexistente: se detecta convirtiendo a UTC y de vuelta, y comparando la hora de pared.
+
+La respuesta incluye instantes con offset. El frontend los muestra en la zona del recurso y nunca calcula cupos.
+
+## 2. Validación al reservar
+
+La creación y la reprogramación usan **la misma función** que genera los cupos: el inicio solicitado debe ser uno de los cupos válidos para esos bloques. Así no hay dos implementaciones de la regla.
+
+## 3. Transacción de creación
+
+Aislamiento `READ COMMITTED`.
+
+1. Bloquear calendario y recurso con `FOR SHARE`.
+2. Validar asociación, asunto, campos extra y cupo.
+3. Insertar reserva, con `occupied_until` calculado, y evento `created`.
+4. Confirmar. La restricción de exclusión decide las carreras.
+
+Los cambios de configuración (reglas, horarios, bloqueos, desactivaciones) toman esas filas con `FOR UPDATE`. Un bloqueo de toda la empresa toma todos sus recursos en orden de `id`. Así una reserva no se valida contra un horario que está cambiando.
+
+## 4. Reprogramación y cambios de estado
+
+1. Bloquear en orden fijo: calendario, recursos involucrados (por `id`) y reserva (`FOR UPDATE`).
+2. Comparar la versión enviada (DR-39).
+3. Validar permisos, ventana de cambio, estado y, si cambia el intervalo o recurso, el cupo (ignorando la propia reserva).
+4. Actualizar, incrementar `version`, registrar evento.
+
+Las marcas del flujo del día siguen los mismos pasos, sin recalcular el cupo. Dos personas que marcan a la vez no se pisan: la segunda recibe `BOOKING_VERSION_CONFLICT`.
+
+Si la actualización viola la exclusión, la transacción se revierte y la reserva original queda intacta.
+
+## 5. Errores de base de datos
+
+| Situación | Manejo |
+|---|---|
+| `23P01` en `bookings_no_overlap` | `409 BOOKING_TIME_CONFLICT` |
+| `23P01` en ventanas de disponibilidad | `409 AVAILABILITY_RULE_OVERLAP` |
+| `40P01` (interbloqueo) o `40001` | un reintento de la transacción completa; si persiste, `409` |
+| `23505` | `409 DUPLICATE_VALUE` |
+
+Las inserciones concurrentes contra una restricción de exclusión pueden producir interbloqueos; por eso se reintenta.
+
+Un doble clic o un reintento de red no duplica reservas: la segunda petición choca con la exclusión. El cliente, ante un `409`, vuelve a pedir los cupos.
+
+## 6. Cambios que afectan reservas existentes
+
+Al crear un bloqueo, modificar un horario o desactivar un recurso, la respuesta incluye las reservas confirmadas futuras que quedan fuera de disponibilidad. No se cancelan (DR-36) y la agenda las destaca.
