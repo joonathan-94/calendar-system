@@ -1,0 +1,113 @@
+# 08 — API and Errors (`Calendar System`)
+
+- **Versión:** 1.0 (base del MVP)
+- **Dependencias:** `04`, `06`, `07`
+
+## 1. Convenciones
+
+- Base `/api/v1`, JSON (salvo las imágenes de marca y el `.ics`), nombres en `snake_case`.
+- Ningún endpoint recibe la empresa como parámetro: la determina la instancia.
+- Fechas e instantes en ISO 8601; los instantes siempre con offset. Una fecha-hora sin offset se rechaza.
+- Listados con `limit` (máximo 100) y `offset`; respuesta `{items, total}`.
+- Las escrituras exigen `X-CSRF-Token` (salvo el inicio de sesión, que verifica `Origin` y `Content-Type`).
+- OpenAPI generado por FastAPI; los tipos del frontend se derivan de él. La documentación interactiva se desactiva en producción.
+
+## 2. Endpoints
+
+| Método y ruta | Permiso |
+|---|---|
+| `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | — |
+| `POST /auth/password` | sesión |
+| `GET, PATCH /settings` | `settings.manage` |
+| `GET /branding`, `GET /branding/assets/{kind}` | público |
+| `PATCH /settings/branding`, `DELETE /settings/branding` (restaurar) | `settings.manage` |
+| `PUT, DELETE /settings/branding/assets/{kind}` | `settings.manage` |
+| `GET, POST /users`, `PATCH /users/{id}` | `users.manage` |
+| `POST /users/{id}/reset-password` | `users.manage` |
+| `GET /calendars`, `GET /resources` | `catalog.read` |
+| `POST, PATCH /calendars`, `/resources` | `catalog.manage` |
+| `GET /calendar-templates`, `POST /calendars/from-template` | `catalog.manage` |
+| `PUT /calendars/{id}/resources` | `catalog.manage` |
+| `GET /calendars/{id}/fields` | `catalog.read` |
+| `POST, PATCH /calendars/{id}/fields` | `catalog.manage` |
+| `GET, PUT /resources/{id}/availability` | `catalog.read` / `availability.manage` |
+| `GET, POST /availability-blocks`, `DELETE /availability-blocks/{id}` | `availability.manage` |
+| `GET /calendars/{id}/slots?from&to&blocks&resource_id` | `slots.read` |
+| `GET /calendars/{id}/next-slots?from&blocks&resource_id` | `slots.read` |
+| `GET, POST /bookings` | según `04` |
+| `GET, PATCH /bookings/{id}` | según `04` |
+| `POST /bookings/{id}/cancel`, `/complete`, `/no-show` | según `04` |
+| `POST /bookings/{id}/arrive`, `/start`, `/undo-step` | `bookings.close` |
+| `GET /bookings/{id}/calendar.ics` | quien puede ver la reserva |
+| `GET /bookings/{id}/events` | `bookings.history` |
+| `GET /display?calendar_id&resource_id&date` | `display.read` |
+| `GET /health/live`, `GET /health/ready` (sin prefijo) | público |
+
+Sin permiso de lectura total, `GET /bookings` devuelve solo las reservas propias. `GET /bookings` admite un rango máximo de 62 días.
+
+`GET /auth/me` devuelve el usuario, su rol, la lista de **permisos** efectivos, el nombre y la zona horaria de la empresa, la versión en uso y el token CSRF. El frontend usa los permisos para mostrar acciones y artículos de ayuda; el servidor los valida igualmente.
+
+`GET /branding` entrega solo nombre, color, tema inicial, mensaje de ingreso y direcciones de las imágenes, porque la pantalla de ingreso las necesita. Las imágenes llevan su `sha256` en la dirección para poder guardarse en caché.
+
+`POST /calendars/from-template` recibe la plantilla, el nombre del calendario y los nombres de los recursos, y crea todo en una transacción.
+
+El `.ics` usa instantes UTC, el `id` de la reserva como `UID` y `version` como `SEQUENCE`. Es una copia: si la reserva cambia, hay que descargarlo otra vez.
+
+## 3. Ejemplo: crear reserva
+
+```http
+POST /api/v1/bookings
+```
+
+```json
+{
+  "calendar_id": "0b6f…",
+  "resource_id": "9a1c…",
+  "start_at": "2026-05-11T09:00:00-04:00",
+  "blocks": 2,
+  "subject": "Luna, control anual",
+  "extra_data": { "species": "dog" }
+}
+```
+
+`201` devuelve la reserva con `end_at`, `status`, `version` y `timezone`. Modificar exige `version` en el cuerpo.
+
+## 4. Errores
+
+Formato `application/problem+json` (RFC 9457) con dos extensiones: `code` estable y `errors` por campo.
+
+```json
+{
+  "type": "about:blank",
+  "title": "El horario ya está ocupado",
+  "status": 409,
+  "code": "BOOKING_TIME_CONFLICT",
+  "request_id": "…"
+}
+```
+
+El frontend decide por `code`, nunca por el texto. No se exponen trazas ni detalles de SQL.
+
+| HTTP | `code` | Causa |
+|---|---|---|
+| 401 | `INVALID_CREDENTIALS` | Inicio de sesión rechazado |
+| 401 | `UNAUTHENTICATED` | Sin sesión válida |
+| 403 | `FORBIDDEN` | Falta permiso |
+| 403 | `CSRF_FAILED` | Token u origen inválido |
+| 403 | `PASSWORD_CHANGE_REQUIRED` | Contraseña temporal |
+| 404 | `NOT_FOUND` | No existe o no es visible para el usuario |
+| 409 | `BOOKING_TIME_CONFLICT` | Solapamiento |
+| 409 | `BOOKING_VERSION_CONFLICT` | La reserva cambió |
+| 409 | `BOOKING_INVALID_TRANSITION` | Estado no lo permite |
+| 409 | `BOOKING_CHANGE_WINDOW_CLOSED` | Fuera de la ventana de cambio |
+| 409 | `AVAILABILITY_RULE_OVERLAP` | Tramos superpuestos o contiguos |
+| 409 | `DUPLICATE_VALUE` | Valor único repetido |
+| 409 | `LAST_ADMIN` | Dejaría la instancia sin administrador |
+| 413 | `ASSET_TOO_LARGE` | Imagen de más de 512 KB |
+| 422 | `ASSET_INVALID` | Formato no admitido o imagen dañada |
+| 422 | `VALIDATION_ERROR` | Petición mal formada |
+| 422 | `EXTRA_DATA_INVALID` | Campos extra |
+| 422 | `FIELD_LIMIT_REACHED` | Más de 10 campos activos |
+| 422 | `BOOKING_SLOT_UNAVAILABLE` | Inicio fuera de la grilla, ventana o bloqueado |
+| 422 | `BOOKING_OUT_OF_RANGE` | Pasado, anticipación u horizonte |
+| 500 | `INTERNAL_ERROR` | Fallo no previsto |

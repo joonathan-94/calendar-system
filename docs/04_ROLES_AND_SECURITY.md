@@ -1,0 +1,79 @@
+# 04 — Roles and Security (`Calendar System`)
+
+- **Versión:** 1.0 (base del MVP)
+- **Dependencias:** `02`, `ADR/0001`, `ADR/0004`
+
+## 1. Modelo de autorización
+
+Cada usuario tiene un rol. El código no pregunta por roles sino por **permisos**; la correspondencia rol → permisos vive en un único módulo. Así se puede agregar un rol sin tocar los casos de uso.
+
+## 2. Matriz de permisos
+
+| Permiso | admin | supervisor | operator | requester | viewer |
+|---|:-:|:-:|:-:|:-:|:-:|
+| `settings.manage` (datos y marca de la empresa) | ✔ | | | | |
+| `users.manage` | ✔ | | | | |
+| `catalog.manage` (calendarios, recursos, campos, plantillas) | ✔ | | | | |
+| `availability.manage` (horarios y bloqueos) | ✔ | ✔ | | | |
+| `catalog.read` | ✔ | ✔ | ✔ | ✔ | |
+| `slots.read` | ✔ | ✔ | ✔ | ✔ | |
+| `bookings.create` | ✔ | ✔ | ✔ | ✔ | |
+| `bookings.read_all` | ✔ | ✔ | ✔ | | |
+| `bookings.read_own` | ✔ | ✔ | ✔ | ✔ | |
+| `bookings.change_all` (reprogramar, cancelar) | ✔ | ✔ | ✔ | | |
+| `bookings.change_own` | ✔ | ✔ | ✔ | ✔ | |
+| `bookings.override_window` | ✔ | ✔ | | | |
+| `bookings.close` (flujo del día, completar, inasistencia) | ✔ | ✔ | ✔ | | |
+| `bookings.history` | ✔ | ✔ | ✔ | | |
+| `display.read` | ✔ | ✔ | ✔ | | ✔ |
+
+"Propia" significa creada por el usuario (`requested_by_user_id`).
+
+## 3. Autenticación y sesiones
+
+Base en `ADR/0004`.
+
+- Contraseñas con **Argon2id**. Largo mínimo 12, sin reglas de composición; se rechazan las contraseñas más comunes.
+- Token de sesión de 256 bits; en la base se guarda su SHA-256.
+- Cookie `HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` activado salvo en desarrollo. En producción se llama `__Host-cs_session`, sin atributo `Domain`, para que no se comparta entre subdominios.
+- Duración: 12 horas, con cierre por 2 horas de inactividad.
+- **Sesión de pantalla:** 30 días, sin cierre por inactividad, solo para usuarios `viewer`.
+- Cambiar la contraseña, el rol o desactivar un usuario revoca sus sesiones (DR-43).
+- 5 intentos fallidos bloquean la cuenta 15 minutos. La respuesta es la misma para correo inexistente, contraseña errada o cuenta bloqueada.
+
+### Alta y recuperación sin correo
+
+1. La empresa y su primer `admin` se crean por línea de comandos al desplegar.
+2. El `admin` crea usuarios con un rol y una contraseña temporal que debe cambiarse al primer ingreso.
+3. El `admin` restablece contraseñas y desactiva usuarios.
+4. Si ningún `admin` puede ingresar, se recupera el acceso por línea de comandos en el servidor.
+
+## 4. Protecciones de la aplicación
+
+| Riesgo | Control |
+|---|---|
+| Acceso a reservas ajenas | Permiso y propiedad verificados en cada caso de uso; respuesta `404` ante lo que no se puede ver. |
+| Cruce entre clientes | Instancias separadas: base, usuario de base de datos, `SECRET_KEY`, dirección y cookie propios. |
+| CSRF | Frontend y API en el mismo origen; verificación de `Origin` y cabecera `X-CSRF-Token` en toda escritura. El token es un HMAC del identificador de sesión y se entrega en `GET /auth/me`. |
+| XSS | Escape de React, sin HTML crudo, `Content-Security-Policy` restrictiva. |
+| Inyección SQL | Consultas parametrizadas con SQLAlchemy. |
+| Archivos de marca | Solo PNG, JPEG o WebP, verificados por contenido; máximo 512 KB y 2048 px por lado. Se vuelven a codificar, lo que elimina metadatos. SVG no se acepta porque puede contener código. |
+| Asignación masiva | Esquemas Pydantic que rechazan atributos no declarados. |
+| Cabeceras | `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`; HSTS cuando hay HTTPS. |
+| Secretos | Variables de entorno; `.env` fuera del repositorio. |
+| Dependencias | Versiones fijadas y auditoría (`pip-audit`, `npm audit`). |
+
+## 5. Red local y HTTPS
+
+Con HTTP en una red local, las contraseñas, la cookie y los datos viajan sin cifrar. HTTP se acepta **solo** en `localhost` durante el desarrollo. Para cualquier uso desde otros dispositivos se requiere HTTPS (ver `DEPLOYMENT_ARCHITECTURE.md`).
+
+## 6. Datos personales
+
+El cliente o asunto y los campos extra pueden contener datos personales, incluso de salud.
+
+- Recolectar solo lo necesario; en la vista de sala quedan ocultos por defecto.
+- El texto de confirmación y el `.ics` incluyen solo empresa, asunto, recurso y horario, nunca campos extra.
+- La marca es pública, porque se muestra antes de ingresar: no debe contener datos internos.
+- No escribir sus valores en registros ni en mensajes de error.
+- Usar datos ficticios en desarrollo, pruebas y capturas de portafolio.
+- **Antes de vender o usar con datos reales:** revisar la legislación chilena de protección de datos (Ley 19.628 y su reforma, Ley 21.719) con asesoría legal. Según fuentes secundarias consultadas en diciembre de 2026, la entrada en vigencia de la reforma se aplazó al 15 de octubre de 2027; debe confirmarse en la fuente oficial. El MVP no incluye herramientas de exportación ni anonimización.
