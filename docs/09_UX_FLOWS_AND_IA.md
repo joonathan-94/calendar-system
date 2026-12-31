@@ -1,0 +1,187 @@
+# 09 — UX Flows and Information Architecture (`Calendar System`)
+
+- **Versión:** 1.0 (base del MVP)
+- **Dependencias:** `03`, `04`
+
+## 1. Principios
+
+- Diseño **mobile first**; la misma aplicación se adapta, no hay versiones separadas.
+- Agendar en la menor cantidad de pasos posible.
+- Se muestra solo lo que el rol puede hacer (el servidor igualmente lo valida).
+- Nada depende de pasar el cursor por encima ni de arrastrar.
+
+## 2. Mapa de pantallas
+
+| Ruta | Contenido | Roles |
+|---|---|---|
+| `/login` | Ingreso y cambio obligatorio de contraseña | todos |
+| `/agenda` | Vista día y semana con filtros | admin, supervisor, operator |
+| `/reservas` | Lista y búsqueda; para `requester`, "Mis reservas" | todos salvo viewer |
+| `/reservas/nueva` | Asistente de reserva | todos salvo viewer |
+| `/reservas/:id` | Detalle, acciones, historial | según permiso |
+| `/admin/calendarios` | Plantillas, color, reglas, recursos asociados, formulario | admin |
+| `/admin/recursos` | Recursos y horarios | admin; horarios también supervisor |
+| `/admin/bloqueos` | Feriados y ausencias | admin, supervisor |
+| `/admin/usuarios` | Usuarios y roles | admin |
+| `/admin/empresa` | Nombre, zona horaria y apariencia (ver §8) | admin |
+| `/pantalla` | Vista de sala | viewer y quienes tengan `display.read` |
+| `/ayuda` | Manual de usuario (ver §6) | todos; antes de ingresar, solo ayuda de acceso |
+
+## 3. Flujos
+
+### Crear reserva
+
+1. Elegir calendario.
+2. Elegir recurso (o "cualquiera") y cantidad de bloques.
+3. Elegir cupo: los próximos disponibles aparecen primero; también se puede elegir otra fecha.
+4. Indicar cliente o asunto y completar los campos extra.
+5. Confirmar y ver el resumen, con **Copiar confirmación** y **Agregar a mi calendario** (`.ics`).
+
+Si el cupo se ocupó entretanto: mensaje claro, cupos actualizados y **los datos ya escritos se conservan**.
+
+### Reprogramar
+
+Desde el detalle: nueva fecha y cupo, resumen "antes / después", confirmar. Ante `BOOKING_VERSION_CONFLICT`, recargar y mostrar qué cambió.
+
+### Cancelar
+
+Confirmación con motivo opcional. Si la ventana cerró, el botón explica por qué; `admin` y `supervisor` ven un aviso de excepción.
+
+### Flujo del día
+
+En la agenda y en el detalle, un botón principal muestra el siguiente paso: **Llegó → Iniciar atención → Terminar**. Cada paso ofrece **Deshacer** durante unos segundos y luego desde el detalle (terminar es definitivo y pide confirmación). El cupo en curso se identifica como **Atender ahora** para quien llega sin cita.
+
+### Configurar un rubro
+
+Elegir una plantilla (veterinaria, centro médico, andén de carga, cancha, agenda ejecutiva o comenzar en blanco), nombrar el calendario y los recursos, revisar el horario sugerido y crear. Todo queda editable.
+
+### Vista de sala
+
+Agenda del día en letra grande, hora actual destacada, avance de cada reserva (llegó, en atención), refresco cada 30 segundos, sin controles de escritura. Si pierde conexión, muestra la hora de la última actualización y reintenta.
+
+## 4. Adaptación por dispositivo
+
+| Ancho | Agenda |
+|---|---|
+| menor a 768 px | un día, lista por hora, un recurso a la vez |
+| 768–1279 px | un día con columnas por recurso |
+| 1280 px o más | semana o día multirrecurso |
+| Pantalla de sala | alto contraste y tipografía ampliada |
+
+Televisores antiguos pueden no tener un navegador compatible (ver RNF-01); en ese caso se conecta un equipo o dispositivo con un navegador actual.
+
+## 5. Accesibilidad y presentación
+
+- WCAG 2.2 AA: contraste, foco visible, navegación por teclado, etiquetas en formularios, errores anunciados.
+- El estado nunca se comunica solo con color.
+- Objetivos táctiles de al menos 44 px.
+- Temas y animaciones: ver §7.
+- Textos en español, centralizados para poder traducirlos. Formatos con `Intl` (`es-CL`).
+- La zona horaria se muestra cuando difiere de la del dispositivo.
+- Todo estado tiene vista de carga, vacío y error.
+
+## 6. Ayuda y manual de usuario
+
+### Acceso
+
+- Botón **Ayuda** (`?` con texto accesible) siempre en el mismo lugar de la cabecera, en todas las pantallas.
+- Abre el artículo de la pantalla actual, con acceso al índice completo. En teléfono ocupa toda la pantalla; en escritorio, un panel lateral que no hace perder lo ya escrito en un formulario.
+- En la pantalla de ingreso explica cómo acceder y a quién pedir un restablecimiento.
+- En la vista de sala es un botón discreto.
+
+### Contenido por permiso
+
+Cada artículo declara el permiso que requiere y las pantallas a las que corresponde. Se muestran los permitidos al usuario; si cambia su rol, cambia el manual. Al pie se indica la versión en uso.
+
+| Artículos | Permiso | Quiénes los ven |
+|---|---|---|
+| Ingreso, contraseña, zonas horarias, estados de una reserva | sesión iniciada | todos |
+| Crear una reserva; mis reservas; reprogramar, cancelar y ventana de cambio | `bookings.create` | admin, supervisor, operator, requester |
+| Agenda, filtros y búsqueda | `bookings.read_all` | admin, supervisor, operator |
+| Flujo del día, completar, inasistencia e historial | `bookings.close` | admin, supervisor, operator |
+| Cambios fuera de la ventana | `bookings.override_window` | admin, supervisor |
+| Horarios, pausas, bloqueos y reservas afectadas | `availability.manage` | admin, supervisor |
+| Plantillas, calendarios, recursos y campos extra | `catalog.manage` | admin |
+| Usuarios y roles | `users.manage` | admin |
+| Datos y apariencia de la empresa | `settings.manage` | admin |
+| Vista de sala | `display.read` | admin, supervisor, operator, viewer |
+
+### Formato de cada artículo
+
+1. Para qué sirve.
+2. Pasos numerados, con los mismos nombres que muestra la interfaz.
+3. Problemas frecuentes y qué hacer ante cada mensaje de error.
+
+Lenguaje sencillo, sin términos técnicos. Si se usan capturas, con datos ficticios. El filtrado por permiso es para claridad, no una medida de seguridad: el manual no contiene información sensible.
+
+## 7. Sistema visual, temas y movimiento
+
+### Temas
+
+- Tres opciones: **claro**, **oscuro** y **sistema**. La elección se guarda en el navegador. Quien no ha elegido ve el tema inicial definido por la empresa (de fábrica, el del sistema).
+- Los colores se definen como **variables semánticas** (fondo, superficie, borde, texto, texto secundario, acento y estados). Los componentes no usan colores fijos.
+- El tema se aplica antes de pintar la página, con un script propio en archivo aparte (compatible con la política de seguridad de contenido), para evitar destellos.
+
+| Aspecto | Claro | Oscuro |
+|---|---|---|
+| Fondo | gris muy suave; tarjetas blancas | gris azulado profundo, nunca negro puro |
+| Elevación | sombras suaves | superficies progresivamente más claras |
+| Acento y estados | tonos saturados | tonos menos saturados, recalibrados para contraste |
+| Líneas de la agenda | grises tenues | bordes translúcidos |
+| Texto | gris casi negro | blanco atenuado |
+
+La vista de sala usa alto contraste, oscuro por defecto, y desplaza levemente su contenido cada cierto tiempo para reducir marcas en la pantalla.
+
+### Estados de reserva
+
+Cada estado tiene color, icono y texto: **confirmada** (azul), **completada** (verde), **inasistencia** (ámbar), **cancelada** (neutro, texto tachado). Los avances **llegó** y **en atención** se muestran con icono y texto sobre la reserva confirmada.
+
+Para que los colores no compitan: la marca se usa en botones, enlaces y selección; el calendario, en una franja lateral de la tarjeta; el estado, en su icono y etiqueta.
+
+### Cambio de tema
+
+Revelado circular desde el botón, de unos 300 ms, con la API View Transitions. Es una mejora progresiva: en navegadores sin soporte (anteriores a Chrome 111, Safari 18 o Firefox 144) o con movimiento reducido, el cambio es inmediato.
+
+### Movimiento
+
+| Duración | Uso |
+|---|---|
+| 120 ms | respuesta al tocar o pulsar, estados de foco |
+| 200 ms | menús, diálogos, avisos |
+| 300 ms | panel de ayuda, cambio de tema |
+
+| Momento | Animación |
+|---|---|
+| Cambiar de día o semana | deslizamiento corto en la dirección elegida |
+| Abrir panel o diálogo | entrada lateral o aparición con leve escala |
+| Crear o mover una reserva | resaltado breve en la agenda |
+| Cargar datos | esqueletos con la forma del contenido |
+| Asistente de reserva | transición entre pasos que indica avance o retroceso |
+| Avanzar en el flujo del día | el icono y la etiqueta se transforman en el siguiente paso |
+| Refresco de la sala | fundido suave solo de lo que cambió |
+
+Reglas:
+
+- Cada animación comunica algo (origen, dirección o cambio); no hay adornos en bucle.
+- Se animan `transform` y `opacity`; nunca se bloquea la interacción.
+- Con `prefers-reduced-motion` se eliminan desplazamientos, escalas y revelados.
+- Nada parpadea.
+- Primero CSS; una librería de animación (con licencia permisiva) solo si CSS no alcanza.
+
+## 8. Apariencia de la empresa
+
+En `/admin/empresa`, sección **Apariencia**, el `admin` configura:
+
+| Opción | Detalle |
+|---|---|
+| Logo | Uno para tema claro y otro opcional para oscuro. Sin logo se muestra el nombre. |
+| Icono | El de la pestaña del navegador. |
+| Color principal | Colores sugeridos o uno propio. |
+| Tema inicial | Claro, oscuro o el del sistema; cada persona puede cambiarlo. |
+| Mensaje de ingreso | Texto breve en la pantalla de inicio de sesión. |
+| Logo en la vista de sala | Mostrar u ocultar. |
+
+- **Vista previa en vivo** con cabecera, botones, una reserva y el ingreso, en ambos temas a la vez. Nada cambia para los demás hasta **Guardar**.
+- **Color siempre legible:** a partir del color elegido se calculan las variantes de cada tema (botón, texto, fondo suave) ajustando la luminosidad hasta cumplir AA. Si el tono visible difiere del elegido, se avisa.
+- **Restaurar** vuelve a la apariencia base, con confirmación.
+- La marca se guarda también en el navegador para aplicarla antes de pintar, sin destellos.
