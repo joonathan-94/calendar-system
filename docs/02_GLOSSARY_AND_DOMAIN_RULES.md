@@ -88,6 +88,7 @@ Los identificadores son estables: no se renumeran.
 - **DR-21 (Transiciones):** desde `confirmed` a `cancelled`, `completed` o `no_show`. Los demás estados son terminales. `completed` se registra a partir de `start_at` o si la atención ya comenzó. `no_show` se registra a partir de `start_at`, sin llegada marcada y si el calendario lo permite.
 - **DR-22 (Auditoría):** toda creación, modificación y cambio de estado registra un evento con actor, instante y valores anteriores.
 - **DR-37 (Reprogramación):** se modifica la misma reserva (inicio, bloques o recurso del mismo calendario) de forma atómica y se audita. Cambiar de calendario requiere cancelar y crear.
+- **DR-49 (Edición sin mover):** mientras la reserva esté `confirmed`, quien puede cambiarla puede editar el cliente o asunto y los campos extra. No cambia el cupo, por lo que no aplica la ventana de cambio. Exige versión (DR-39) y queda auditada. Una reserva en estado terminal no se edita.
 - **DR-45 (Flujo del día):** en calendarios que lo activan, una reserva `confirmed` puede marcar llegada (el día local de la reserva) y luego inicio de atención; iniciar sin llegada registra ambas. Las marcas no cambian el estado, se pueden deshacer mientras siga `confirmed` y quedan auditadas. Con la atención iniciada no se reprograma ni cancela; reprogramar borra la llegada.
 - **DR-38 (Anticipación):** no se crean ni mueven reservas al pasado. Excepción: `admin`, `supervisor` y `operator` pueden tomar el cupo en curso mientras no termine su primer bloque. La anticipación mínima y el horizonte máximo del calendario aplican a `operator` y `requester`.
 
@@ -128,10 +129,11 @@ Los identificadores son estables: no se renumeran.
 |---|---|---|---|
 | — | Crear | `confirmed` | DR-11 a DR-17, DR-26, DR-38, DR-44 |
 | `confirmed` | Reprogramar | `confirmed` | DR-15, DR-23/24, DR-37, DR-39 |
+| `confirmed` | Editar asunto o campos extra | `confirmed` | DR-39, DR-49 |
 | `confirmed` | Marcar llegada o inicio, o deshacer | `confirmed` | DR-39, DR-45 |
 | `confirmed` | Cancelar | `cancelled` | DR-23/24, DR-39, DR-45 |
-| `confirmed` | Completar | `completed` | DR-21 |
-| `confirmed` | Registrar inasistencia | `no_show` | DR-21 |
+| `confirmed` | Completar | `completed` | DR-21, DR-39 |
+| `confirmed` | Registrar inasistencia | `no_show` | DR-21, DR-39 |
 
 ## 5. Casos de cambio de horario (`America/Santiago`)
 
