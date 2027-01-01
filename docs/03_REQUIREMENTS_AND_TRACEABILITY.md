@@ -67,18 +67,30 @@ Las cifras de RNF-06 son objetivos de diseño, no mediciones.
 | RF-07 | DR-07, DR-13 | `/resources/{id}/availability` | `availability_rules` | TC-AVL |
 | RF-08 | DR-35, DR-36 | `/availability-blocks` | `availability_blocks` | TC-AVL |
 | RF-09 | DR-27 a DR-30 | `/calendars/{id}/fields` | `calendar_fields` | TC-FORM |
-| RF-10 | DR-08, DR-09, DR-15 | `/calendars/{id}/slots` | — (derivado) | TC-AVL, TC-DST |
+| RF-10 | DR-08, DR-09, DR-15, DR-35, DR-38, DR-44 | `/calendars/{id}/slots` | — (derivado) | TC-AVL, TC-DST |
 | RF-11 | DR-11 a DR-20, DR-26, DR-38, DR-44 | `POST /bookings` | `bookings`, `booking_events` | TC-BOOK, TC-CONC |
 | RF-12, RF-18 | DR-40 | `GET /bookings` | `bookings` | TC-SEC |
-| RF-13 | DR-23, DR-24, DR-37, DR-39 | `PATCH /bookings/{id}` | `bookings`, `booking_events` | TC-BOOK, TC-CONC |
-| RF-14, RF-15 | DR-18, DR-21 | `/bookings/{id}/cancel`, `/complete`, `/no-show` | `bookings`, `booking_events` | TC-BOOK |
+| RF-13 | DR-23, DR-24, DR-37, DR-39, DR-49 | `PATCH /bookings/{id}` | `bookings`, `booking_events` | TC-BOOK, TC-CONC |
+| RF-14, RF-15 | DR-18, DR-21, DR-23, DR-24, DR-39, DR-45 | `/bookings/{id}/cancel`, `/complete`, `/no-show` | `bookings`, `booking_events` | TC-BOOK |
 | RF-16 | DR-22 | `/bookings/{id}/events` | `booking_events` | TC-BOOK |
 | RF-17 | DR-40 | `/display` | `bookings` | TC-SEC |
 | RF-19 | DR-01, DR-42 | CLI | `company_settings`, `users` | TC-CLI |
-| RF-20, RF-21, RF-22 | DR-03 | `GET /auth/me` (permisos y versión) | — (contenido en el frontend) | TC-HELP |
+| RF-20, RF-21, RF-22 | DR-02 | `GET /auth/me` (permisos y versión) | — (contenido en el frontend) | TC-HELP |
 | RF-23 | — | — | — (preferencia en el navegador) | TC-UI |
 | RF-24 | DR-21, DR-45 | `/bookings/{id}/arrive`, `/start`, `/undo-step` | `bookings`, `booking_events` | TC-FLOW |
 | RF-25 | DR-46 | `/calendar-templates`, `/calendars/from-template` | `calendars`, `calendar_fields`, `resources`, `availability_rules` | TC-CAT |
 | RF-26 | DR-15, DR-38 | `/calendars/{id}/next-slots` | — (derivado) | TC-AVL |
 | RF-27 | DR-32, DR-40 | `/bookings/{id}/calendar.ics` | `bookings` | TC-BOOK |
 | RF-28 | DR-47, DR-48 | `/branding`, `/settings/branding` | `company_settings`, `brand_assets` | TC-BRAND |
+
+Reglas que no dependen de un solo requisito:
+
+| Regla | Dónde se verifica |
+|---|---|
+| DR-05 | Tipos de columna en `06`; TC-DST |
+| DR-06 | Restricción de exclusión; TC-CONC (intervalos adyacentes) |
+| DR-10 | TC-DST y TC-BOOK (cambio de margen sin efecto en reservas existentes) |
+| DR-25, DR-31, DR-33 | Exclusiones: revisión de alcance, sin prueba automática |
+| DR-34 | RNF-01 y RNF-04 |
+
+La fase en que se construye cada requisito está en `12`.

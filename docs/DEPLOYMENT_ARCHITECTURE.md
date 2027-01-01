@@ -40,7 +40,7 @@ Navegadores --HTTPS--> Proxy (p. ej. Caddy) --> Uvicorn (API + frontend) --> Pos
 
 ## 4. Desplegar una instancia nueva
 
-1. Crear la base de datos y su usuario.
+1. Crear el usuario de base de datos y una base de su propiedad, para que las migraciones puedan habilitar `btree_gist`.
 2. Definir las variables de entorno.
 3. Desplegar una versión etiquetada y ejecutar las migraciones.
 4. Inicializar la empresa y el primer `admin` por línea de comandos.
@@ -49,11 +49,11 @@ Navegadores --HTTPS--> Proxy (p. ej. Caddy) --> Uvicorn (API + frontend) --> Pos
 
 ## 5. Actualizar una instancia
 
-1. Respaldar la base de datos.
-2. Instalar dependencias desde los archivos de bloqueo.
-3. Compilar el frontend.
+1. Preparar la versión etiquetada: dependencias desde los archivos de bloqueo y frontend ya compilado, el mismo para todas las instancias (ADR-0010).
+2. Detener la aplicación, para que no entren datos después del respaldo.
+3. Respaldar la base de datos.
 4. Ejecutar `alembic upgrade head` como paso separado, no al arrancar la aplicación.
-5. Reiniciar y verificar `/health/ready`.
+5. Iniciar y verificar `/health/ready`.
 
 Se actualiza un cliente a la vez. Si falla, se restaura el respaldo y la versión anterior.
 

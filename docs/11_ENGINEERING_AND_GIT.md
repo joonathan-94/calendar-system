@@ -6,8 +6,9 @@
 
 | Herramienta | Versión |
 |---|---|
-| Python | 3.12 o superior, con entorno virtual |
-| Node | 24 LTS |
+| Python | 3.12 o superior |
+| uv | actual; crea el entorno virtual y el archivo de bloqueo |
+| Node | 26 LTS |
 | PostgreSQL | 16 o superior |
 | Git | actual |
 
@@ -32,7 +33,7 @@ Los comandos documentados funcionan en Git Bash, Linux y macOS. Las rutas en el 
 | Pruebas | ver `10` |
 | Dependencias | archivos de bloqueo, `pip-audit`, `npm audit` |
 
-La integración continua automática se evaluará cuando exista código.
+Un solo comando local ejecuta todas las comprobaciones, y se usa antes de cada PR. La integración continua automática queda aplazada.
 
 ## 4. Definición de terminado
 
@@ -40,13 +41,13 @@ La integración continua automática se evaluará cuando exista código.
 - Pruebas nuevas y existentes en verde.
 - Migración incluida y reversible cuando cambia el esquema.
 - Sin secretos ni datos reales.
-- Funciona en escritorio y teléfono.
+- Funciona en tamaños de escritorio y teléfono (emulado, ver `10`).
 - Documentación afectada actualizada en el mismo PR.
 - Artículo del manual de usuario creado o actualizado cuando cambia algo que la persona ve.
 
 ## 5. Decisiones de arquitectura
 
-Una decisión relevante y costosa de revertir se registra en `docs/ADR/NNNN-titulo.md` (contexto, decisión, alternativas, consecuencias). Un ADR publicado en `main` no se reescribe: se reemplaza por otro que lo referencia.
+Una decisión relevante y costosa de revertir se registra en `docs/ADR/NNNN-titulo.md` (contexto, decisión, alternativas, consecuencias). Un ADR publicado en `main` no se reescribe: se reemplaza por otro que lo referencia. Para corregir un dato sin cambiar la decisión se agrega al final una nota fechada.
 
 ## 6. Propiedad y licencia
 

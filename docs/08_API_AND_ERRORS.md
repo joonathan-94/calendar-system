@@ -16,8 +16,8 @@
 
 | Método y ruta | Permiso |
 |---|---|
-| `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | — |
-| `POST /auth/password` | sesión |
+| `POST /auth/login` | público |
+| `POST /auth/logout`, `GET /auth/me`, `POST /auth/password` | sesión |
 | `GET, PATCH /settings` | `settings.manage` |
 | `GET /branding`, `GET /branding/assets/{kind}` | público |
 | `PATCH /settings/branding`, `DELETE /settings/branding` (restaurar) | `settings.manage` |
@@ -31,7 +31,8 @@
 | `GET /calendars/{id}/fields` | `catalog.read` |
 | `POST, PATCH /calendars/{id}/fields` | `catalog.manage` |
 | `GET, PUT /resources/{id}/availability` | `catalog.read` / `availability.manage` |
-| `GET, POST /availability-blocks`, `DELETE /availability-blocks/{id}` | `availability.manage` |
+| `GET /availability-blocks` | `bookings.read_all` |
+| `POST /availability-blocks`, `DELETE /availability-blocks/{id}` | `availability.manage` |
 | `GET /calendars/{id}/slots?from&to&blocks&resource_id` | `slots.read` |
 | `GET /calendars/{id}/next-slots?from&blocks&resource_id` | `slots.read` |
 | `GET, POST /bookings` | según `04` |
@@ -44,6 +45,10 @@
 | `GET /health/live`, `GET /health/ready` (sin prefijo) | público |
 
 Sin permiso de lectura total, `GET /bookings` devuelve solo las reservas propias. `GET /bookings` admite un rango máximo de 62 días.
+
+Los bloqueos se leen con `bookings.read_all` porque la agenda los muestra. `requester` no los ve: su motivo puede ser sensible.
+
+Con una contraseña temporal solo se permiten `GET /auth/me`, `POST /auth/password` y `POST /auth/logout`; lo demás responde `PASSWORD_CHANGE_REQUIRED`.
 
 `GET /auth/me` devuelve el usuario, su rol, la lista de **permisos** efectivos, el nombre y la zona horaria de la empresa, la versión en uso y el token CSRF. El frontend usa los permisos para mostrar acciones y artículos de ayuda; el servidor los valida igualmente.
 
@@ -70,7 +75,7 @@ POST /api/v1/bookings
 }
 ```
 
-`201` devuelve la reserva con `end_at`, `status`, `version` y `timezone`. Modificar exige `version` en el cuerpo.
+`201` devuelve la reserva con `blocks`, `end_at`, `status`, `version` y `timezone`. Modificar exige `version` en el cuerpo.
 
 ## 4. Errores
 
@@ -96,18 +101,20 @@ El frontend decide por `code`, nunca por el texto. No se exponen trazas ni detal
 | 403 | `CSRF_FAILED` | Token u origen inválido |
 | 403 | `PASSWORD_CHANGE_REQUIRED` | Contraseña temporal |
 | 404 | `NOT_FOUND` | No existe o no es visible para el usuario |
-| 409 | `BOOKING_TIME_CONFLICT` | Solapamiento |
+| 409 | `BOOKING_TIME_CONFLICT` | Otra reserva o su margen ocupa el horario |
 | 409 | `BOOKING_VERSION_CONFLICT` | La reserva cambió |
 | 409 | `BOOKING_INVALID_TRANSITION` | Estado no lo permite |
 | 409 | `BOOKING_CHANGE_WINDOW_CLOSED` | Fuera de la ventana de cambio |
 | 409 | `AVAILABILITY_RULE_OVERLAP` | Tramos superpuestos o contiguos |
 | 409 | `DUPLICATE_VALUE` | Valor único repetido |
+| 409 | `CONCURRENCY_CONFLICT` | Interbloqueo que persiste tras el reintento |
 | 409 | `LAST_ADMIN` | Dejaría la instancia sin administrador |
 | 413 | `ASSET_TOO_LARGE` | Imagen de más de 512 KB |
 | 422 | `ASSET_INVALID` | Formato no admitido o imagen dañada |
 | 422 | `VALIDATION_ERROR` | Petición mal formada |
 | 422 | `EXTRA_DATA_INVALID` | Campos extra |
 | 422 | `FIELD_LIMIT_REACHED` | Más de 10 campos activos |
-| 422 | `BOOKING_SLOT_UNAVAILABLE` | Inicio fuera de la grilla, ventana o bloqueado |
+| 422 | `BOOKING_SLOT_UNAVAILABLE` | Inicio fuera de la grilla o de la ventana, o dentro de un bloqueo |
 | 422 | `BOOKING_OUT_OF_RANGE` | Pasado, anticipación u horizonte |
 | 500 | `INTERNAL_ERROR` | Fallo no previsto |
+| 503 | `NOT_READY` | `/health/ready`: sin conexión a la base o con migraciones pendientes |

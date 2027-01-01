@@ -33,15 +33,16 @@ flowchart LR
 | Base de datos | PostgreSQL 16+ con `btree_gist` |
 | Zonas horarias | `zoneinfo` + paquete `tzdata` |
 | Imágenes | Pillow (validar y volver a codificar logos) |
-| Frontend | React, TypeScript, Vite, Tailwind CSS 4 |
+| Frontend | React, TypeScript 5.9, Vite, Tailwind CSS 4 |
 | Datos en frontend | TanStack Query, React Router |
 | Pruebas | Pytest, Vitest, Testing Library, Playwright |
-| Herramientas | Node 24 LTS |
+| Herramientas | Node 26 LTS, uv |
 
 Notas:
 
 - **Acceso a datos síncrono:** es más simple y suficiente para la carga prevista; evita particularidades del bucle asíncrono en Windows.
 - **`tzdata`:** Windows no trae la base IANA; sin el paquete, `zoneinfo` falla. Debe mantenerse actualizado en todos los sistemas donde se quiera controlar la versión.
+- **TypeScript 5.9:** a enero de 2027, `openapi-typescript` exige la serie 5 y `typescript-eslint` no admite la 7. Se actualizará cuando ambas lo permitan.
 - **Licencias:** preferir MIT, BSD y Apache; revisar cualquier copyleft antes de incorporarlo. La agenda se construye propia para no depender de vistas de recursos de pago en librerías de calendario.
 
 ## 3. Capas y módulos

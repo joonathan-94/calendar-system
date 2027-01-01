@@ -15,6 +15,7 @@
 | Ruta | Contenido | Roles |
 |---|---|---|
 | `/login` | Ingreso y cambio obligatorio de contraseña | todos |
+| `/cuenta` | Datos propios, cambio voluntario de contraseña y tema | todos |
 | `/agenda` | Vista día y semana con filtros | admin, supervisor, operator |
 | `/reservas` | Lista y búsqueda; para `requester`, "Mis reservas" | todos salvo viewer |
 | `/reservas/nueva` | Asistente de reserva | todos salvo viewer |
@@ -42,6 +43,10 @@ Si el cupo se ocupó entretanto: mensaje claro, cupos actualizados y **los datos
 ### Reprogramar
 
 Desde el detalle: nueva fecha y cupo, resumen "antes / después", confirmar. Ante `BOOKING_VERSION_CONFLICT`, recargar y mostrar qué cambió.
+
+### Editar
+
+Desde el detalle, mientras la reserva esté confirmada: cliente o asunto y campos extra, sin elegir cupo otra vez (DR-49).
 
 ### Cancelar
 

@@ -45,3 +45,7 @@ El sistema debe gestionar reservas, horarios de atención y disponibilidad en un
 - **Negativas / Trade-offs:**
   - Requiere capa de conversión consistente en backend y pruebas específicas en fechas de transición DST de `America/Santiago`.
   - El frontend debe renderizar siempre según la zona del recurso y no asumir la del navegador.
+
+## Notas
+
+- **2027-01-01 (aclaración, no cambia la decisión):** el ejemplo del contexto es impreciso. Las 09:00 de `America/Santiago` equivalen a las 12:00 UTC en horario de verano (−03:00) y a las 13:00 UTC en horario de invierno (−04:00). Una regla fijada en UTC haría que la apertura local se moviera una hora.

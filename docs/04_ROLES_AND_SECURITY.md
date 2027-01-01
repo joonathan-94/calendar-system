@@ -18,9 +18,9 @@ Cada usuario tiene un rol. El código no pregunta por roles sino por **permisos*
 | `catalog.read` | ✔ | ✔ | ✔ | ✔ | |
 | `slots.read` | ✔ | ✔ | ✔ | ✔ | |
 | `bookings.create` | ✔ | ✔ | ✔ | ✔ | |
-| `bookings.read_all` | ✔ | ✔ | ✔ | | |
+| `bookings.read_all` (incluye leer bloqueos) | ✔ | ✔ | ✔ | | |
 | `bookings.read_own` | ✔ | ✔ | ✔ | ✔ | |
-| `bookings.change_all` (reprogramar, cancelar) | ✔ | ✔ | ✔ | | |
+| `bookings.change_all` (editar, reprogramar, cancelar) | ✔ | ✔ | ✔ | | |
 | `bookings.change_own` | ✔ | ✔ | ✔ | ✔ | |
 | `bookings.override_window` | ✔ | ✔ | | | |
 | `bookings.close` (flujo del día, completar, inasistencia) | ✔ | ✔ | ✔ | | |
@@ -76,4 +76,4 @@ El cliente o asunto y los campos extra pueden contener datos personales, incluso
 - La marca es pública, porque se muestra antes de ingresar: no debe contener datos internos.
 - No escribir sus valores en registros ni en mensajes de error.
 - Usar datos ficticios en desarrollo, pruebas y capturas de portafolio.
-- **Antes de vender o usar con datos reales:** revisar la legislación chilena de protección de datos (Ley 19.628 y su reforma, Ley 21.719) con asesoría legal. Según fuentes secundarias consultadas en diciembre de 2026, la entrada en vigencia de la reforma se aplazó al 15 de octubre de 2027; debe confirmarse en la fuente oficial. El MVP no incluye herramientas de exportación ni anonimización.
+- **Antes de vender o usar con datos reales:** revisar la legislación chilena de protección de datos (Ley 19.628 y su reforma, Ley 21.719) con asesoría legal. Según una fuente secundaria ([Cuatrecasas](https://www.cuatrecasas.com/es/latam/propiedad-intelectual/art/ley-posterga-proteccion-datos-personales), consultada el 1 de enero de 2027), la Ley 21.855, publicada el 23 de noviembre de 2026, aplazó la entrada en vigencia de la reforma al 15 de octubre de 2027; debe confirmarse en la fuente oficial. El MVP no incluye herramientas de exportación ni anonimización.

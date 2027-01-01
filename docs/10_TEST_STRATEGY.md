@@ -41,12 +41,15 @@ La prueba verifica primero que la versión en uso de `tzdata` tenga esas transic
 ### Seguridad y permisos (`TC-SEC`, `TC-AUTH`)
 - Un `requester` que usa identificadores de reservas ajenas recibe `404`.
 - Un cambio de rol o una desactivación cierra las sesiones.
-- Matriz de `04` recorrida de forma parametrizada: cada rol contra cada acción.
+- Matriz de `04` recorrida de forma parametrizada: en F2, cada rol contra cada permiso; después, cada fase agrega sus endpoints.
 - `viewer` nunca recibe campos no marcados; `requester` no ve detalles ajenos.
-- CSRF, sesión expirada o revocada, bloqueo por intentos, DR-42.
+- CSRF, sesión expirada o revocada, bloqueo por intentos.
+- DR-42: no se desactiva al último `admin`, tampoco con dos desactivaciones simultáneas.
 
 ### Reservas y formularios (`TC-BOOK`, `TC-FORM`, `TC-AVL`, `TC-CAT`, `TC-CLI`)
 - Transiciones válidas e inválidas; ventana de cambio en el límite exacto.
+- Edición de asunto y campos extra: permitida fuera de la ventana de cambio, rechazada en estados terminales o con versión antigua.
+- Cupo ya ocupado por una reserva confirmada: `409`, no `422`.
 - `completed` y `no_show` siguen ocupando; `cancelled` libera.
 - Paso y margen: grilla resultante, margen que excede la ventana y cambio de margen sin efecto en reservas existentes.
 - Bloqueos por horas en el límite exacto y en días de cambio de horario.
@@ -80,7 +83,7 @@ La prueba verifica primero que la versión en uso de `tzdata` tenga esas transic
 - El contraste AA se verifica en ambos temas.
 
 ### E2E
-Ingreso, crear, reprogramar, cancelar, flujo del día y vista de sala en Chromium, Firefox y WebKit, con tamaños de escritorio y teléfono. WebKit aproxima Safari pero no lo reemplaza: antes de una entrega se revisa en un iPhone o iPad y en un Android reales.
+Ingreso, crear, reprogramar, cancelar, flujo del día y vista de sala en Chromium, Firefox y WebKit, con tamaños de escritorio y teléfono. El tamaño de teléfono se emula. **Limitación conocida:** WebKit aproxima Safari pero no lo reemplaza, y por ahora no se prueba en dispositivos reales.
 
 ## 3. Criterio de aceptación
 
