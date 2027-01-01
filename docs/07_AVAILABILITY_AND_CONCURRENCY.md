@@ -43,16 +43,26 @@ La respuesta incluye instantes con offset. El frontend los muestra en la zona de
 
 La creación y la reprogramación usan **la misma función** que genera los cupos: el inicio solicitado debe ser uno de los cupos válidos para esos bloques. Así no hay dos implementaciones de la regla.
 
+Cuando el inicio no es válido, la función indica el motivo:
+
+| Motivo | Respuesta |
+|---|---|
+| Solo lo impide otra reserva o su margen (paso 8) | `409 BOOKING_TIME_CONFLICT`, igual que si lo detecta la restricción de exclusión |
+| Pasado, anticipación u horizonte (paso 9) | `422 BOOKING_OUT_OF_RANGE` |
+| Fuera de la grilla o de la ventana, hora inexistente o bloqueo | `422 BOOKING_SLOT_UNAVAILABLE` |
+
+Así, quien pierde una carrera recibe el mismo código llegue antes o después de que se confirme la otra reserva.
+
 ## 3. Transacción de creación
 
 Aislamiento `READ COMMITTED`.
 
 1. Bloquear calendario y recurso con `FOR SHARE`.
 2. Validar asociación, asunto, campos extra y cupo.
-3. Insertar reserva, con `occupied_until` calculado, y evento `created`.
+3. Insertar reserva, con `blocks` y `occupied_until` calculado, y evento `created`.
 4. Confirmar. La restricción de exclusión decide las carreras.
 
-Los cambios de configuración (reglas, horarios, bloqueos, desactivaciones) toman esas filas con `FOR UPDATE`. Un bloqueo de toda la empresa toma todos sus recursos en orden de `id`. Así una reserva no se valida contra un horario que está cambiando.
+Los cambios de configuración (reglas, horarios, bloqueos, desactivaciones) toman esas filas con `FOR UPDATE`. Un bloqueo de toda la empresa toma todos sus recursos en orden de `id`. Cambiar la zona horaria de la empresa toma del mismo modo los recursos que la heredan. Así una reserva no se valida contra un horario que está cambiando.
 
 ## 4. Reprogramación y cambios de estado
 
@@ -60,6 +70,8 @@ Los cambios de configuración (reglas, horarios, bloqueos, desactivaciones) toma
 2. Comparar la versión enviada (DR-39).
 3. Validar permisos, ventana de cambio, estado y, si cambia el intervalo o recurso, el cupo (ignorando la propia reserva).
 4. Actualizar, incrementar `version`, registrar evento.
+
+Al reprogramar, `end_at` y `occupied_until` se recalculan con la duración de bloque y el margen vigentes del calendario. Editar solo el asunto o los campos extra (DR-49) no recalcula nada ni revisa la ventana de cambio.
 
 Las marcas del flujo del día siguen los mismos pasos, sin recalcular el cupo. Dos personas que marcan a la vez no se pisan: la segunda recibe `BOOKING_VERSION_CONFLICT`.
 
@@ -71,13 +83,15 @@ Si la actualización viola la exclusión, la transacción se revierte y la reser
 |---|---|
 | `23P01` en `bookings_no_overlap` | `409 BOOKING_TIME_CONFLICT` |
 | `23P01` en ventanas de disponibilidad | `409 AVAILABILITY_RULE_OVERLAP` |
-| `40P01` (interbloqueo) o `40001` | un reintento de la transacción completa; si persiste, `409` |
+| `40P01` (interbloqueo) o `40001` | un reintento de la transacción completa; si persiste, `409 CONCURRENCY_CONFLICT` |
 | `23505` | `409 DUPLICATE_VALUE` |
 
 Las inserciones concurrentes contra una restricción de exclusión pueden producir interbloqueos; por eso se reintenta.
 
 Un doble clic o un reintento de red no duplica reservas: la segunda petición choca con la exclusión. El cliente, ante un `409`, vuelve a pedir los cupos.
 
+**Último administrador (DR-42):** antes de desactivar a un `admin` o cambiar su rol se bloquean con `FOR UPDATE` las filas de los `admin` activos, en orden de `id`, y luego se cuentan. Sin ese bloqueo, dos desactivaciones simultáneas podrían dejar la instancia sin administrador.
+
 ## 6. Cambios que afectan reservas existentes
 
-Al crear un bloqueo, modificar un horario o desactivar un recurso, la respuesta incluye las reservas confirmadas futuras que quedan fuera de disponibilidad. No se cancelan (DR-36) y la agenda las destaca.
+Al crear un bloqueo, modificar un horario, desactivar un recurso o cambiar la zona horaria de la empresa o de un recurso, la respuesta incluye las reservas confirmadas futuras que quedan fuera de disponibilidad. No se cancelan (DR-36) y la agenda las destaca.

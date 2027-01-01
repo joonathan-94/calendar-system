@@ -16,6 +16,8 @@ erDiagram
     calendar_resources ||--o{ bookings : recibe
     users ||--o{ bookings : solicita
     bookings ||--o{ booking_events : historia
+    users ||--o{ booking_events : registra
+    users ||--o{ availability_blocks : crea
 ```
 
 `company_settings` y `brand_assets` contienen los datos y la marca de la única empresa y no necesitan relaciones. No hay columnas de empresa en las demás tablas.
@@ -132,12 +134,12 @@ Exclusión sobre `(resource_id, weekday, int4range(start_minute, end_minute))`; 
 ### `availability_blocks`
 | Columna | Tipo | Regla |
 |---|---|---|
-| `resource_id` | uuid | nulo: toda la empresa |
+| `resource_id` | uuid | FK; nulo: toda la empresa |
 | `starts_on` | date | |
 | `ends_on` | date | ≥ `starts_on`, inclusive |
 | `start_minute`, `end_minute` | smallint | ambos nulos: días completos; si no, franja local de cada día, con `end_minute > start_minute` |
 | `reason` | text | nulo |
-| `created_by_user_id` | uuid | |
+| `created_by_user_id` | uuid | FK a `users` |
 
 ### `bookings`
 | Columna | Tipo | Regla |
@@ -145,6 +147,7 @@ Exclusión sobre `(resource_id, weekday, int4range(start_minute, end_minute))`; 
 | `calendar_id`, `resource_id` | uuid | FK compuesta a `calendar_resources` |
 | `subject` | text | cliente o asunto, 1–120 caracteres |
 | `start_at`, `end_at` | timestamptz | `end_at > start_at` |
+| `blocks` | smallint | ≥ 1; cantidad de bloques reservada. Se guarda porque no se puede deducir si luego cambia `block_minutes` |
 | `occupied_until` | timestamptz | `≥ end_at`; incluye el margen vigente al reservar |
 | `status` | text | `confirmed`, `cancelled`, `completed`, `no_show` |
 | `arrived_at`, `service_started_at` | timestamptz | nulos; no hay inicio sin llegada |
@@ -166,9 +169,9 @@ Solo inserción.
 | Columna | Tipo | Regla |
 |---|---|---|
 | `booking_id` | uuid | FK |
-| `actor_user_id` | uuid | |
+| `actor_user_id` | uuid | FK a `users` |
 | `event_type` | text | `created`, `rescheduled`, `updated`, `arrived`, `started`, `step_undone`, `cancelled`, `completed`, `no_show` |
-| `previous_values` | jsonb | inicio, fin, recurso o campos anteriores |
+| `previous_values` | jsonb | inicio, fin, bloques, recurso, asunto o campos anteriores |
 | `reason` | text | nulo |
 | `outside_window` | boolean | |
 | `occurred_at` | timestamptz | |
