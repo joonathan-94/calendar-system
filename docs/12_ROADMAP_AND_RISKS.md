@@ -9,17 +9,40 @@ Cada fase termina en algo ejecutable y probado, con su propia rama y PR.
 | Fase | Entrega | Criterio de salida |
 |---|---|---|
 | F0 | Documentación base | PR fusionada |
-| F1 | Esqueleto: backend, frontend, base de datos, migraciones, calidad | Página con los temas base que consulta `/health/ready` desde otro dispositivo |
-| F2 | Identidad, usuarios, datos y marca de la empresa | TC-AUTH, TC-BRAND y matriz de permisos en verde |
-| F3 | Catálogo: calendarios, recursos, campos y plantillas de rubro | Un rubro configurado por interfaz |
-| F4 | Disponibilidad, bloqueos, motor de cupos y próximo cupo | TC-AVL y TC-DST en verde |
-| F5 | Reservas, concurrencia, flujo del día y confirmación | TC-BOOK, TC-CONC y TC-FLOW en verde |
-| F6 | Agenda, vista de sala, animaciones y accesibilidad | E2E en tres motores |
+| F1 | Esqueleto: backend, frontend, base de datos, migraciones, calidad | En `localhost`, página con los temas base que consulta `/health/ready`, en tamaños de teléfono y escritorio |
+| F2 | Identidad, usuarios, datos y marca de la empresa | TC-AUTH, TC-CLI, TC-BRAND, TC-HELP y mapa de permisos por rol en verde |
+| F3 | Catálogo: calendarios, recursos, horario semanal, campos y plantillas de rubro | Un rubro configurado por interfaz; TC-CAT en verde |
+| F4 | Bloqueos, motor de cupos y próximo cupo | TC-AVL y TC-DST en verde |
+| F5 | Reservas, concurrencia, flujo del día, reservas afectadas y confirmación | TC-BOOK, TC-FORM, TC-CONC y TC-FLOW en verde |
+| F6 | Agenda, búsqueda, vista de sala, animaciones y accesibilidad | E2E en tres motores y TC-UI en verde |
 | F7 | Endurecimiento: HTTPS en LAN, respaldo, guía de despliegue y actualización | Dos instancias desplegadas; una actualizada sin afectar la otra |
 
 La interfaz de cada función se construye junto con su API; F6 reúne la agenda completa.
 
 El botón de ayuda y el filtrado por permisos se construyen en F2. Desde entonces, cada fase entrega los artículos de sus funciones, y en F7 se revisa el manual completo con cada rol.
+
+### Requisitos por fase
+
+| Fase | Funcionales | No funcionales |
+|---|---|---|
+| F1 | RF-23 | RNF-05, RNF-10 |
+| F2 | RF-01 a RF-04, RF-19 a RF-22, RF-28 | RNF-07 |
+| F3 | RF-05, RF-06, RF-07, RF-09, RF-25 | — |
+| F4 | RF-08, RF-10, RF-26 | — |
+| F5 | RF-11, RF-13 a RF-16, RF-24, RF-27 | — |
+| F6 | RF-12, RF-17, RF-18 | RNF-01, RNF-02, RNF-03, RNF-11 |
+| F7 | — | RNF-04, RNF-06, RNF-08, RNF-09 |
+
+Los no funcionales se cuidan desde F1; la tabla indica cuándo se verifican por completo.
+
+Partes que se completan en F5, porque necesitan reservas:
+
+- Informar reservas afectadas por horarios, bloqueos, desactivaciones y zona horaria (RF-04, RF-06, RF-07, RF-08).
+- Descontar reservas de los cupos (RF-10, RF-26). El motor ya las recibe y se prueba con ellas en F4.
+- Validar los valores de los campos extra (TC-FORM).
+- Comprobar que cada plantilla permite reservar (TC-CAT).
+
+**Por resolver al iniciar F6:** una semana con 20 recursos puede superar el máximo de 100 elementos por página de `GET /bookings`. Hay que definir cómo obtiene la agenda el rango completo.
 
 ## 2. Después del MVP (sin compromiso)
 
@@ -47,6 +70,7 @@ El botón de ayuda y el filtrado por permisos se construyen en F2. Desde entonce
 | Alcance creciente | Medio | Exclusiones explícitas en `01`; si una fase se alarga, primero se posponen los requisitos S |
 | Manual desactualizado | Medio | Parte de la definición de terminado y TC-HELP |
 | Navegadores antiguos en televisores | Bajo | Requisitos mínimos publicados |
+| Fallas propias de teléfonos reales, no visibles al emular | Medio | Pruebas en tres motores; limitación registrada en `10` |
 | Tratamiento de datos sensibles | Alto | Ver `04` §6 antes de usar datos reales |
 
 ## 4. Preguntas abiertas antes de comercializar
