@@ -13,6 +13,10 @@ LOCK_DURATION = timedelta(minutes=15)
 LAST_SEEN_INTERVAL = timedelta(minutes=1)
 PASSWORD_MIN_LENGTH = 12
 PASSWORD_MAX_LENGTH = 128
+USERNAME_RULE = (
+    "use de 3 a 40 letras sin tilde o números, "
+    "separados por punto, guion o guion bajo (ej. tony.soprano)"
+)
 
 
 class Role(StrEnum):
@@ -69,12 +73,16 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
 }
 
 
-def normalize_email(email: str) -> str:
-    return email.strip().lower()
+def normalize_username(username: str) -> str:
+    return username.strip().lower()
 
 
-def is_valid_email(email: str) -> bool:
-    return len(email) <= 254 and re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) is not None
+def is_valid_username(username: str) -> bool:
+    """De 3 a 40 letras sin tilde o números, separados por punto, guion o guion bajo."""
+    return (
+        3 <= len(username) <= 40
+        and re.fullmatch(r"[a-z0-9]+(?:[._-][a-z0-9]+)*", username) is not None
+    )
 
 
 @cache

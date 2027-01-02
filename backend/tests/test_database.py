@@ -45,3 +45,25 @@ def test_models_match_migrations(engine: Engine) -> None:
     with engine.connect() as connection:
         context = MigrationContext.configure(connection, opts={"compare_type": True})
         assert compare_metadata(context, Base.metadata) == []
+
+
+def test_existing_users_receive_a_username(alembic_config: Config, engine: Engine) -> None:
+    command.downgrade(alembic_config, "0002")
+    emails = ["Tony.Soprano@a.example", "tony_soprano@b.example", "ñ@c.example", "ana@d.example"]
+    with engine.begin() as connection:
+        for position, email in enumerate(emails):
+            connection.execute(
+                text(
+                    "INSERT INTO users (id, email, full_name, password_hash, role, is_active,"
+                    " must_change_password, failed_login_count, created_at)"
+                    " VALUES (gen_random_uuid(), :email, 'X', 'x', 'admin', true, false, 0,"
+                    " now() + make_interval(secs => :position))"
+                ),
+                {"email": email, "position": position},
+            )
+
+    command.upgrade(alembic_config, "head")
+
+    with engine.connect() as connection:
+        found = connection.execute(text("SELECT username FROM users ORDER BY created_at"))
+        assert found.scalars().all() == ["tony.soprano", "tony.soprano2", "usuario", "ana"]

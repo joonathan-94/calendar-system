@@ -12,7 +12,11 @@ from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
 from app.core.static import serve_frontend
 from app.modules.identity import api as identity_api
+from app.modules.identity import users_api
 from app.modules.identity.application import IdentityService, build_session_policy
+from app.modules.identity.users import UserService
+from app.modules.settings import api as settings_api
+from app.modules.settings.application import SettingsService
 
 ALL_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
 
@@ -38,14 +42,16 @@ def create_app(settings: Settings | None = None, clock: Clock = utc_now) -> Fast
     )
     app.state.engine = engine
     app.state.settings = settings
-    app.state.identity = IdentityService(
-        build_session_factory(engine), build_session_policy(settings), clock
-    )
+    sessions = build_session_factory(engine)
+    app.state.identity = IdentityService(sessions, build_session_policy(settings), clock)
+    app.state.users = UserService(sessions, clock)
+    app.state.company_settings = SettingsService(sessions)
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
     app.include_router(health.router)
     api = APIRouter(prefix="/api/v1")
-    api.include_router(identity_api.router)
+    for router in (identity_api.router, users_api.router, settings_api.router):
+        api.include_router(router)
     app.include_router(api)
 
     @app.api_route("/api/{path:path}", methods=ALL_METHODS, include_in_schema=False)

@@ -2,7 +2,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import Settings
@@ -12,10 +12,11 @@ from app.modules.identity.domain import (
     LAST_SEEN_INTERVAL,
     LOCK_DURATION,
     MAX_FAILED_LOGINS,
+    USERNAME_RULE,
     Role,
     SessionPolicy,
-    is_valid_email,
-    normalize_email,
+    is_valid_username,
+    normalize_username,
     password_problem,
 )
 from app.modules.identity.infrastructure import (
@@ -57,20 +58,25 @@ class IdentityService:
     clock: Clock
 
     def login(
-        self, email: str, password: str, ip_address: str | None, user_agent: str | None
+        self, username: str, password: str, ip_address: str | None, user_agent: str | None
     ) -> tuple[str, CurrentSession]:
         # La transacción termina antes de responder para conservar el conteo de fallos.
         with self.sessions.begin() as db:
-            result = self._login(db, email, password, ip_address, user_agent)
+            result = self._login(db, username, password, ip_address, user_agent)
         if result is None:
-            raise AppError(401, "INVALID_CREDENTIALS", "Correo o contraseña incorrectos")
+            raise AppError(401, "INVALID_CREDENTIALS", "Usuario o contraseña incorrectos")
         return result
 
     def _login(
-        self, db: Session, email: str, password: str, ip_address: str | None, user_agent: str | None
+        self,
+        db: Session,
+        username: str,
+        password: str,
+        ip_address: str | None,
+        user_agent: str | None,
     ) -> tuple[str, CurrentSession] | None:
         now = self.clock()
-        user = _find_by_email(db, email)
+        user = _find_by_username(db, username)
         if user is None:
             verify_password(password, None)
             return None
@@ -130,22 +136,22 @@ class IdentityService:
             if problem is None and password == new_password:
                 problem = "Debe ser distinta de la actual"
             if verified and problem is None:
-                _set_password(db, user, new_password, now, keep_session=current.session_id)
+                set_password(db, user, new_password, now, keep_session=current.session_id)
         if not verified:
             raise AppError(422, "CURRENT_PASSWORD_INVALID", "La contraseña actual no es correcta")
         if problem:
             raise AppError(422, "PASSWORD_REJECTED", problem)
 
     def initialize(
-        self, company_name: str, timezone: str, full_name: str, email: str, password: str
+        self, company_name: str, timezone: str, full_name: str, username: str, password: str
     ) -> None:
-        email = normalize_email(email)
+        username = normalize_username(username)
         if not company_name.strip() or not full_name.strip():
             raise IdentityError("El nombre de la empresa y el del administrador son obligatorios")
         if not is_valid_timezone(timezone):
             raise IdentityError(f"Zona horaria desconocida: {timezone}")
-        if not is_valid_email(email):
-            raise IdentityError("El correo no es válido")
+        if not is_valid_username(username):
+            raise IdentityError(f"Nombre de usuario no válido: {USERNAME_RULE}")
         if problem := password_problem(password):
             raise IdentityError(f"Contraseña rechazada: {problem}")
         with self.sessions.begin() as db:
@@ -154,31 +160,31 @@ class IdentityService:
             db.add(CompanySettings(name=company_name.strip(), timezone=timezone))
             db.add(
                 User(
-                    email=email,
+                    username=username,
                     full_name=full_name.strip(),
                     password_hash=hash_password(password),
                     role=Role.ADMIN,
                 )
             )
 
-    def recover_admin(self, email: str, password: str) -> None:
+    def recover_admin(self, username: str, password: str) -> None:
         if problem := password_problem(password):
             raise IdentityError(f"Contraseña rechazada: {problem}")
         with self.sessions.begin() as db:
-            user = _find_by_email(db, email)
+            user = _find_by_username(db, username)
             if user is None or user.role != Role.ADMIN:
-                raise IdentityError("No existe un administrador con ese correo")
+                raise IdentityError("No existe un administrador con ese nombre de usuario")
             user.is_active = True
-            _set_password(db, user, password, self.clock(), keep_session=None)
+            set_password(db, user, password, self.clock())
 
 
 def _company(db: Session) -> CompanySettings:
     return db.get_one(CompanySettings, 1)
 
 
-def _find_by_email(db: Session, email: str) -> User | None:
+def _find_by_username(db: Session, username: str) -> User | None:
     return db.scalar(
-        select(User).where(func.lower(User.email) == normalize_email(email)).with_for_update()
+        select(User).where(User.username == normalize_username(username)).with_for_update()
     )
 
 
@@ -198,16 +204,26 @@ def _check_password(user: User, password: str, now: datetime) -> bool:
     return False
 
 
-def _set_password(
-    db: Session, user: User, password: str, now: datetime, keep_session: uuid.UUID | None
+def set_password(
+    db: Session,
+    user: User,
+    password: str,
+    now: datetime,
+    keep_session: uuid.UUID | None = None,
 ) -> None:
     user.password_hash = hash_password(password)
     user.must_change_password = False
     user.failed_login_count = 0
     user.locked_until = None
-    revoke = update(UserSession).where(
-        UserSession.user_id == user.id, UserSession.revoked_at.is_(None)
+    revoke_sessions(db, user.id, now, keep_session)
+
+
+def revoke_sessions(
+    db: Session, user_id: uuid.UUID, now: datetime, keep: uuid.UUID | None = None
+) -> None:
+    query = update(UserSession).where(
+        UserSession.user_id == user_id, UserSession.revoked_at.is_(None)
     )
-    if keep_session:
-        revoke = revoke.where(UserSession.id != keep_session)
-    db.execute(revoke.values(revoked_at=now))
+    if keep:
+        query = query.where(UserSession.id != keep)
+    db.execute(query.values(revoked_at=now))
