@@ -33,19 +33,20 @@ Cada usuario tiene un rol. El código no pregunta por roles sino por **permisos*
 
 Base en `ADR/0004`.
 
+- Se ingresa con un **nombre de usuario** (por ejemplo, `tony.soprano`), sin relación con un correo: de 3 a 40 letras sin tilde o números, separados por punto, guion o guion bajo. No distingue mayúsculas. El sistema no guarda correos.
 - Contraseñas con **Argon2id**. Largo mínimo 12, sin reglas de composición; se rechazan las contraseñas más comunes.
 - Token de sesión de 256 bits; en la base se guarda su SHA-256.
 - Cookie `HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` activado salvo en desarrollo. En producción se llama `__Host-cs_session`, sin atributo `Domain`, para que no se comparta entre subdominios.
 - Duración: 12 horas, con cierre por 2 horas de inactividad.
 - **Sesión de pantalla:** 30 días, sin cierre por inactividad, solo para usuarios `viewer`.
 - Cambiar la contraseña, el rol o desactivar un usuario revoca sus sesiones (DR-43).
-- 5 intentos fallidos bloquean la cuenta 15 minutos. La respuesta es la misma para correo inexistente, contraseña errada o cuenta bloqueada. Los errores al escribir la contraseña actual para cambiarla cuentan como intentos.
+- 5 intentos fallidos bloquean la cuenta 15 minutos. La respuesta es la misma para usuario inexistente, contraseña errada o cuenta bloqueada. Los errores al escribir la contraseña actual para cambiarla cuentan como intentos.
 
 ### Alta y recuperación sin correo
 
 1. La empresa y su primer `admin` se crean por línea de comandos al desplegar.
-2. El `admin` crea usuarios con un rol y una contraseña temporal que debe cambiarse al primer ingreso.
-3. El `admin` restablece contraseñas y desactiva usuarios.
+2. El `admin` crea usuarios con un rol y una contraseña temporal que debe cambiarse al primer ingreso. El sistema la genera y la muestra una sola vez.
+3. El `admin` restablece contraseñas, con otra temporal, y desactiva usuarios. Los usuarios no se eliminan.
 4. Si ningún `admin` puede ingresar, se recupera el acceso por línea de comandos en el servidor.
 
 ## 4. Protecciones de la aplicación

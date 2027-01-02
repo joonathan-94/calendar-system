@@ -52,6 +52,8 @@ Con una contraseña temporal solo se permiten `GET /auth/me`, `POST /auth/passwo
 
 `GET /auth/me` devuelve el usuario, su rol, la lista de **permisos** efectivos, el nombre y la zona horaria de la empresa, la versión en uso y el token CSRF. El frontend usa los permisos para mostrar acciones y artículos de ayuda; el servidor los valida igualmente.
 
+`POST /users` y `POST /users/{id}/reset-password` devuelven `temporary_password` una única vez. `PATCH /users/{id}` cierra las sesiones de la persona solo si cambia su rol o la desactiva.
+
 `GET /branding` entrega solo nombre, color, tema inicial, mensaje de ingreso y direcciones de las imágenes, porque la pantalla de ingreso las necesita. Las imágenes llevan su `sha256` en la dirección para poder guardarse en caché.
 
 `POST /calendars/from-template` recibe la plantilla, el nombre del calendario y los nombres de los recursos, y crea todo en una transacción.

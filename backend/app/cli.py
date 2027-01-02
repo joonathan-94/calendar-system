@@ -36,12 +36,12 @@ def main(argv: Sequence[str] | None = None, settings: Settings | None = None) ->
             default = settings.default_timezone
             timezone = input(f"Zona horaria [{default}]: ").strip() or default
             full_name = input("Nombre del administrador: ")
-            email = input("Correo del administrador: ")
-            service.initialize(company, timezone, full_name, email, _ask_password())
-            print("Instancia inicializada. Ya puede ingresar desde el navegador.")
+            username = input("Nombre de usuario para ingresar (ej. tony.soprano): ")
+            service.initialize(company, timezone, full_name, username, _ask_password())
+            print(f"Instancia inicializada. Ingrese con el usuario: {username.strip().lower()}")
         else:
-            email = input("Correo del administrador: ")
-            service.recover_admin(email, _ask_password())
+            username = input("Nombre de usuario del administrador: ")
+            service.recover_admin(username, _ask_password())
             print("Acceso recuperado. Se cerraron las sesiones anteriores.")
     except IdentityError as exc:
         print(f"Error: {exc}", file=sys.stderr)

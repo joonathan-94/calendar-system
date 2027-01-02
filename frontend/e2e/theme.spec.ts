@@ -1,5 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+
+import { expectAccessible } from './accessibility'
 
 // La API se simula: estas pruebas verifican la interfaz.
 test.beforeEach(async ({ page }) => {
@@ -15,12 +16,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page.getByText('El servicio está disponible.')).toBeVisible()
 
     expect(await theme(page)).toBe(scheme)
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    )
-    expect(overflow).toBeLessThanOrEqual(0)
-    const results = await new AxeBuilder({ page }).analyze()
-    expect(results.violations).toEqual([])
+    await expectAccessible(page)
   })
 }
 

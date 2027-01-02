@@ -1,18 +1,19 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { Me } from '../shared/api/client'
+import type { Me, User } from '../shared/api/client'
 import { errorText, texts } from '../shared/i18n/es'
 import { STORAGE_KEY } from '../shared/theme/theme'
 import { App } from './App'
+import { createQueryClient } from './queryClient'
 
 const me: Me = {
   user: {
     id: '00000000-0000-0000-0000-000000000001',
-    email: 'ana@example.com',
+    username: 'ana.ficticio',
     full_name: 'Ana Ficticia',
     role: 'operator',
     must_change_password: false,
@@ -30,7 +31,7 @@ let routes: Record<string, Handler>
 
 function renderApp(path = '/') {
   return render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={createQueryClient()}>
       <MemoryRouter initialEntries={[path]}>
         <App />
       </MemoryRouter>
@@ -39,7 +40,7 @@ function renderApp(path = '/') {
 }
 
 async function fillLogin() {
-  await userEvent.type(await screen.findByLabelText(texts.login.email), 'ana@example.com')
+  await userEvent.type(await screen.findByLabelText(texts.login.username), 'ana.ficticio')
   await userEvent.type(screen.getByLabelText(texts.login.password), 'una clave cualquiera')
   await userEvent.click(screen.getByRole('button', { name: texts.login.submit }))
 }
@@ -86,7 +87,7 @@ describe('ingreso', () => {
     expect(screen.getByText(texts.roles.operator)).toBeInTheDocument()
   })
 
-  it('informa credenciales incorrectas y conserva el correo', async () => {
+  it('informa credenciales incorrectas y conserva el usuario', async () => {
     routes['POST /api/v1/auth/login'] = () => problem(401, 'INVALID_CREDENTIALS')
     renderApp()
     await fillLogin()
@@ -94,7 +95,7 @@ describe('ingreso', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       errorText({ code: 'INVALID_CREDENTIALS', title: '' }),
     )
-    expect(screen.getByLabelText(texts.login.email)).toHaveValue('ana@example.com')
+    expect(screen.getByLabelText(texts.login.username)).toHaveValue('ana.ficticio')
   })
 
   it('informa la falta de conexión', async () => {
@@ -195,5 +196,106 @@ describe('tema', () => {
 
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(localStorage.getItem(STORAGE_KEY)).toBe('dark')
+  })
+})
+
+describe('administración', () => {
+  const admin: Me = {
+    ...me,
+    user: { ...me.user, role: 'admin' },
+    permissions: ['settings.manage', 'users.manage'],
+  }
+  const luis: User = {
+    id: '00000000-0000-0000-0000-000000000002',
+    username: 'luis.ficticio',
+    full_name: 'Luis Ficticio',
+    role: 'operator',
+    is_active: true,
+    must_change_password: false,
+    created_at: '2026-05-11T12:00:00Z',
+  }
+  const LIST = 'GET /api/v1/users?limit=50&offset=0'
+  const body = (init?: RequestInit) => JSON.parse(String(init?.body)) as unknown
+
+  beforeEach(() => {
+    routes['GET /api/v1/auth/me'] = () => Response.json(admin)
+    routes[LIST] = () => Response.json({ items: [luis], total: 1 })
+  })
+
+  it('oculta la administración a quien no tiene permiso', async () => {
+    routes['GET /api/v1/auth/me'] = () => Response.json(me)
+    renderApp('/admin/usuarios')
+
+    expect(await screen.findByRole('heading', { name: texts.notFound.title })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: texts.nav.users })).not.toBeInTheDocument()
+  })
+
+  it('crea un usuario y muestra su contraseña temporal', async () => {
+    routes['POST /api/v1/users'] = (init) => {
+      expect(body(init)).toEqual({
+        username: 'eva.f',
+        full_name: 'Eva Ficticia',
+        role: 'viewer',
+      })
+      return Response.json({ user: luis, temporary_password: 'abcd-efgh' }, { status: 201 })
+    }
+    renderApp('/admin/usuarios')
+    await userEvent.click(await screen.findByRole('button', { name: texts.users.create }))
+    expect(screen.getByRole('heading', { name: texts.users.createTitle })).toHaveFocus()
+    await userEvent.type(screen.getByLabelText(texts.users.name), 'Eva Ficticia')
+    expect(screen.getByLabelText(texts.users.username)).toHaveValue('eva.ficticia')
+    await userEvent.clear(screen.getByLabelText(texts.users.username))
+    await userEvent.type(screen.getByLabelText(texts.users.username), 'Eva.F')
+    await userEvent.selectOptions(screen.getByLabelText(texts.users.role), 'viewer')
+    await userEvent.click(screen.getByRole('button', { name: texts.users.createSubmit }))
+
+    expect(await screen.findByText('abcd-efgh')).toBeInTheDocument()
+  })
+
+  it('desactiva una cuenta y conserva el formulario si se rechaza', async () => {
+    const url = `PATCH /api/v1/users/${luis.id}`
+    routes[url] = (init) => {
+      expect(body(init)).toMatchObject({ is_active: false, role: 'operator' })
+      return problem(409, 'LAST_ADMIN')
+    }
+    renderApp('/admin/usuarios')
+    await userEvent.click(await screen.findByRole('button', { name: /Editar Luis/ }))
+    await userEvent.click(screen.getByLabelText(texts.users.active))
+    await userEvent.click(screen.getByRole('button', { name: texts.common.save }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('al menos un administrador')
+    expect(screen.getByLabelText(texts.users.active)).not.toBeChecked()
+  })
+
+  it('pide confirmación antes de restablecer una contraseña', async () => {
+    routes[`POST /api/v1/users/${luis.id}/reset-password`] = () =>
+      Response.json({ temporary_password: 'abcd-efgh' })
+    renderApp('/admin/usuarios')
+    await userEvent.click(await screen.findByRole('button', { name: /Editar Luis/ }))
+    await userEvent.click(screen.getByRole('button', { name: texts.users.reset }))
+    expect(screen.queryByText('abcd-efgh')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: texts.users.resetSubmit }))
+
+    expect(await screen.findByText('abcd-efgh')).toBeInTheDocument()
+  })
+
+  it('actualiza el nombre de la empresa en la cabecera', async () => {
+    routes['PATCH /api/v1/settings'] = (init) => Response.json(body(init))
+    renderApp('/admin/empresa')
+    const name = await screen.findByLabelText(texts.company.name)
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Nuevo Nombre')
+    await userEvent.click(screen.getByRole('button', { name: texts.common.save }))
+
+    expect(await screen.findByText(texts.common.saved)).toBeInTheDocument()
+    expect(screen.getByRole('banner')).toHaveTextContent('Nuevo Nombre')
+  })
+
+  it('vuelve al ingreso si la sesión venció al consultar', async () => {
+    routes[LIST] = () => problem(401, 'UNAUTHENTICATED')
+    renderApp('/admin/usuarios')
+
+    expect(await screen.findByRole('heading', { name: texts.login.title })).toBeInTheDocument()
   })
 })

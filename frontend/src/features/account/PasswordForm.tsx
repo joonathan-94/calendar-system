@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react'
 
-import { ApiError } from '../../shared/api/client'
-import { errorText, texts } from '../../shared/i18n/es'
-import { Button, ErrorMessage, Field } from '../../shared/ui/controls'
+import { texts } from '../../shared/i18n/es'
+import { Button, ErrorMessage, Field, RequestError } from '../../shared/ui/controls'
 import { useChangePassword } from '../session/session'
 
 export function PasswordForm({ csrf }: { csrf: string }) {
@@ -52,7 +51,7 @@ export function PasswordForm({ csrf }: { csrf: string }) {
         autoComplete="new-password"
       />
       {mismatch && <ErrorMessage>{texts.password.mismatch}</ErrorMessage>}
-      {change.error instanceof ApiError && <ErrorMessage>{errorText(change.error)}</ErrorMessage>}
+      <RequestError error={change.error} />
       <p role="status" className="text-ok">
         {change.isSuccess && !mismatch ? texts.password.done : ''}
       </p>

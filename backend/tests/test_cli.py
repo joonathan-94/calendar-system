@@ -11,7 +11,7 @@ from app.modules.identity.domain import Role
 from tests.conftest import PASSWORD, AddUser, make_settings
 from tests.test_auth import NEW_PASSWORD, login, me
 
-INIT_ANSWERS = ["Clínica Ficticia", "", "Ana Ficticia", "Ana@Example.com"]
+INIT_ANSWERS = ["Clínica Ficticia", "", "Ana Ficticia", "Tony.Soprano"]
 Run = Callable[..., int]
 
 
@@ -34,9 +34,9 @@ def test_init_creates_company_and_admin_only_once(
     assert "ya está inicializada" in capsys.readouterr().err
 
     with engine.connect() as connection:
-        users = connection.execute(text("SELECT email, role FROM users")).all()
+        users = connection.execute(text("SELECT username, role FROM users")).all()
         company = connection.execute(text("SELECT name, timezone FROM company_settings")).one()
-    assert [tuple(user) for user in users] == [("ana@example.com", "admin")]
+    assert [tuple(user) for user in users] == [("tony.soprano", "admin")]
     assert tuple(company) == ("Clínica Ficticia", "America/Santiago")
 
 
@@ -45,9 +45,9 @@ def test_init_creates_company_and_admin_only_once(
     [
         (INIT_ANSWERS, (PASSWORD, "distinta")),
         (INIT_ANSWERS, ("corta", "corta")),
-        (["Empresa", "Marte/Base", "Ana", "ana@example.com"], (PASSWORD, PASSWORD)),
-        (["Empresa", "", "Ana", "sin-arroba"], (PASSWORD, PASSWORD)),
-        ([" ", "", "Ana", "ana@example.com"], (PASSWORD, PASSWORD)),
+        (["Empresa", "Marte/Base", "Ana", "ana"], (PASSWORD, PASSWORD)),
+        (["Empresa", "", "Ana", "ana@example.com"], (PASSWORD, PASSWORD)),
+        ([" ", "", "Ana", "ana"], (PASSWORD, PASSWORD)),
     ],
 )
 def test_init_rejects_invalid_data(
@@ -67,7 +67,7 @@ def test_recover_admin_restores_access_and_closes_sessions(
     with engine.begin() as connection:
         connection.execute(text("UPDATE users SET is_active = false"))
 
-    assert run("recover-admin", ["ana@example.com"], (NEW_PASSWORD, NEW_PASSWORD)) == 0
+    assert run("recover-admin", ["ana"], (NEW_PASSWORD, NEW_PASSWORD)) == 0
 
     assert me(client).status_code == 401
     assert login(api(), NEW_PASSWORD).status_code == 200
@@ -76,4 +76,4 @@ def test_recover_admin_restores_access_and_closes_sessions(
 def test_recover_admin_rejects_other_roles(run: Run, add_user: AddUser) -> None:
     add_user(role=Role.OPERATOR)
 
-    assert run("recover-admin", ["ana@example.com"], (NEW_PASSWORD, NEW_PASSWORD)) == 1
+    assert run("recover-admin", ["ana"], (NEW_PASSWORD, NEW_PASSWORD)) == 1

@@ -104,9 +104,13 @@ AddUser = Callable[..., User]
 def add_user(engine: Engine) -> AddUser:
     password_hash = hash_password(PASSWORD)
 
-    def add(email: str = "ana@example.com", role: Role = Role.OPERATOR, **values: object) -> User:
+    def add(username: str = "ana", role: Role = Role.OPERATOR, **values: object) -> User:
         user = User(
-            email=email, full_name="Ana Ficticia", role=role, password_hash=password_hash, **values
+            username=username,
+            full_name="Ana Ficticia",
+            role=role,
+            password_hash=password_hash,
+            **values,
         )
         with build_session_factory(engine).begin() as db:
             db.add(user)

@@ -1,16 +1,17 @@
 import type { ReactNode } from 'react'
-import { Link, Navigate, Route, Routes } from 'react-router'
+import { Link, NavLink, Navigate, Route, Routes } from 'react-router'
 
 import { AccountPage } from '../features/account/AccountPage'
 import { PasswordForm } from '../features/account/PasswordForm'
+import { CompanyPage } from '../features/company/CompanyPage'
 import { LoginPage } from '../features/session/LoginPage'
 import { useLogout, useSession } from '../features/session/session'
 import { StatusPage } from '../features/status/StatusPage'
+import { UsersPage } from '../features/users/UsersPage'
 import type { Me } from '../shared/api/client'
-import { ApiError } from '../shared/api/client'
-import { errorText, texts } from '../shared/i18n/es'
+import { texts } from '../shared/i18n/es'
 import { ThemeSelector } from '../shared/theme/ThemeSelector'
-import { Button, Card, ErrorMessage } from '../shared/ui/controls'
+import { Button, Card, ErrorMessage, RequestError } from '../shared/ui/controls'
 
 function NotFound() {
   return (
@@ -24,17 +25,28 @@ function NotFound() {
 
 function UserMenu({ me }: { me: Me }) {
   const logout = useLogout(me.csrf_token)
+  const can = (permission: Me['permissions'][number]) => me.permissions.includes(permission)
+  const link = (to: string, label: string) => (
+    <NavLink
+      to={to}
+      className="focus-visible:outline-accent inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-2 aria-[current=page]:font-semibold aria-[current=page]:underline"
+    >
+      {label}
+    </NavLink>
+  )
   return (
     <nav aria-label={texts.nav.main} className="flex flex-wrap items-center gap-3">
       {!me.user.must_change_password && (
-        <Link to="/cuenta" className="inline-flex min-h-11 items-center underline">
-          {texts.nav.account}
-        </Link>
+        <>
+          {can('users.manage') && link('/admin/usuarios', texts.nav.users)}
+          {can('settings.manage') && link('/admin/empresa', texts.nav.company)}
+          {link('/cuenta', texts.nav.account)}
+        </>
       )}
       <Button variant="secondary" onClick={() => logout.mutate()}>
         {texts.nav.logout}
       </Button>
-      {logout.error instanceof ApiError && <ErrorMessage>{errorText(logout.error)}</ErrorMessage>}
+      <RequestError error={logout.error} />
     </nav>
   )
 }
@@ -107,6 +119,12 @@ function SessionRoutes() {
           <Route key={path} path={path} element={<Navigate to="/cuenta" replace />} />
         ))}
         <Route path="/cuenta" element={<AccountPage me={me} />} />
+        {me.permissions.includes('users.manage') && (
+          <Route path="/admin/usuarios" element={<UsersPage me={me} />} />
+        )}
+        {me.permissions.includes('settings.manage') && (
+          <Route path="/admin/empresa" element={<CompanyPage me={me} />} />
+        )}
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Layout>

@@ -1,6 +1,13 @@
 import type { components } from './schema'
 
-export type Me = components['schemas']['MeOut']
+type Schemas = components['schemas']
+export type Me = Schemas['MeOut']
+export type Role = Schemas['Role']
+export type Company = Schemas['CompanyOut']
+export type User = Schemas['ManagedUserOut']
+export type UserList = Schemas['UserListOut']
+export type UserCreated = Schemas['UserCreatedOut']
+export type TemporaryPassword = Schemas['TemporaryPasswordOut']
 
 export class ApiError extends Error {
   constructor(
@@ -22,7 +29,7 @@ async function toError(response: Response): Promise<ApiError> {
 }
 
 export async function api<T>(
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PATCH',
   path: string,
   options: { body?: unknown; csrf?: string } = {},
 ): Promise<T> {

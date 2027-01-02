@@ -1,5 +1,6 @@
 import hmac
 import uuid
+from collections.abc import Callable
 from ipaddress import ip_address
 from typing import Annotated
 
@@ -21,7 +22,7 @@ class StrictModel(BaseModel):
 
 
 class LoginIn(StrictModel):
-    email: str = Field(max_length=254)
+    username: str = Field(max_length=254)
     password: str = Field(max_length=1000)
 
 
@@ -32,7 +33,7 @@ class PasswordIn(StrictModel):
 
 class UserOut(BaseModel):
     id: uuid.UUID
-    email: str
+    username: str
     full_name: str
     role: Role
     must_change_password: bool
@@ -95,6 +96,18 @@ def require_csrf(request: Request, settings: SettingsDep, session: SessionDep) -
         raise AppError(403, "CSRF_FAILED", "Token de seguridad no válido")
 
 
+def require(permission: Permission) -> Callable[[CurrentSession], None]:
+    """Dependencia que exige un permiso y una contraseña definitiva."""
+
+    def check(session: SessionDep) -> None:
+        if session.user.must_change_password:
+            raise AppError(403, "PASSWORD_CHANGE_REQUIRED", "Debe cambiar su contraseña")
+        if permission not in ROLE_PERMISSIONS[Role(session.user.role)]:
+            raise AppError(403, "FORBIDDEN", "No tiene permiso para esta acción")
+
+    return check
+
+
 def _me(current: CurrentSession, settings: Settings) -> MeOut:
     role = Role(current.user.role)
     return MeOut(
@@ -118,7 +131,7 @@ def login(
     data: LoginIn, request: Request, response: Response, settings: SettingsDep, service: ServiceDep
 ) -> MeOut:
     token, current = service.login(
-        data.email, data.password, _client_ip(request), request.headers.get("user-agent")
+        data.username, data.password, _client_ip(request), request.headers.get("user-agent")
     )
     response.set_cookie(
         settings.session_cookie_name,

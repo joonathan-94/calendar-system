@@ -3,6 +3,7 @@ from collections.abc import Mapping, Sequence
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException
 
 from app.core.logging import request_id_var
@@ -39,6 +40,7 @@ def problem(
     )
 
 
+UNIQUE_VIOLATION = "23505"
 HTTP_ERRORS = {
     404: ("NOT_FOUND", "No encontrado"),
     405: ("METHOD_NOT_ALLOWED", "Método no permitido"),
@@ -57,6 +59,12 @@ def register_error_handlers(app: FastAPI) -> None:
             for error in exc.errors()
         ]
         return problem(422, "VALIDATION_ERROR", "Petición no válida", errors)
+
+    @app.exception_handler(IntegrityError)
+    def integrity_error(_: Request, exc: IntegrityError) -> JSONResponse:
+        if getattr(exc.orig, "sqlstate", None) != UNIQUE_VIOLATION:
+            raise exc
+        return problem(409, "DUPLICATE_VALUE", "El valor ya está en uso")
 
     @app.exception_handler(HTTPException)
     def http_error(_: Request, exc: HTTPException) -> JSONResponse:

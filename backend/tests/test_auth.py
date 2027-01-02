@@ -15,8 +15,8 @@ Api = Callable[[], TestClient]
 NEW_PASSWORD = "otra frase larga 77"
 
 
-def login(client: TestClient, password: str = PASSWORD, email: str = "ana@example.com") -> Response:
-    response = client.post("/api/v1/auth/login", json={"email": email, "password": password})
+def login(client: TestClient, password: str = PASSWORD, username: str = "ana") -> Response:
+    response = client.post("/api/v1/auth/login", json={"username": username, "password": password})
     if response.status_code == 200:
         client.headers["X-CSRF-Token"] = response.json()["csrf_token"]
     return response
@@ -37,7 +37,7 @@ def test_login_returns_profile_and_secure_cookie(
     add_user()
     client = api()
 
-    response = login(client, email=" ANA@example.com ")
+    response = login(client, username=" ANA ")
 
     assert response.status_code == 200
     body = response.json()
@@ -62,16 +62,16 @@ def test_login_returns_profile_and_secure_cookie(
 
 def test_rejections_are_indistinguishable(api: Api, add_user: AddUser) -> None:
     add_user()
-    add_user("inactiva@example.com", is_active=False)
-    add_user("bloqueada@example.com")
+    add_user("inactiva", is_active=False)
+    add_user("bloqueada")
     for _ in range(5):
-        login(api(), "incorrecta", "bloqueada@example.com")
+        login(api(), "incorrecta", "bloqueada")
 
     responses = [
         login(api(), "incorrecta"),
-        login(api(), PASSWORD, "nadie@example.com"),
-        login(api(), PASSWORD, "inactiva@example.com"),
-        login(api(), PASSWORD, "bloqueada@example.com"),
+        login(api(), PASSWORD, "nadie"),
+        login(api(), PASSWORD, "inactiva"),
+        login(api(), PASSWORD, "bloqueada"),
     ]
 
     bodies = [{**response.json(), "request_id": None} for response in responses]
@@ -188,7 +188,7 @@ def test_csrf_token_of_another_session_is_rejected(api: Api, add_user: AddUser) 
 def test_login_checks_origin_and_content_type(api: Api, add_user: AddUser) -> None:
     add_user()
     client = api()
-    url, body = "/api/v1/auth/login", {"email": "ana@example.com", "password": PASSWORD}
+    url, body = "/api/v1/auth/login", {"username": "ana", "password": PASSWORD}
 
     other_origin = client.post(url, json=body, headers={"Origin": "https://otro.example"})
     form = client.post(url, data=body)
@@ -198,7 +198,7 @@ def test_login_checks_origin_and_content_type(api: Api, add_user: AddUser) -> No
 
 
 def test_unknown_attributes_are_rejected_without_echoing_values(api: Api) -> None:
-    body = {"email": "ana@example.com", "password": PASSWORD, "role": "admin"}
+    body = {"username": "ana", "password": PASSWORD, "role": "admin"}
     response = api().post("/api/v1/auth/login", json=body)
 
     assert response.status_code == 422
