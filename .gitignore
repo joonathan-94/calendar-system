@@ -22,3 +22,6 @@ coverage/
 # Operating system
 .DS_Store
 Thumbs.db
+# Reportes de pruebas
+test-results/
+playwright-report/
