@@ -12,7 +12,10 @@ from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
 from app.core.static import serve_frontend
 from app.modules.availability import api as availability_api
+from app.modules.availability import blocks_api, slots_api
 from app.modules.availability.application import AvailabilityService
+from app.modules.availability.blocks import BlockService
+from app.modules.availability.slot_search import SlotService
 from app.modules.catalog import api as catalog_api
 from app.modules.catalog.application import CatalogService
 from app.modules.identity import api as identity_api
@@ -55,6 +58,8 @@ def create_app(settings: Settings | None = None, clock: Clock = utc_now) -> Fast
     app.state.branding = BrandingService(sessions)
     app.state.catalog = CatalogService(sessions)
     app.state.availability = AvailabilityService(sessions)
+    app.state.blocks = BlockService(sessions)
+    app.state.slots = SlotService(sessions, clock)
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
     app.include_router(health.router)
@@ -67,6 +72,8 @@ def create_app(settings: Settings | None = None, clock: Clock = utc_now) -> Fast
         branding_api.router,
         catalog_api.router,
         availability_api.router,
+        blocks_api.router,
+        slots_api.router,
     ):
         api.include_router(router)
     app.include_router(api)
