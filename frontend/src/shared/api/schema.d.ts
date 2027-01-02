@@ -176,10 +176,137 @@ export interface paths {
         patch: operations["update_settings_api_v1_settings_patch"];
         trace?: never;
     };
+    "/api/v1/branding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Public Branding */
+        get: operations["read_public_branding_api_v1_branding_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branding/assets/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Asset */
+        get: operations["read_asset_api_v1_branding_assets__kind__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/branding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Branding */
+        get: operations["read_branding_api_v1_settings_branding_get"];
+        put?: never;
+        post?: never;
+        /** Restore Branding */
+        delete: operations["restore_branding_api_v1_settings_branding_delete"];
+        options?: never;
+        head?: never;
+        /** Update Branding */
+        patch: operations["update_branding_api_v1_settings_branding_patch"];
+        trace?: never;
+    };
+    "/api/v1/settings/branding/assets/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Asset */
+        put: operations["put_asset_api_v1_settings_branding_assets__kind__put"];
+        post?: never;
+        /** Delete Asset */
+        delete: operations["delete_asset_api_v1_settings_branding_assets__kind__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AssetKind
+         * @enum {string}
+         */
+        AssetKind: "logo_light" | "logo_dark" | "icon";
+        /** BrandingOut */
+        BrandingOut: {
+            /** Name */
+            name: string | null;
+            /** Accent Color */
+            accent_color: string | null;
+            default_theme: components["schemas"]["ThemeChoice"];
+            /** Login Message */
+            login_message: string | null;
+            /** Logo Light Url */
+            logo_light_url: string | null;
+            /** Logo Dark Url */
+            logo_dark_url: string | null;
+            /** Icon Url */
+            icon_url: string | null;
+        };
+        /** BrandingSettingsOut */
+        BrandingSettingsOut: {
+            /** Name */
+            name: string | null;
+            /** Accent Color */
+            accent_color: string | null;
+            default_theme: components["schemas"]["ThemeChoice"];
+            /** Login Message */
+            login_message: string | null;
+            /** Logo Light Url */
+            logo_light_url: string | null;
+            /** Logo Dark Url */
+            logo_dark_url: string | null;
+            /** Icon Url */
+            icon_url: string | null;
+            /** Show Logo On Display */
+            show_logo_on_display: boolean;
+        };
+        /**
+         * BrandingUpdateIn
+         * @description Solo cambia lo enviado; `null` en color o mensaje vuelve al valor base.
+         */
+        BrandingUpdateIn: {
+            /** Accent Color */
+            accent_color?: string | null;
+            /** @default system */
+            default_theme: components["schemas"]["ThemeChoice"];
+            /** Login Message */
+            login_message?: string | null;
+            /**
+             * Show Logo On Display
+             * @default true
+             */
+            show_logo_on_display: boolean;
+        };
         /** CompanyOut */
         CompanyOut: {
             /** Name */
@@ -264,6 +391,11 @@ export interface components {
              */
             temporary_password: string;
         };
+        /**
+         * ThemeChoice
+         * @enum {string}
+         */
+        ThemeChoice: "system" | "light" | "dark";
         /** UserCreateIn */
         UserCreateIn: {
             /** Username */
@@ -652,6 +784,198 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompanyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_public_branding_api_v1_branding_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandingOut"];
+                };
+            };
+        };
+    };
+    read_asset_api_v1_branding_assets__kind__get: {
+        parameters: {
+            query?: {
+                v?: string;
+            };
+            header?: never;
+            path: {
+                kind: components["schemas"]["AssetKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_branding_api_v1_settings_branding_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandingSettingsOut"];
+                };
+            };
+        };
+    };
+    restore_branding_api_v1_settings_branding_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandingSettingsOut"];
+                };
+            };
+        };
+    };
+    update_branding_api_v1_settings_branding_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrandingUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandingSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_asset_api_v1_settings_branding_assets__kind__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["AssetKind"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/png": string;
+                "image/jpeg": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandingSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_asset_api_v1_settings_branding_assets__kind__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["AssetKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandingSettingsOut"];
                 };
             };
             /** @description Validation Error */
