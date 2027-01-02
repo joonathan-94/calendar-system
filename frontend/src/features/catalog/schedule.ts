@@ -18,7 +18,7 @@ export function toTime(minutes: number): string {
   return [Math.floor(value / 60), value % 60].map((part) => String(part).padStart(2, '0')).join(':')
 }
 
-function toMinutes(time: string): number {
+export function toMinutes(time: string): number {
   const [hours, minutes] = time.split(':').map(Number) as [number, number]
   return hours * 60 + minutes
 }

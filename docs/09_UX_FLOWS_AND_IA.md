@@ -17,6 +17,7 @@
 | `/login` | Ingreso y cambio obligatorio de contraseña | todos |
 | `/cuenta` | Datos propios, cambio voluntario de contraseña y tema | todos |
 | `/estado` | Comprobación del servicio | público |
+| `/cupos` | Consulta de próximos cupos y cupos de un día | todos salvo viewer |
 | `/agenda` | Vista día y semana con filtros | admin, supervisor, operator |
 | `/reservas` | Lista y búsqueda; para `requester`, "Mis reservas" | todos salvo viewer |
 | `/reservas/nueva` | Asistente de reserva | todos salvo viewer |
@@ -66,6 +67,12 @@ En la agenda y en el detalle, un botón principal muestra el siguiente paso: **L
 
 Si ya existen recursos con los nombres sugeridos, aparecen marcados, para no duplicar un mismo andén o box. El formulario de cada calendario se edita aparte y se guarda completo.
 
+### Bloquear fechas
+
+1. Elegir toda la empresa o algunos recursos; para cerrar una bodega se marcan todos sus andenes.
+2. Indicar las fechas y, si es solo una parte del día, las horas.
+3. Crear. La lista muestra los bloqueos vigentes y próximos, y cada uno se quita con confirmación.
+
 ### Vista de sala
 
 Agenda del día en letra grande, hora actual destacada, avance de cada reserva (llegó, en atención), refresco cada 30 segundos, sin controles de escritura. Si pierde conexión, muestra la hora de la última actualización y reintenta.
@@ -109,6 +116,7 @@ Cada artículo declara el permiso que requiere y las pantallas a las que corresp
 | Ingreso y servicio no disponible | ninguno | todos, también antes de ingresar |
 | Cuenta, contraseña y tema; zonas horarias; estados de una reserva | sesión iniciada | todos |
 | Crear una reserva; mis reservas; reprogramar, cancelar y ventana de cambio | `bookings.create` | admin, supervisor, operator, requester |
+| Cupos disponibles | `slots.read` | admin, supervisor, operator, requester |
 | Agenda, filtros y búsqueda | `bookings.read_all` | admin, supervisor, operator |
 | Flujo del día, completar, inasistencia e historial | `bookings.close` | admin, supervisor, operator |
 | Cambios fuera de la ventana | `bookings.override_window` | admin, supervisor |

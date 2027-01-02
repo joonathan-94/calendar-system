@@ -25,6 +25,8 @@ F2 se entrega en tres PR: **acceso** (RF-01, RF-02, RF-19), **usuarios y empresa
 
 F3 se entrega en dos PR: **calendarios, recursos y horario semanal** (RF-05 a RF-07) y **campos extra y plantillas de rubro** (RF-09, RF-25).
 
+F4 agrega la pantalla `/cupos` para consultar disponibilidad. F5 reutiliza esa búsqueda en el asistente de reserva.
+
 ### Requisitos por fase
 
 | Fase | Funcionales | No funcionales |
