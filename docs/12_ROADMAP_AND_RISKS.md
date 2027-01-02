@@ -23,6 +23,8 @@ El botón de ayuda y el filtrado por permisos se construyen en F2. Desde entonce
 
 F2 se entrega en tres PR: **acceso** (RF-01, RF-02, RF-19), **usuarios y empresa** (RF-03, RF-04) y **marca y ayuda** (RF-20 a RF-22, RF-28).
 
+F3 se entrega en dos PR: **calendarios, recursos y horario semanal** (RF-05 a RF-07) y **campos extra y plantillas de rubro** (RF-09, RF-25).
+
 ### Requisitos por fase
 
 | Fase | Funcionales | No funcionales |
