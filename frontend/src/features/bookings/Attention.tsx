@@ -13,16 +13,19 @@ const isFinal = (step: BookingStep): step is FinalStep => step === 'complete' ||
 /** El siguiente paso como botón principal y los demás al lado (docs/09 §3). */
 export function Attention({
   steps,
+  about,
   action,
   onConfirm,
   onStart,
   onDone,
 }: {
   steps: BookingStep[]
+  /** De quién se trata, cuando hay varias reservas a la vista. */
+  about?: string
   action: Action
   onConfirm: (step: FinalStep) => void
-  onStart: () => void
-  onDone: (message: string, step: BookingStep) => void
+  onStart?: () => void
+  onDone: (message: string, step: BookingStep, saved: Booking) => void
 }) {
   if (steps.length === 0) return null
   // El servidor los envía en orden; deshacer o una inasistencia nunca son el paso natural.
@@ -31,14 +34,18 @@ export function Attention({
   function press(step: BookingStep) {
     if (action.isPending) return
     if (isFinal(step)) return onConfirm(step)
-    onStart()
-    action.mutate({ kind: 'step', step }, { onSuccess: () => onDone(t.done[step], step) })
+    onStart?.()
+    action.mutate(
+      { kind: 'step', step },
+      { onSuccess: (saved) => onDone(t.done[step], step, saved) },
+    )
   }
   const button = (step: BookingStep, position: 'main' | 'other') => (
     <Button
       // El principal es siempre el mismo botón: al avanzar conserva el foco del teclado.
       key={position === 'main' ? 'main' : step}
       variant={position === 'main' ? 'primary' : 'secondary'}
+      aria-label={about && `${t.steps[step]}: ${about}`}
       aria-disabled={action.isPending}
       onClick={(event) => {
         // El segundo clic de un doble clic no debe registrar también el paso siguiente.

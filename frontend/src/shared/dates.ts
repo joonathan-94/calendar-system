@@ -12,6 +12,16 @@ export function formatDay(day: string): string {
   )
 }
 
+/** «lunes, 11 de may», para títulos angostos. */
+export function formatShortDay(day: string): string {
+  return new Intl.DateTimeFormat(LOCALE, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(`${day}T12:00:00Z`))
+}
+
 /** «09:00 – 09:30» en la zona del recurso. */
 export function formatTimes(start: string, end: string, timezone: string): string {
   const format = new Intl.DateTimeFormat(LOCALE, {

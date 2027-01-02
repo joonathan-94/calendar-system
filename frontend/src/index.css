@@ -91,3 +91,22 @@ body {
     clip-path: circle(150vmax at var(--reveal-x) var(--reveal-y));
   }
 }
+
+/* Al cambiar de fecha, el contenido entra desde el lado hacia el que se avanza. */
+@media (prefers-reduced-motion: no-preference) {
+  .slide-next {
+    animation: slide 200ms ease-out;
+    --from: 1.5rem;
+  }
+  .slide-previous {
+    animation: slide 200ms ease-out;
+    --from: -1.5rem;
+  }
+}
+
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}

@@ -155,7 +155,7 @@ for (const scheme of ['light', 'dark'] as const) {
   test(`reserva un horario (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
     await mockBookings(page)
-    await page.goto('/')
+    await page.goto('/reservas')
     await expect(page.getByText('No hay reservas en esas fechas.')).toBeVisible()
     await page.getByRole('button', { name: 'Nueva reserva' }).click()
     await expect(page.getByText(/11 de mayo de 2090, 09:00 – 09:30/)).toBeVisible()

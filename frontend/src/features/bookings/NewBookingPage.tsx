@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 
 import type { Calendar, Me, Resource, Slot } from '../../shared/api/client'
 import { formatDay, formatTimes } from '../../shared/dates'
@@ -92,7 +92,18 @@ function Wizard({
 }) {
   const navigate = useNavigate()
   const create = useCreateBooking(me)
-  const [search, setSearch] = useState(() => startSearch(me, calendars[0]!.id))
+  const [params] = useSearchParams()
+  const [search, setSearch] = useState(() => {
+    // Al venir de la agenda se parte de lo que se estaba viendo.
+    const resourceId = params.get('recurso') ?? ''
+    const attends = ({ resource_ids }: Calendar) => !resourceId || resource_ids.includes(resourceId)
+    const asked = calendars.find(({ id }) => id === params.get('calendario'))
+    const start = asked ?? calendars.find(attends) ?? calendars[0]!
+    return startSearch(me, start.id, {
+      day: params.get('dia'),
+      resourceId: attends(start) ? resourceId : '',
+    })
+  })
   const [slot, setSlot] = useState<Slot | null>(null)
   // Lo escrito se conserva aunque haya que elegir otro horario.
   const [values, setValues] = useState(emptyValues)

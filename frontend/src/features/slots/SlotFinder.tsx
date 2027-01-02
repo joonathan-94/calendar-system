@@ -56,8 +56,12 @@ function SlotList({ me, search, day, resources, onPick }: ListProps & { day?: st
   )
 }
 
-export function startSearch(me: Me, calendarId: string): SlotSearch {
-  return { calendarId, resourceId: '', blocks: 1, day: today(me.company.timezone) }
+export function startSearch(
+  me: Me,
+  calendarId: string,
+  { day, resourceId = '' }: { day?: string | null; resourceId?: string } = {},
+): SlotSearch {
+  return { calendarId, resourceId, blocks: 1, day: day ?? today(me.company.timezone) }
 }
 
 /** Busca un cupo. La búsqueda la guarda quien lo usa, para conservarla al volver. */

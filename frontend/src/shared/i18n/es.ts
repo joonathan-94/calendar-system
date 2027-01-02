@@ -15,6 +15,7 @@ export const texts = {
   weekdays: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'],
   retry: 'Reintentar',
   nav: {
+    agenda: 'Agenda',
     bookings: 'Reservas',
     blocks: 'Bloqueos',
     calendars: 'Calendarios',
@@ -339,6 +340,10 @@ export const texts = {
     cancelHint: 'El horario quedará libre. Esta acción no se puede deshacer.',
     cancelSubmit: 'Sí, cancelar',
     toList: 'Ver reservas',
+    toAgenda: 'Ver en la agenda',
+    search: 'Buscar',
+    searchHint: 'Nombre, asunto o un dato del formulario, como una patente o un número de pedido.',
+    notFound: 'Ninguna reserva tiene esas palabras en esas fechas. Puede ampliarlas hasta un año.',
     history: 'Historial',
     events: {
       created: 'Creada',
@@ -355,6 +360,22 @@ export const texts = {
     formChanged: 'Cambiaron datos del formulario.',
     withReason: (reason: string) => `Motivo: ${reason}`,
     exception: 'Hecho fuera de plazo, como excepción.',
+  },
+  agenda: {
+    title: 'Agenda',
+    view: 'Vista',
+    views: { day: 'Día', week: 'Semana' },
+    dates: 'Cambiar de fecha',
+    previous: { day: 'Día anterior', week: 'Semana anterior' },
+    next: { day: 'Día siguiente', week: 'Semana siguiente' },
+    today: 'Hoy',
+    empty: 'Sin reservas.',
+    closed: 'No atiende',
+    blocked: (reason: string | null) => (reason ? `Bloqueado: ${reason}` : 'Bloqueado'),
+    affected: 'Quedó fuera del horario o en un bloqueo',
+    grid: 'Reservas del día por recurso',
+    legend:
+      'Lo gris está cerrado o bloqueado, y la línea roja marca la hora actual. Con un calendario elegido, las de borde punteado son de otros.',
   },
   attention: {
     title: 'Atención',
