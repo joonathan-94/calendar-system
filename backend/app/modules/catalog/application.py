@@ -7,8 +7,9 @@ from dataclasses import dataclass
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
 
-from app.core.database import SessionFactory
+from app.core.database import Clock, SessionFactory
 from app.core.errors import AppError
+from app.modules.availability.affected import count_newly_affected
 from app.modules.availability.domain import WeeklyWindow
 from app.modules.availability.infrastructure import AvailabilityRule
 from app.modules.catalog.domain import (
@@ -41,6 +42,7 @@ class FieldValues:
 @dataclass(frozen=True)
 class CatalogService:
     sessions: SessionFactory
+    clock: Clock
 
     def list_calendars(self, limit: int, offset: int) -> tuple[Sequence[Calendar], int]:
         with self.sessions() as db:
@@ -116,12 +118,19 @@ class CatalogService:
         with self.sessions.begin() as db:
             return _save(db, Resource(**values))
 
-    def update_resource(self, resource_id: uuid.UUID, changes: Mapping[str, object]) -> Resource:
+    def update_resource(
+        self, resource_id: uuid.UUID, changes: Mapping[str, object]
+    ) -> tuple[Resource, int]:
+        """También informa cuántas reservas dejó fuera (DR-36)."""
         with self.sessions.begin() as db:
             resource = _lock(db, Resource, resource_id)
-            for name, value in changes.items():
-                setattr(resource, name, value)
-            return _save(db, resource)
+
+            def change() -> None:
+                for name, value in changes.items():
+                    setattr(resource, name, value)
+
+            affected = count_newly_affected(db, self.clock(), [resource_id], change)
+            return _save(db, resource), affected
 
 
 def _page[T: (Calendar, Resource)](

@@ -398,7 +398,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CompanyOut"
+                  "$ref": "#/components/schemas/CompanySavedOut"
                 }
               }
             }
@@ -994,7 +994,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResourceOut"
+                  "$ref": "#/components/schemas/ResourceSavedOut"
                 }
               }
             }
@@ -1244,7 +1244,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AvailabilityOut"
+                  "$ref": "#/components/schemas/AvailabilitySavedOut"
                 }
               }
             }
@@ -1373,7 +1373,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BlockListOut"
+                  "$ref": "#/components/schemas/BlocksCreatedOut"
                 }
               }
             }
@@ -1785,6 +1785,63 @@
         }
       }
     },
+    "/api/v1/bookings/affected": {
+      "get": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "List Affected",
+        "description": "Próximas confirmadas que quedaron fuera del horario o en un bloqueo (DR-36).",
+        "operationId": "list_affected_api_v1_bookings_affected_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/bookings/{booking_id}": {
       "get": {
         "tags": [
@@ -1974,6 +2031,107 @@
           }
         }
       }
+    },
+    "/api/v1/bookings/{booking_id}/calendar.ics": {
+      "get": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Download Calendar File",
+        "operationId": "download_calendar_file_api_v1_bookings__booking_id__calendar_ics_get",
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/calendar": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bookings/{booking_id}/{step}": {
+      "post": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Register Step",
+        "description": "Registra la llegada, el inicio, el término o la inasistencia, o deshace el avance.",
+        "operationId": "register_step_api_v1_bookings__booking_id___step__post",
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          },
+          {
+            "name": "step",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Step"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2021,6 +2179,28 @@
         ],
         "title": "AvailabilityOut",
         "description": "Semana completa en la hora local del recurso."
+      },
+      "AvailabilitySavedOut": {
+        "properties": {
+          "affected": {
+            "type": "integer",
+            "title": "Affected",
+            "description": "Reservas confirmadas que este cambio dejó fuera"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/WindowOut"
+            },
+            "type": "array",
+            "title": "Windows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "affected",
+          "windows"
+        ],
+        "title": "AvailabilitySavedOut"
       },
       "BlockIn": {
         "properties": {
@@ -2197,6 +2377,33 @@
           "reason"
         ],
         "title": "BlockOut"
+      },
+      "BlocksCreatedOut": {
+        "properties": {
+          "affected": {
+            "type": "integer",
+            "title": "Affected",
+            "description": "Reservas confirmadas que este cambio dejó fuera"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BlockOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "affected",
+          "items",
+          "total"
+        ],
+        "title": "BlocksCreatedOut"
       },
       "BookingChangesIn": {
         "properties": {
@@ -2491,6 +2698,38 @@
             "type": "string",
             "title": "Requested By"
           },
+          "arrived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrived At"
+          },
+          "service_started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Started At"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "type": "array",
+            "title": "Steps",
+            "description": "Lo que la persona puede registrar ahora (DR-45)"
+          },
           "change_closes_at": {
             "type": "string",
             "format": "date-time",
@@ -2517,6 +2756,9 @@
           "version",
           "extra_data",
           "requested_by",
+          "arrived_at",
+          "service_started_at",
+          "steps",
           "change_closes_at"
         ],
         "title": "BookingOut",
@@ -3196,6 +3438,30 @@
         ],
         "title": "CompanyOut"
       },
+      "CompanySavedOut": {
+        "properties": {
+          "affected": {
+            "type": "integer",
+            "title": "Affected",
+            "description": "Reservas confirmadas que este cambio dejó fuera"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "affected",
+          "name",
+          "timezone"
+        ],
+        "title": "CompanySavedOut"
+      },
       "EventListOut": {
         "properties": {
           "items": {
@@ -3264,7 +3530,12 @@
           "created",
           "rescheduled",
           "updated",
-          "cancelled"
+          "cancelled",
+          "arrived",
+          "started",
+          "step_undone",
+          "completed",
+          "no_show"
         ],
         "title": "EventType"
       },
@@ -3795,6 +4066,65 @@
         ],
         "title": "ResourceOut"
       },
+      "ResourceSavedOut": {
+        "properties": {
+          "affected": {
+            "type": "integer",
+            "title": "Affected",
+            "description": "Reservas confirmadas que este cambio dejó fuera"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "has_schedule": {
+            "type": "boolean",
+            "title": "Has Schedule"
+          }
+        },
+        "type": "object",
+        "required": [
+          "affected",
+          "id",
+          "name",
+          "location",
+          "timezone",
+          "is_active",
+          "has_schedule"
+        ],
+        "title": "ResourceSavedOut"
+      },
       "ResourceUpdateIn": {
         "properties": {
           "name": {
@@ -3928,6 +4258,34 @@
           "end_at"
         ],
         "title": "SlotOut"
+      },
+      "Step": {
+        "type": "string",
+        "enum": [
+          "arrive",
+          "start",
+          "complete",
+          "no-show",
+          "undo-step"
+        ],
+        "title": "Step",
+        "description": "Lo que se registra al atender. El valor es el tramo final de la dirección en la API."
+      },
+      "StepIn": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version",
+            "description": "La versión que la persona vio (DR-39)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "StepIn"
       },
       "Template": {
         "properties": {

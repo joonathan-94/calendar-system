@@ -35,6 +35,12 @@ ENDPOINTS = [
     (Permission.BOOKINGS_READ_OWN, "GET", f"/api/v1/bookings/{MISSING}", None),
     (Permission.BOOKINGS_CHANGE_OWN, "PATCH", f"/api/v1/bookings/{MISSING}", {}),
     (Permission.BOOKINGS_CHANGE_OWN, "POST", f"/api/v1/bookings/{MISSING}/cancel", {}),
+    (Permission.BOOKINGS_READ_ALL, "GET", "/api/v1/bookings/affected", None),
+    (Permission.BOOKINGS_READ_OWN, "GET", f"/api/v1/bookings/{MISSING}/calendar.ics", None),
+    *(
+        (Permission.BOOKINGS_CLOSE, "POST", f"/api/v1/bookings/{MISSING}/{step}", {})
+        for step in ("arrive", "start", "complete", "no-show", "undo-step")
+    ),
     (Permission.BOOKINGS_HISTORY, "GET", f"/api/v1/bookings/{MISSING}/events", None),
     (Permission.CATALOG_MANAGE, "POST", f"{CALENDARS}/from-template", {}),
     (Permission.CATALOG_READ, "GET", RESOURCES, None),
@@ -195,13 +201,13 @@ def test_weekly_schedule_is_replaced_as_a_whole(admin: TestClient) -> None:
     assert admin.get(RESOURCES).json()["items"][0]["has_schedule"] is False
 
     split = [window(1, 540, 780), window(1, 840, 1080), window(7, 1200, 1440)]
-    assert admin.put(url, json={"windows": split[::-1]}).json() == {"windows": split}
+    assert admin.put(url, json={"windows": split[::-1]}).json() == {"windows": split, "affected": 0}
     # Un tramo nuevo que se superpone con los anteriores reemplaza, no choca.
     longer = [window(1, 540, 1080)]
-    assert admin.put(url, json={"windows": longer}).json() == {"windows": longer}
+    assert admin.put(url, json={"windows": longer}).json() == {"windows": longer, "affected": 0}
     assert admin.get(url).json() == {"windows": longer}
     assert admin.get(RESOURCES).json()["items"][0]["has_schedule"] is True
-    assert admin.put(url, json={"windows": []}).json() == {"windows": []}
+    assert admin.put(url, json={"windows": []}).json() == {"windows": [], "affected": 0}
 
 
 @pytest.mark.parametrize(

@@ -58,7 +58,7 @@ class SlotRequest:
 
 
 @dataclass(frozen=True)
-class _Agenda:
+class Agenda:
     """Lo que ocupa o cierra cada recurso en el rango consultado."""
 
     company_timezone: str
@@ -76,16 +76,11 @@ class _Agenda:
         ]
 
 
-def _load_agenda(
-    db: Session,
-    resource_ids: Collection[uuid.UUID],
-    first: date,
-    last: date,
-    ignored: uuid.UUID | None,
-) -> _Agenda:
-    # Un día extra por lado: la fecha local del recurso puede diferir de la fecha UTC.
-    first, last = first - ONE_DAY, last + ONE_DAY
-    blocks = db.scalars(
+def load_blocks(
+    db: Session, resource_ids: Collection[uuid.UUID], first: date, last: date
+) -> Sequence[AvailabilityBlock]:
+    """Los de estos recursos y los de toda la empresa que tocan el rango."""
+    return db.scalars(
         select(AvailabilityBlock).where(
             AvailabilityBlock.ends_on >= first,
             AvailabilityBlock.starts_on <= last,
@@ -95,6 +90,18 @@ def _load_agenda(
             ),
         )
     ).all()
+
+
+def _load_agenda(
+    db: Session,
+    resource_ids: Collection[uuid.UUID],
+    first: date,
+    last: date,
+    ignored: uuid.UUID | None,
+) -> Agenda:
+    # Un día extra por lado: la fecha local del recurso puede diferir de la fecha UTC.
+    first, last = first - ONE_DAY, last + ONE_DAY
+    blocks = load_blocks(db, resource_ids, first, last)
     taken = select(Booking.resource_id, Booking.start_at, Booking.occupied_until).where(
         Booking.resource_id.in_(resource_ids),
         Booking.status != "cancelled",
@@ -106,10 +113,10 @@ def _load_agenda(
     busy: dict[uuid.UUID, list[Interval]] = {}
     for resource_id, start, end in db.execute(taken.order_by(Booking.start_at)):
         busy.setdefault(resource_id, []).append(Interval(start, end))
-    return _Agenda(db.get_one(CompanySettings, 1).timezone, blocks, busy)
+    return Agenda(db.get_one(CompanySettings, 1).timezone, blocks, busy)
 
 
-def _windows(resource: Resource) -> list[WeeklyWindow]:
+def weekly_windows(resource: Resource) -> list[WeeklyWindow]:
     return [
         WeeklyWindow(rule.weekday, rule.start_minute, rule.end_minute) for rule in resource.rules
     ]
@@ -157,7 +164,7 @@ def require_slot(
     agenda = _load_agenda(db, [resource.id], start.date(), start.date(), ignored)
     problem = slot_problem(
         start,
-        _windows(resource),
+        weekly_windows(resource),
         ZoneInfo(agenda.timezone(resource)),
         _rules(calendar, blocks, now, actor),
         agenda.blocked(resource),
@@ -210,7 +217,7 @@ class SlotService:
             name = agenda.timezone(resource)
             timezone = ZoneInfo(name)
             found = find_slots(
-                _windows(resource),
+                weekly_windows(resource),
                 timezone,
                 rules,
                 since,

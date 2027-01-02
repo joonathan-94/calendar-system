@@ -21,6 +21,7 @@ from app.modules.catalog.schemas import (
     ResourceCreateIn,
     ResourceListOut,
     ResourceOut,
+    ResourceSavedOut,
     ResourceUpdateIn,
 )
 from app.modules.catalog.templates import Template, TemplateListOut, get_template, load_templates
@@ -91,9 +92,11 @@ def create_resource(data: ResourceCreateIn, catalog: CatalogDep) -> ResourceOut:
 @router.patch("/resources/{resource_id}", dependencies=MANAGE)
 def update_resource(
     resource_id: uuid.UUID, data: ResourceUpdateIn, catalog: CatalogDep
-) -> ResourceOut:
-    resource = catalog.update_resource(resource_id, data.model_dump(exclude_unset=True))
-    return ResourceOut.model_validate(resource, from_attributes=True)
+) -> ResourceSavedOut:
+    changes = data.model_dump(exclude_unset=True)
+    resource, affected = catalog.update_resource(resource_id, changes)
+    saved = ResourceOut.model_validate(resource, from_attributes=True)
+    return ResourceSavedOut(**saved.model_dump(), affected=affected)
 
 
 def _values(fields: Sequence[FieldIn]) -> list[FieldValues]:

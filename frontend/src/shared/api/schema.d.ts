@@ -491,6 +491,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/affected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Affected
+         * @description Próximas confirmadas que quedaron fuera del horario o en un bloqueo (DR-36).
+         */
+        get: operations["list_affected_api_v1_bookings_affected_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bookings/{booking_id}": {
         parameters: {
             query?: never;
@@ -543,6 +563,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/{booking_id}/calendar.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Calendar File */
+        get: operations["download_calendar_file_api_v1_bookings__booking_id__calendar_ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{booking_id}/{step}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register Step
+         * @description Registra la llegada, el inicio, el término o la inasistencia, o deshace el avance.
+         */
+        post: operations["register_step_api_v1_bookings__booking_id___step__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -562,6 +619,16 @@ export interface components {
          * @description Semana completa en la hora local del recurso.
          */
         AvailabilityOut: {
+            /** Windows */
+            windows: components["schemas"]["WindowOut"][];
+        };
+        /** AvailabilitySavedOut */
+        AvailabilitySavedOut: {
+            /**
+             * Affected
+             * @description Reservas confirmadas que este cambio dejó fuera
+             */
+            affected: number;
             /** Windows */
             windows: components["schemas"]["WindowOut"][];
         };
@@ -624,6 +691,18 @@ export interface components {
             end_minute: number | null;
             /** Reason */
             reason: string | null;
+        };
+        /** BlocksCreatedOut */
+        BlocksCreatedOut: {
+            /**
+             * Affected
+             * @description Reservas confirmadas que este cambio dejó fuera
+             */
+            affected: number;
+            /** Items */
+            items: components["schemas"]["BlockOut"][];
+            /** Total */
+            total: number;
         };
         /**
          * BookingChangesIn
@@ -740,6 +819,15 @@ export interface components {
             };
             /** Requested By */
             requested_by: string;
+            /** Arrived At */
+            arrived_at: string | null;
+            /** Service Started At */
+            service_started_at: string | null;
+            /**
+             * Steps
+             * @description Lo que la persona puede registrar ahora (DR-45)
+             */
+            steps: components["schemas"]["Step"][];
             /**
              * Change Closes At
              * Format: date-time
@@ -1009,6 +1097,18 @@ export interface components {
             /** Timezone */
             timezone: string;
         };
+        /** CompanySavedOut */
+        CompanySavedOut: {
+            /**
+             * Affected
+             * @description Reservas confirmadas que este cambio dejó fuera
+             */
+            affected: number;
+            /** Name */
+            name: string;
+            /** Timezone */
+            timezone: string;
+        };
         /** EventListOut */
         EventListOut: {
             /** Items */
@@ -1037,7 +1137,7 @@ export interface components {
          * EventType
          * @enum {string}
          */
-        EventType: "created" | "rescheduled" | "updated" | "cancelled";
+        EventType: "created" | "rescheduled" | "updated" | "cancelled" | "arrived" | "started" | "step_undone" | "completed" | "no_show";
         /**
          * FieldIn
          * @description Con `id` se edita un campo existente; sin él se crea.
@@ -1247,6 +1347,29 @@ export interface components {
             /** Has Schedule */
             has_schedule: boolean;
         };
+        /** ResourceSavedOut */
+        ResourceSavedOut: {
+            /**
+             * Affected
+             * @description Reservas confirmadas que este cambio dejó fuera
+             */
+            affected: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Location */
+            location: string | null;
+            /** Timezone */
+            timezone: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Has Schedule */
+            has_schedule: boolean;
+        };
         /**
          * ResourceUpdateIn
          * @description Solo cambia lo enviado. Los valores por defecto no se aplican.
@@ -1306,6 +1429,20 @@ export interface components {
              * Format: date-time
              */
             end_at: string;
+        };
+        /**
+         * Step
+         * @description Lo que se registra al atender. El valor es el tramo final de la dirección en la API.
+         * @enum {string}
+         */
+        Step: "arrive" | "start" | "complete" | "no-show" | "undo-step";
+        /** StepIn */
+        StepIn: {
+            /**
+             * Version
+             * @description La versión que la persona vio (DR-39)
+             */
+            version: number;
         };
         /** Template */
         Template: {
@@ -1763,7 +1900,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CompanyOut"];
+                    "application/json": components["schemas"]["CompanySavedOut"];
                 };
             };
             /** @description Validation Error */
@@ -2190,7 +2327,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ResourceOut"];
+                    "application/json": components["schemas"]["ResourceSavedOut"];
                 };
             };
             /** @description Validation Error */
@@ -2375,7 +2512,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AvailabilityOut"];
+                    "application/json": components["schemas"]["AvailabilitySavedOut"];
                 };
             };
             /** @description Validation Error */
@@ -2442,7 +2579,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BlockListOut"];
+                    "application/json": components["schemas"]["BlocksCreatedOut"];
                 };
             };
             /** @description Validation Error */
@@ -2632,6 +2769,38 @@ export interface operations {
             };
         };
     };
+    list_affected_api_v1_bookings_affected_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_booking_api_v1_bookings__booking_id__get: {
         parameters: {
             query?: never;
@@ -2751,6 +2920,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_calendar_file_api_v1_bookings__booking_id__calendar_ics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_step_api_v1_bookings__booking_id___step__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+                step: components["schemas"]["Step"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
                 };
             };
             /** @description Validation Error */

@@ -39,6 +39,12 @@ class UserOut(BaseModel):
     must_change_password: bool
 
 
+class AffectedOut(BaseModel):
+    """Se agrega a la respuesta de un cambio que puede dejar reservas sin atención (DR-36)."""
+
+    affected: int = Field(description="Reservas confirmadas que este cambio dejó fuera")
+
+
 class CompanyOut(BaseModel):
     name: str
     timezone: str

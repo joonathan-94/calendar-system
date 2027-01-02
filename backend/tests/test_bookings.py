@@ -91,6 +91,9 @@ def test_create_takes_the_slot(admin: TestClient, item: str, box: str) -> None:
         "version": 1,
         "extra_data": {},
         "requested_by": "Ana Ficticia",
+        "arrived_at": None,
+        "service_started_at": None,
+        "steps": [],
         "change_closes_at": "2026-05-11T09:00:00-04:00",
     }
     assert admin.get(f"{BOOKINGS}/{created['id']}").json() == created
