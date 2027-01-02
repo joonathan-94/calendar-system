@@ -5,7 +5,7 @@
 
 ## 1. Convenciones
 
-- Base `/api/v1`, JSON (salvo las imágenes de marca y el `.ics`), nombres en `snake_case`.
+- Base `/api/v1`, JSON (salvo las imágenes de marca, el `.ics` y los reportes descargables), nombres en `snake_case`.
 - Ningún endpoint recibe la empresa como parámetro: la determina la instancia.
 - Fechas e instantes en ISO 8601; los instantes siempre con offset. Una fecha-hora sin offset se rechaza.
 - Listados con `limit` (máximo 100) y `offset`; respuesta `{items, total}`.
@@ -44,15 +44,26 @@
 | `GET /bookings/{id}/calendar.ics` | quien puede ver la reserva |
 | `GET /bookings/{id}/events` | `bookings.history` |
 | `GET /display?calendar_id&resource_id` | `display.read` |
+| `GET /dashboard` | `bookings.read_all` |
+| `GET /reports/summary?from&to&calendar_id&resource_id` | `reports.read` |
+| `GET /reports/report.xlsx`, `GET /reports/bookings.csv` (mismos filtros) | `reports.read` |
 | `GET /health/live`, `GET /health/ready` (sin prefijo) | público |
 
 Sin permiso de lectura total, `GET /bookings` devuelve solo las reservas propias. `GET /bookings` exige `from` y `to`, fechas inclusive en la zona de la empresa, con un máximo de 62 días, y acepta `status` y `q`.
 
 `q` busca en el cliente o asunto y en los valores del formulario. Cada palabra debe aparecer, sin distinguir tildes ni mayúsculas. Con `q` el rango llega a 366 días. El texto viaja en la dirección, pero los registros solo guardan la ruta (RNF-10).
 
+`GET /users` acepta `q`, que busca del mismo modo en el nombre y el usuario.
+
 `GET /display` entrega las reservas confirmadas de hoy, según la fecha local de cada recurso, que aún faltan por atender. Se retiran al cerrarse y, si nadie marcó la llegada, al pasar su hora. Cada una trae horario, recurso y avance; el cliente o asunto es nulo y los campos no aparecen, salvo que estén marcados para la pantalla (DR-40). No incluye el calendario de cada reserva, porque junto a un nombre puede revelar un dato sensible. Agrega la hora del servidor, para no depender del reloj del televisor, y la versión en uso, para que la pantalla se recargue tras una actualización.
 
 `GET /agenda` entrega sin páginas todo lo necesario para dibujar de 1 a 7 días: `resources` con su horario semanal, `blocks` y `bookings` no canceladas. Cada reserva trae los campos marcados para la tarjeta (`summary`), los pasos disponibles (`steps`) y si quedó sin atención (`affected`). `from` y `to` son fechas locales de cada recurso. Un recurso inactivo aparece solo si tiene reservas en el rango. Con `calendar_id` se devuelven los recursos de ese calendario y también lo que otros calendarios ocupan en ellos: si no, un horario ocupado parecería libre (DR-41).
+
+`GET /dashboard` entrega el estado de hoy: totales por estado, en espera, en atención, ocupación por recurso, las próximas reservas, los siete días que siguen y cuántas de los últimos 30 días quedaron sin cerrar.
+
+`GET /reports/summary` entrega los totales del período y del anterior de igual largo, y el detalle por día, calendario, recurso y hora de la semana. `from` y `to` son fechas inclusive, con un máximo de 366 días. Las tasas van de 0 a 1 y son nulas cuando no hay con qué calcularlas (DR-50). `days` y `hours` traen solo los que tienen reservas.
+
+`GET /reports/report.xlsx` trae el resumen y el detalle en hojas separadas; `GET /reports/bookings.csv`, solo el detalle, en UTF-8 y separado por comas, para otros sistemas. Con más de 50.000 reservas responden `REPORT_TOO_LARGE`.
 
 Los bloqueos se leen con `bookings.read_all` porque la agenda los muestra. `requester` no los ve: su motivo puede ser sensible.
 
@@ -149,5 +160,6 @@ El frontend decide por `code`, nunca por el texto. No se exponen trazas ni detal
 | 422 | `FIELD_TYPE_IMMUTABLE` | Se intentó cambiar el tipo de un campo guardado |
 | 422 | `BOOKING_SLOT_UNAVAILABLE` | Inicio fuera de la grilla o de la ventana, o dentro de un bloqueo |
 | 422 | `BOOKING_OUT_OF_RANGE` | Pasado, anticipación u horizonte |
+| 422 | `REPORT_TOO_LARGE` | La exportación supera las 50.000 reservas |
 | 500 | `INTERNAL_ERROR` | Fallo no previsto |
 | 503 | `NOT_READY` | `/health/ready`: sin conexión a la base o con migraciones pendientes |

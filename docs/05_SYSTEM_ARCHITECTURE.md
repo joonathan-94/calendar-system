@@ -33,8 +33,10 @@ flowchart LR
 | Base de datos | PostgreSQL 16+ con `btree_gist` |
 | Zonas horarias | `zoneinfo` + paquete `tzdata` |
 | Imágenes | Pillow (validar y volver a codificar logos) |
+| Planillas | XlsxWriter (solo escribe; BSD) |
 | Frontend | React, TypeScript 5.9, Vite, Tailwind CSS 4 |
 | Datos en frontend | TanStack Query, React Router |
+| Tipografía | Figtree (SIL OFL 1.1), servida por la propia aplicación |
 | Pruebas | Pytest, Vitest, Testing Library, Playwright |
 | Herramientas | Node 26 LTS, pip con entorno virtual |
 
@@ -60,7 +62,7 @@ api  ->  application  ->  domain
 | `domain` | Reglas, motor de cupos, estados, permisos | Sin FastAPI ni SQLAlchemy |
 | `infrastructure` | Repositorios, reloj, hashing | Implementa lo que el dominio necesita |
 
-Módulos: `identity`, `settings`, `catalog`, `availability`, `bookings`, `display`.
+Módulos: `identity`, `settings`, `catalog`, `availability`, `bookings`, `display`, `reports` (solo lectura).
 
 ```
 backend/
@@ -88,7 +90,19 @@ docs/
 - **Plantillas de rubro como datos versionados:** archivos JSON en el backend, validados con los mismos esquemas que la API. Agregar un rubro no requiere programar reglas.
 - **Marca como datos:** colores y opciones en `company_settings` e imágenes en `brand_assets`. Nada se escribe en disco y todo entra en el respaldo de la base.
 
+- **Gráficos e iconos propios:** son SVG y HTML con los colores del tema. Evitan una librería pesada y cada gráfico tiene su tabla equivalente.
+- **Indicadores calculados en la base:** los reportes agrupan con SQL y nunca cargan las reservas una a una; solo la exportación las recorre, con un máximo de 50.000.
+
 No se crean interfaces, eventos ni adaptadores sin un uso actual.
+
+### Velocidad
+
+- Cada pantalla se descarga al abrirla; las que la persona puede usar se adelantan cuando la primera ya está lista. Los archivos compilados llevan una huella en el nombre y el navegador los conserva.
+- Las respuestas de más de 1 KB viajan comprimidas.
+- Los listados van por páginas y los catálogos largos tienen buscador. La agenda de la semana muestra 25 reservas por día y enlaza al día completo.
+- La vista ya cargada se conserva mientras llega la nueva. Si la espera es breve no se muestra ningún aviso; si no, una línea superior o un esqueleto.
+
+Mediciones de referencia en un equipo de desarrollo, con 50.000 reservas en un año y 20 recursos: panel de inicio 32 ms, reporte de 30 días 28 ms, reporte de un año 152 ms, CSV de 50.000 filas 0,7 s y Excel 3,6 s. No incluyen la red. La prueba de carga formal (RNF-06) está en F7.
 
 ## 5. Preparación para crecer
 
