@@ -13,21 +13,19 @@ FRONTEND = ROOT / "frontend"
 VENV_PYTHON = BACKEND / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
 
-def run_group(directory: Path, commands: list[list[str]]) -> list[tuple[str, bool, str]]:
-    results = []
-    for command in commands:
-        done = subprocess.run(
-            command,
-            cwd=directory,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-        name = " ".join([directory.name, *command[1:]])
-        results.append((name, done.returncode == 0, done.stdout + done.stderr))
-        print(f"{'OK   ' if done.returncode == 0 else 'FALLA'} {name}", flush=True)
-    return results
+def run(directory: Path, command: list[str]) -> tuple[str, bool, str]:
+    done = subprocess.run(
+        command,
+        cwd=directory,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    name = " ".join([directory.name, *command[1:]])
+    ok = done.returncode == 0
+    print(f"{'OK   ' if ok else 'FALLA'} {name}", flush=True)
+    return name, ok, done.stdout + done.stderr
 
 
 def main() -> int:
@@ -36,27 +34,20 @@ def main() -> int:
         print("Falta backend/.venv o npm (ver README).")
         return 1
     python = str(VENV_PYTHON)
-    groups = [
-        (
-            BACKEND,
-            [
-                [python, "-m", "ruff", "format", "--check", "."],
-                [python, "-m", "ruff", "check", "."],
-                [python, "-m", "ruff", "check", "../scripts"],
-                [python, "-m", "mypy"],
-                [python, "-m", "pytest", "-q"],
-            ],
-        ),
-        (
-            FRONTEND,
-            [
-                [npm, "run", script]
-                for script in ("format:check", "lint", "typecheck", "test", "e2e")
-            ],
-        ),
+    # Las más largas primero. Son independientes: solo pytest usa la base de pruebas.
+    jobs = [
+        (FRONTEND, [npm, "run", "e2e"]),
+        (BACKEND, [python, "-m", "pytest", "-q"]),
+        (FRONTEND, [npm, "run", "test"]),
+        (BACKEND, [python, "-m", "mypy"]),
+        (FRONTEND, [npm, "run", "typecheck"]),
+        (FRONTEND, [npm, "run", "lint"]),
+        (FRONTEND, [npm, "run", "format:check"]),
+        (BACKEND, [python, "-m", "ruff", "format", "--check", ".", "../scripts"]),
+        (BACKEND, [python, "-m", "ruff", "check", ".", "../scripts"]),
     ]
-    with ThreadPoolExecutor() as pool:
-        results = [item for group in pool.map(lambda g: run_group(*g), groups) for item in group]
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        results = list(pool.map(lambda job: run(*job), jobs))
 
     failed = [(name, output) for name, ok, output in results if not ok]
     for name, output in failed:
