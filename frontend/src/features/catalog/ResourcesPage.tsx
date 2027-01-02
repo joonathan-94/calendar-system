@@ -1,0 +1,157 @@
+import { useState, type FormEvent } from 'react'
+
+import type { Me, Resource } from '../../shared/api/client'
+import { texts } from '../../shared/i18n/es'
+import {
+  Button,
+  Card,
+  Checkbox,
+  Field,
+  QueryStatus,
+  RequestError,
+  Select,
+} from '../../shared/ui/controls'
+import { ItemList } from './ItemList'
+import { ScheduleEditor } from './ScheduleEditor'
+import { useResources, useSaveResource } from './catalog'
+
+const t = texts.resources
+
+function ResourceForm({
+  me,
+  resource,
+  onSaved,
+  onClose,
+}: {
+  me: Me
+  resource?: Resource
+  onSaved: (resource: Resource) => void
+  onClose: () => void
+}) {
+  const save = useSaveResource(me, resource)
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (save.isPending) return
+    const data = new FormData(event.currentTarget)
+    save.mutate(
+      {
+        name: String(data.get('name')),
+        timezone: String(data.get('timezone')) || null,
+        is_active: data.has('is_active'),
+      },
+      { onSuccess: onSaved },
+    )
+  }
+
+  return (
+    <Card title={resource ? t.editTitle : t.create} focusTitle>
+      <form onSubmit={submit} className="max-w-sm space-y-4">
+        <Field
+          id="name"
+          name="name"
+          label={t.name}
+          defaultValue={resource?.name}
+          maxLength={120}
+          autoComplete="off"
+        />
+        <Select
+          id="timezone"
+          name="timezone"
+          label={t.timezone}
+          hint={t.timezoneHint}
+          defaultValue={resource?.timezone ?? ''}
+        >
+          <option value="">{t.inherited(me.company.timezone)}</option>
+          {[...new Set([resource?.timezone, ...Intl.supportedValuesOf('timeZone')])]
+            .filter((timezone) => timezone != null)
+            .toSorted()
+            .map((timezone) => (
+              <option key={timezone}>{timezone}</option>
+            ))}
+        </Select>
+        {resource && (
+          <Checkbox name="is_active" defaultChecked={resource.is_active} label={t.active} />
+        )}
+        <RequestError error={save.error} />
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" aria-disabled={save.isPending}>
+            {save.isPending ? texts.common.saving : resource ? texts.common.save : t.createSubmit}
+          </Button>
+          <Button variant="secondary" onClick={onClose}>
+            {texts.common.cancel}
+          </Button>
+        </div>
+      </form>
+    </Card>
+  )
+}
+
+type View = { name: 'list' | 'create' } | { name: 'edit' | 'schedule'; resource: Resource }
+
+export function ResourcesPage({ me }: { me: Me }) {
+  const [view, setView] = useState<View>({ name: 'list' })
+  const resources = useResources()
+  const canManage = me.permissions.includes('catalog.manage')
+  const close = () => setView({ name: 'list' })
+
+  if (view.name === 'schedule') {
+    return <ScheduleEditor me={me} resource={view.resource} onClose={close} />
+  }
+  if (view.name === 'edit') {
+    return <ResourceForm me={me} resource={view.resource} onSaved={close} onClose={close} />
+  }
+  if (view.name === 'create') {
+    // Sin horario, un recurso no ofrece cupos: es el paso siguiente natural.
+    const defineSchedule = (resource: Resource) => setView({ name: 'schedule', resource })
+    return <ResourceForm me={me} onSaved={defineSchedule} onClose={close} />
+  }
+  return (
+    <Card title={t.title}>
+      <div className="space-y-4">
+        <p className="text-muted">{t.intro}</p>
+        {canManage && <Button onClick={() => setView({ name: 'create' })}>{t.create}</Button>}
+        <QueryStatus query={resources} />
+        {resources.data && (
+          <ItemList
+            items={resources.data}
+            empty={t.empty}
+            render={(resource) => {
+              const marks = [
+                resource.timezone,
+                !resource.has_schedule && t.noSchedule,
+                !resource.is_active && texts.common.inactive,
+              ].filter(Boolean)
+              return (
+                <>
+                  <div className="min-w-0 flex-1 basis-40">
+                    <p className="font-medium break-words">{resource.name}</p>
+                    <p className="text-muted text-sm">{marks.join(' · ')}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-3">
+                    <Button
+                      variant="secondary"
+                      aria-label={`${t.schedule} ${resource.name}`}
+                      onClick={() => setView({ name: 'schedule', resource })}
+                    >
+                      {t.schedule}
+                    </Button>
+                    {canManage && (
+                      <Button
+                        variant="secondary"
+                        aria-label={`${texts.common.edit} ${resource.name}`}
+                        onClick={() => setView({ name: 'edit', resource })}
+                      >
+                        {texts.common.edit}
+                      </Button>
+                    )}
+                  </div>
+                </>
+              )
+            }}
+          />
+        )}
+      </div>
+    </Card>
+  )
+}

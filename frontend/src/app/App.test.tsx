@@ -4,7 +4,15 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { Branding, BrandingSettings, Me, User } from '../shared/api/client'
+import type {
+  Branding,
+  BrandingSettings,
+  Calendar,
+  Me,
+  Resource,
+  User,
+  WeeklyWindow,
+} from '../shared/api/client'
 import { errorText, texts } from '../shared/i18n/es'
 import { BRAND_STORAGE_KEY, STORAGE_KEY, loadTheme } from '../shared/theme/theme'
 import { App } from './App'
@@ -396,7 +404,7 @@ describe('administración', () => {
     it('previsualiza sin guardar y guarda todo junto', async () => {
       renderApp('/admin/empresa')
       await userEvent.upload(await fileInput(), new File(['x'], 'logo.png', { type: 'image/png' }))
-      await userEvent.click(screen.getByRole('button', { name: texts.branding.colors.red }))
+      await userEvent.click(screen.getByRole('button', { name: texts.colors.red }))
       await userEvent.type(screen.getByLabelText(texts.branding.message), 'Hola')
 
       expect(await screen.findAllByRole('img', { name: 'Empresa Ficticia' })).toHaveLength(2)
@@ -452,5 +460,130 @@ describe('administración', () => {
     renderApp('/admin/usuarios')
 
     expect(await screen.findByRole('heading', { name: texts.login.title })).toBeInTheDocument()
+  })
+})
+
+describe('catálogo', () => {
+  const box: Resource = {
+    id: '00000000-0000-0000-0000-00000000000a',
+    name: 'Box 1',
+    timezone: null,
+    is_active: true,
+    has_schedule: false,
+  }
+  const calendar: Calendar = {
+    id: '00000000-0000-0000-0000-00000000000c',
+    name: 'Consulta',
+    description: null,
+    color: 'teal',
+    block_minutes: 30,
+    slot_step_minutes: 30,
+    buffer_minutes: 0,
+    max_blocks: 1,
+    change_window_minutes: 90,
+    min_notice_minutes: 0,
+    max_advance_days: 90,
+    allow_no_show: true,
+    day_flow_enabled: true,
+    show_subject_on_display: false,
+    is_active: true,
+    resource_ids: [box.id],
+  }
+  const c = texts.calendars
+  const body = (init?: RequestInit) => JSON.parse(String(init?.body)) as Record<string, unknown>
+  let permissions: Me['permissions']
+  let sent: [string, Record<string, unknown>][]
+  const record = (call: string, respond: () => Response) => {
+    routes[call] = (init) => {
+      sent.push([call, body(init)])
+      return respond()
+    }
+  }
+
+  beforeEach(() => {
+    permissions = ['catalog.manage', 'catalog.read', 'availability.manage']
+    sent = []
+    routes['GET /api/v1/auth/me'] = () => Response.json({ ...me, permissions })
+    routes['GET /api/v1/calendars?limit=100&offset=0'] = () =>
+      Response.json({ items: [calendar], total: 1 })
+    routes['GET /api/v1/resources?limit=100&offset=0'] = () =>
+      Response.json({ items: [box], total: 1 })
+  })
+
+  it('sugiere el paso y no duplica el calendario al reintentar', async () => {
+    const link = `PUT /api/v1/calendars/${calendar.id}/resources`
+    record('POST /api/v1/calendars', () => Response.json(calendar, { status: 201 }))
+    record(`PATCH /api/v1/calendars/${calendar.id}`, () => Response.json(calendar))
+    record(link, () => problem(500, 'INTERNAL_ERROR'))
+    renderApp('/admin/calendarios')
+    await userEvent.click(await screen.findByRole('button', { name: c.create }))
+    await userEvent.type(screen.getByLabelText(c.name), 'Consulta')
+    await userEvent.clear(screen.getByLabelText(c.buffer))
+    await userEvent.type(screen.getByLabelText(c.buffer), '15')
+    expect(screen.getByLabelText(c.step)).toHaveValue(45)
+    await userEvent.click(await screen.findByLabelText('Box 1'))
+    await userEvent.click(screen.getByRole('button', { name: c.createSubmit }))
+    await screen.findByRole('alert')
+
+    record(link, () => Response.json(calendar))
+    await userEvent.click(screen.getByRole('button', { name: c.createSubmit }))
+
+    expect(await screen.findByRole('button', { name: c.create })).toBeInTheDocument()
+    expect(sent.map(([call]) => call.split(' ')[0])).toEqual(['POST', 'PUT', 'PATCH', 'PUT'])
+    expect(sent[0]![1]).toMatchObject({ slot_step_minutes: 45, change_window_minutes: 1440 })
+    expect(sent[3]![1]).toEqual({ resource_ids: [box.id] })
+  })
+
+  it('edita sin alterar lo que no se toca', async () => {
+    record(`PATCH /api/v1/calendars/${calendar.id}`, () => Response.json(calendar))
+    record(`PUT /api/v1/calendars/${calendar.id}/resources`, () => Response.json(calendar))
+    renderApp('/admin/calendarios')
+    await userEvent.click(await screen.findByRole('button', { name: /Editar Consulta/ }))
+    expect(await screen.findByLabelText('Box 1')).toBeChecked()
+    await userEvent.click(screen.getByRole('button', { name: texts.common.save }))
+
+    await screen.findByRole('button', { name: c.create })
+    const [values, links] = sent.map(([, data]) => data)
+    expect({ id: calendar.id, ...values, ...links }).toEqual(calendar)
+  })
+
+  it('crea un recurso y continúa con su horario', async () => {
+    const url = `/api/v1/resources/${box.id}/availability`
+    let windows: WeeklyWindow[] = []
+    record('POST /api/v1/resources', () => Response.json(box, { status: 201 }))
+    routes[`GET ${url}`] = () => Response.json({ windows })
+    routes[`PUT ${url}`] = (init) => {
+      windows = body(init).windows as WeeklyWindow[]
+      return Response.json({ windows })
+    }
+    renderApp('/admin/recursos')
+    await userEvent.click(await screen.findByRole('button', { name: texts.resources.create }))
+    await userEvent.type(screen.getByLabelText(texts.resources.name), 'Box 1')
+    await userEvent.click(screen.getByRole('button', { name: texts.resources.createSubmit }))
+    expect(sent[0]![1]).toEqual({ name: 'Box 1', timezone: null })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Agregar tramo, Lunes' }))
+    const end = screen.getByLabelText('Término, Lunes, 1')
+    fireEvent.change(end, { target: { value: '08:00' } })
+    await userEvent.click(screen.getByRole('button', { name: texts.schedule.save }))
+    expect(screen.getByRole('alert')).toHaveTextContent(texts.schedule.order)
+    expect(windows).toEqual([])
+
+    fireEvent.change(end, { target: { value: '13:00' } })
+    await userEvent.click(screen.getByRole('button', { name: texts.schedule.copy }))
+    await userEvent.click(screen.getByRole('button', { name: texts.schedule.save }))
+    expect(await screen.findByText(texts.common.saved)).toBeInTheDocument()
+    expect(windows).toHaveLength(5)
+    expect(windows[4]).toEqual({ weekday: 5, start_minute: 540, end_minute: 780 })
+  })
+
+  it('un supervisor ve horarios, pero no administra el catálogo', async () => {
+    permissions = ['catalog.read', 'availability.manage']
+    renderApp('/admin/recursos')
+
+    expect(await screen.findByRole('button', { name: 'Horario Box 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Editar/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: texts.resources.create })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: texts.nav.calendars })).not.toBeInTheDocument()
   })
 })

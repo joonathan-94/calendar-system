@@ -7,6 +7,11 @@ export type Company = Schemas['CompanyOut']
 export type Branding = Schemas['BrandingOut']
 export type BrandingSettings = Schemas['BrandingSettingsOut']
 export type AssetKind = Schemas['AssetKind']
+export type Calendar = Schemas['CalendarOut']
+export type CalendarColor = Schemas['CalendarColor']
+export type Resource = Schemas['ResourceOut']
+export type Availability = Schemas['AvailabilityOut']
+export type WeeklyWindow = Schemas['WindowOut']
 export type User = Schemas['ManagedUserOut']
 export type UserList = Schemas['UserListOut']
 export type UserCreated = Schemas['UserCreatedOut']
@@ -53,4 +58,19 @@ export async function api<T>(
   }
   if (!response.ok) throw await toError(response)
   return (response.status === 204 ? undefined : await response.json()) as T
+}
+
+const MAX_PAGE = 100
+
+/** Reúne todas las páginas de un listado que la pantalla necesita completo. */
+export async function apiAll<T>(path: string): Promise<T[]> {
+  const items: T[] = []
+  for (;;) {
+    const page = await api<{ items: T[]; total: number }>(
+      'GET',
+      `${path}?limit=${MAX_PAGE}&offset=${items.length}`,
+    )
+    items.push(...page.items)
+    if (page.items.length === 0 || items.length >= page.total) return items
+  }
 }

@@ -132,8 +132,8 @@ function ColorField({
             <button
               key={option}
               type="button"
-              aria-label={t.colors[name]}
-              title={t.colors[name]}
+              aria-label={texts.colors[name]}
+              title={texts.colors[name]}
               aria-pressed={(color ?? BASE_COLOR) === option}
               onClick={() => onChange(option === BASE_COLOR ? null : option)}
               style={{ backgroundColor: option }}

@@ -18,6 +18,15 @@
   --on-accent: #ffffff;
   --ok: #166534;
   --danger: #b91c1c;
+  /* Colores de calendario: contraste mínimo 3:1 con las superficies. */
+  --cal-blue: #2563eb;
+  --cal-teal: #0f766e;
+  --cal-green: #15803d;
+  --cal-amber: #b45309;
+  --cal-red: #dc2626;
+  --cal-pink: #be185d;
+  --cal-purple: #7e22ce;
+  --cal-gray: #4b5563;
 }
 
 /* Al imprimir se usa siempre el tema claro. */
@@ -34,6 +43,14 @@
     --on-accent: #0d1526;
     --ok: #86d6a0;
     --danger: #f4a3a3;
+    --cal-blue: #60a5fa;
+    --cal-teal: #2dd4bf;
+    --cal-green: #4ade80;
+    --cal-amber: #fbbf24;
+    --cal-red: #f87171;
+    --cal-pink: #f472b6;
+    --cal-purple: #c084fc;
+    --cal-gray: #9ca3af;
   }
 }
 

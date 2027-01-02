@@ -37,6 +37,15 @@ describe('TC-BRAND: color legible', () => {
     expect(accentFor('light', '#1d4ed8')).toBe('#1d4ed8')
   })
 
+  it('distingue los colores de calendario en ambos temas', () => {
+    const colors = [...css.matchAll(/--cal-\w+: (#\w{6});/g)].map(([, color]) => color!)
+    expect(colors).toHaveLength(16)
+    colors.forEach((color, index) => {
+      const surface = WORST_SURFACE[index < 8 ? 'light' : 'dark']
+      expect(contrast(color, surface)).toBeGreaterThanOrEqual(3)
+    })
+  })
+
   it('usa las mismas superficies que la hoja de estilos', () => {
     for (const color of [...Object.values(WORST_SURFACE), ...Object.values(ON_ACCENT)]) {
       expect(css).toContain(color)

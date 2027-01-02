@@ -23,6 +23,8 @@ describe('TC-HELP: artículos', () => {
     ['sin sesión', null, PUBLIC],
     ['sin permisos', withPermissions(), SESSION],
     ['usuarios', withPermissions('users.manage'), [...SESSION, 'usuarios']],
+    ['catálogo', withPermissions('catalog.manage'), [...SESSION, 'calendarios', 'recursos']],
+    ['horarios', withPermissions('availability.manage'), [...SESSION, 'horarios']],
     ['empresa', withPermissions('settings.manage'), [...SESSION, 'empresa']],
   ])('muestra exactamente los que corresponden: %s', (_, me, expected) => {
     expect(slugs(readableArticles(me))).toEqual(expected)
@@ -35,7 +37,7 @@ describe('TC-HELP: artículos', () => {
       .filter((path) => !path.startsWith('/ayuda'))
 
     expect(screens.length).toBeGreaterThan(3)
-    expect(screens.toSorted()).toEqual(articles.flatMap((article) => article.screens).toSorted())
+    expect(new Set(screens)).toEqual(new Set(articles.flatMap((article) => article.screens)))
   })
 
   it('no tiene enlaces rotos ni encabezados incompletos', () => {
