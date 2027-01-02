@@ -31,7 +31,7 @@ Prioridad: **M** imprescindible para el MVP, **S** deseable dentro del MVP.
 | RF-20 | Abrir desde cualquier pantalla un manual de usuario filtrado por los permisos de la persona, comenzando por el tema de la pantalla actual. | M |
 | RF-21 | Buscar dentro del manual e imprimirlo. | S |
 | RF-22 | Mostrar la versión en uso. | S |
-| RF-23 | Elegir tema claro, oscuro o el del sistema, y recordar la elección. | M |
+| RF-23 | Elegir tema claro, oscuro o el del sistema, y ajustar tamaño de letra, calidez y contraste; recordar la elección. | M |
 | RF-24 | Marcar llegada e inicio de atención, y deshacerlo. | M |
 | RF-25 | Crear un calendario desde una plantilla de rubro. | M |
 | RF-26 | Encontrar el próximo cupo disponible entre los recursos de un calendario. | M |
