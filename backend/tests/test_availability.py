@@ -1,7 +1,6 @@
 """Bloqueos, cupos y próximo cupo por la API (RF-08, RF-10, RF-26; TC-AVL)."""
 
 import uuid
-from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -224,11 +223,29 @@ def test_rejects_invalid_searches(admin: TestClient, params: dict[str, object]) 
 
 
 @pytest.mark.parametrize("template", load_templates(), ids=lambda item: item.key)
-def test_every_template_offers_slots(admin: TestClient, template: Template) -> None:
+def test_every_template_can_be_booked(admin: TestClient, template: Template) -> None:
     body = {"template": template.key, "name": "Prueba", "new_resources": template.resources}
     created = admin.post(f"{CALENDARS}/from-template", json=body).json()
 
     params = {"blocks": template.calendar.max_blocks}
     found = admin.get(f"{CALENDARS}/{created['id']}/next-slots", params=params).json()["items"]
     assert len(found) == 5
-    assert date.fromisoformat(found[0]["start_at"][:10]) >= date(2026, 5, 11)
+
+    samples = {"text": "Dato", "number": 3, "boolean": True, "date": "2026-05-11"}
+    fields = admin.get(f"{CALENDARS}/{created['id']}/fields").json()["fields"]
+    booking = {
+        "calendar_id": created["id"],
+        "resource_id": found[0]["resource_id"],
+        "start_at": found[0]["start_at"],
+        "blocks": params["blocks"],
+        "subject": "Ejemplo",
+        "extra_data": {
+            field["key"]: field["options"][0]["value"]
+            if field["type"] == "select"
+            else samples[field["type"]]
+            for field in fields
+        },
+    }
+    booked = admin.post("/api/v1/bookings", json=booking)
+    assert booked.status_code == 201, booked.text
+    assert booked.json()["end_at"] == found[0]["end_at"]

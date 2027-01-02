@@ -3,7 +3,6 @@ import { expect, test, type Page } from '@playwright/test'
 import { expectAccessible } from './accessibility'
 import { baseBranding } from './branding'
 
-const CALENDAR = '00000000-0000-0000-0000-00000000000c'
 const docks = ['Bodega Norte', 'Bodega Sur con un nombre bastante extenso'].map(
   (location, index) => ({
     id: `00000000-0000-0000-0000-00000000000${index}`,
@@ -15,7 +14,7 @@ const docks = ['Bodega Norte', 'Bodega Sur con un nombre bastante extenso'].map(
   }),
 )
 
-async function mockSlots(page: Page) {
+async function mockBlocks(page: Page) {
   let blocks: Record<string, unknown>[] = []
   await page.route('**/api/v1/**', async (route) => {
     const request = route.request()
@@ -31,33 +30,13 @@ async function mockSlots(page: Page) {
           role: 'supervisor',
           must_change_password: false,
         },
-        permissions: ['catalog.read', 'slots.read', 'availability.manage', 'bookings.read_all'],
+        permissions: ['catalog.read', 'availability.manage', 'bookings.read_all'],
         company: { name: 'Empresa Ficticia', timezone: 'America/Santiago' },
         version: '0.1.0',
         csrf_token: 'x',
       })
     }
     if (path === '/resources') return json({ items: docks, total: docks.length })
-    if (path === '/calendars') {
-      const calendar = {
-        id: CALENDAR,
-        name: 'Retiro de carga',
-        block_minutes: 30,
-        max_blocks: 4,
-        is_active: true,
-        resource_ids: docks.map(({ id }) => id),
-      }
-      return json({ items: [calendar], total: 1 })
-    }
-    if (path.endsWith('slots')) {
-      const items = docks.map(({ id }) => ({
-        resource_id: id,
-        timezone: 'America/Santiago',
-        start_at: '2090-05-11T09:00:00-04:00',
-        end_at: '2090-05-11T09:30:00-04:00',
-      }))
-      return json({ items: path.endsWith('next-slots') ? items : [] })
-    }
     if (request.method() === 'POST') {
       const { resource_ids, ...values } = request.postDataJSON() as { resource_ids: string[] }
       blocks = resource_ids.map((resource_id, index) => ({ ...values, resource_id, id: index }))
@@ -74,7 +53,7 @@ async function mockSlots(page: Page) {
 for (const scheme of ['light', 'dark'] as const) {
   test(`cierra una bodega y quita un bloqueo (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
-    await mockSlots(page)
+    await mockBlocks(page)
     await page.goto('/admin/bloqueos')
     await page.getByRole('button', { name: 'Nuevo bloqueo' }).click()
     await page.getByLabel('Algunos recursos').check()
@@ -93,15 +72,5 @@ for (const scheme of ['light', 'dark'] as const) {
     await expectAccessible(page)
     await page.getByRole('button', { name: 'Sí, quitar' }).press('Enter')
     await expect(page.getByText(/14:00 – 18:00/)).toHaveCount(1)
-  })
-
-  test(`consulta cupos (${scheme})`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
-    await mockSlots(page)
-    await page.goto('/cupos')
-    await expect(page.getByText(/11 de mayo de 2090, 09:00 – 09:30/)).toHaveCount(2)
-    await page.getByLabel('Duración').selectOption('2 h')
-    await expect(page.getByText(/No hay cupos ese día/)).toBeVisible()
-    await expectAccessible(page)
   })
 }

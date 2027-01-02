@@ -22,3 +22,23 @@ export function formatTimes(start: string, end: string, timezone: string): strin
   })
   return `${format.format(new Date(start))} – ${format.format(new Date(end))}`
 }
+
+/** Fecha y hora breves de un instante, en la zona indicada. */
+export function formatInstant(instant: string, timezone: string): string {
+  return new Intl.DateTimeFormat(LOCALE, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    hourCycle: 'h23',
+    timeZone: timezone,
+  }).format(new Date(instant))
+}
+
+const DAY = 24 * 60 * 60 * 1000
+
+export function addDays(day: string, count: number): string {
+  return new Date(Date.parse(day) + count * DAY).toISOString().slice(0, 10)
+}
+
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(to) - Date.parse(from)) / DAY)
+}

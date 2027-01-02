@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { matchPath } from 'react-router'
 
 import type { Me } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
@@ -38,7 +39,8 @@ export function HelpPanel({
 }) {
   const readable = readableArticles(me)
   const [slug, setSlug] = useState(
-    () => readable.find(({ screens }) => screens.includes(screen))?.slug,
+    () =>
+      readable.find(({ screens }) => screens.some((pattern) => matchPath(pattern, screen)))?.slug,
   )
   const article = readable.find((candidate) => candidate.slug === slug)
   const wide = useWideScreen()

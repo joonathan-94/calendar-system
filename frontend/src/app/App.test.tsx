@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type {
   AvailabilityBlock,
+  Booking,
   Branding,
   BrandingSettings,
   Calendar,
@@ -744,31 +745,149 @@ describe('catálogo', () => {
     })
   })
 
-  it('muestra los cupos en la hora del recurso y según la duración', async () => {
-    permissions = ['catalog.read', 'slots.read']
+  describe('reservas', () => {
+    const t = texts.bookings
+    const url = '/api/v1/bookings/00000000-0000-0000-0000-0000000000d1'
+    const fields: CalendarField[] = [
+      {
+        id: '00000000-0000-0000-0000-0000000000f1',
+        key: 'bultos',
+        label: 'Bultos',
+        type: 'number',
+        required: true,
+        options: null,
+        show_in_summary: false,
+        visible_on_display: false,
+        is_active: true,
+      },
+    ]
     const slot: Slot = {
       resource_id: box.id,
       timezone: 'Pacific/Easter',
       start_at: '2026-05-11T23:30:00-06:00',
       end_at: '2026-05-12T00:00:00-06:00',
     }
-    routes['GET /api/v1/calendars?limit=100&offset=0'] = () =>
-      Response.json({ items: [{ ...calendar, max_blocks: 3 }], total: 1 })
-    const asked: string[] = []
-    const answer = vi.mocked(fetch).getMockImplementation()!
-    vi.mocked(fetch).mockImplementation((url, init) => {
-      const [path, query] = String(url).split('?')
-      if (!path!.endsWith('slots')) return answer(url, init)
-      asked.push(`${path!.split('/').at(-1)} ${new URLSearchParams(query).get('blocks')}`)
-      return Promise.resolve(Response.json({ items: path!.endsWith('next-slots') ? [slot] : [] }))
-    })
-    renderApp('/cupos')
+    const booking: Booking = {
+      id: url.split('/').at(-1)!,
+      calendar_id: calendar.id,
+      calendar_name: 'Consulta',
+      calendar_color: 'teal',
+      subject_label: null,
+      resource_id: box.id,
+      resource_name: 'Box 1',
+      resource_location: null,
+      timezone: 'America/Santiago',
+      subject: 'Luna',
+      start_at: '2090-05-11T09:00:00-04:00',
+      end_at: '2090-05-11T09:30:00-04:00',
+      blocks: 1,
+      status: 'confirmed',
+      version: 3,
+      extra_data: { bultos: 4 },
+      requested_by: 'Ana Ficticia',
+      change_closes_at: '2090-05-10T09:00:00-04:00',
+    }
+    let asked: URLSearchParams[]
 
-    expect(await screen.findByText(/lunes.* 11 de mayo de 2026, 23:30 – 00:00/)).toBeVisible()
-    expect(screen.getByText('Box 1 · hora de Pacific/Easter · En curso')).toBeInTheDocument()
-    expect(await screen.findByText(texts.slots.noDay)).toBeInTheDocument()
-    await userEvent.selectOptions(screen.getByLabelText(texts.slots.duration), '1 h 30 min')
-    await vi.waitFor(() => expect(asked.slice(2).toSorted()).toEqual(['next-slots 3', 'slots 3']))
+    beforeEach(() => {
+      permissions = ['catalog.read', 'slots.read', 'bookings.create', 'bookings.read_own']
+      routes['GET /api/v1/calendars?limit=100&offset=0'] = () =>
+        Response.json({ items: [{ ...calendar, max_blocks: 3 }], total: 1 })
+      routes[`GET /api/v1/calendars/${calendar.id}/fields`] = () => Response.json({ fields })
+      routes[`GET ${url}`] = () => Response.json(booking)
+      asked = []
+      const answer = vi.mocked(fetch).getMockImplementation()!
+      vi.mocked(fetch).mockImplementation((target, init) => {
+        const [path, query] = String(target).split('?')
+        if (!path!.endsWith('slots')) return answer(target, init)
+        asked.push(new URLSearchParams(query))
+        return Promise.resolve(Response.json({ items: path!.endsWith('next-slots') ? [slot] : [] }))
+      })
+    })
+
+    it('conserva lo escrito si el horario se ocupó', async () => {
+      const replies = [problem(409, 'BOOKING_TIME_CONFLICT'), Response.json(booking)]
+      record('POST /api/v1/bookings', () => replies.shift()!)
+      renderApp('/reservas/nueva')
+
+      expect(await screen.findByText(/lunes.* 11 de mayo de 2026, 23:30 – 00:00/)).toBeVisible()
+      expect(screen.getByText('Box 1 · hora de Pacific/Easter · En curso')).toBeInTheDocument()
+      expect(await screen.findByText(texts.slots.noDay)).toBeInTheDocument()
+      await userEvent.selectOptions(screen.getByLabelText(texts.slots.duration), '1 h')
+      const pick = { name: /^Elegir lunes/ }
+      await userEvent.click(await screen.findByRole('button', pick))
+      await userEvent.type(await screen.findByLabelText(texts.fields.subject), 'Luna')
+      await userEvent.type(screen.getByLabelText('Bultos'), '4')
+      await userEvent.click(screen.getByRole('button', { name: t.submit }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('se acaba de ocupar')
+      expect(screen.getByLabelText(texts.slots.duration)).toHaveValue('2')
+      await userEvent.click(await screen.findByRole('button', pick))
+      expect(await screen.findByLabelText('Bultos')).toHaveValue(4)
+      await userEvent.click(screen.getByRole('button', { name: t.submit }))
+
+      expect(await screen.findByText(t.created)).toBeInTheDocument()
+      expect(sent[1]![1]).toEqual({
+        calendar_id: calendar.id,
+        resource_id: box.id,
+        start_at: slot.start_at,
+        blocks: 2,
+        subject: 'Luna',
+        extra_data: { bultos: 4 },
+      })
+    })
+
+    it('cambia el horario con la versión vista y avisa si otra persona se adelantó', async () => {
+      record(`PATCH ${url}`, () => {
+        routes[`GET ${url}`] = () => Response.json({ ...booking, subject: 'Sol', version: 4 })
+        return problem(409, 'BOOKING_VERSION_CONFLICT')
+      })
+      renderApp(`/reservas/${booking.id}`)
+      await userEvent.click(await screen.findByRole('button', { name: t.move }))
+      await userEvent.click(await screen.findByRole('button', { name: /^Elegir lunes/ }))
+      expect(screen.getByText(/2090, 09:00 – 09:30 · Box 1/)).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: t.moveSubmit }))
+
+      expect(await screen.findByRole('heading', { name: 'Sol' })).toBeInTheDocument()
+      expect(screen.getByRole('alert')).toHaveTextContent('Otra persona cambió')
+      expect(asked[0]!.get('booking_id')).toBe(booking.id)
+      expect(sent[0]![1]).toEqual({
+        version: 3,
+        start_at: slot.start_at,
+        resource_id: box.id,
+        blocks: 1,
+      })
+    })
+
+    it('cancela con motivo y deja de ofrecer cambios', async () => {
+      record(`POST ${url}/cancel`, () => {
+        routes[`GET ${url}`] = () => Response.json({ ...booking, status: 'cancelled', version: 4 })
+        return routes[`GET ${url}`]!()
+      })
+      renderApp(`/reservas/${booking.id}`)
+      expect(await screen.findByText('Bultos')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: t.cancel }))
+      await userEvent.type(screen.getByLabelText(/Motivo/), ' Viaje ')
+      await userEvent.click(screen.getByRole('button', { name: t.cancelSubmit }))
+
+      expect(await screen.findByText(t.statuses.cancelled)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: t.edit })).not.toBeInTheDocument()
+      expect(sent[0]![1]).toEqual({ version: 3, reason: 'Viaje' })
+    })
+
+    it.each([
+      ['solicitante', [], false],
+      ['supervisor', ['bookings.override_window'], true],
+    ] as const)('vencido el plazo, %s', async (_, extra, canMove) => {
+      permissions = [...permissions, ...extra]
+      routes[`GET ${url}`] = () =>
+        Response.json({ ...booking, change_closes_at: '2020-01-01T00:00:00Z' })
+      renderApp(`/reservas/${booking.id}`)
+
+      expect(await screen.findByText(canMove ? t.exceptionHint : t.closed)).toBeInTheDocument()
+      expect(screen.queryAllByRole('button', { name: t.move })).toHaveLength(canMove ? 1 : 0)
+      expect(screen.getByRole('button', { name: t.edit })).toBeInTheDocument()
+    })
   })
 
   it('un supervisor ve horarios, pero no administra el catálogo', async () => {

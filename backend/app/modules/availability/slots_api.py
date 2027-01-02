@@ -6,8 +6,8 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
 from app.modules.availability.slot_search import SlotRequest, SlotService
-from app.modules.identity.api import SessionDep, require
-from app.modules.identity.domain import ROLE_PERMISSIONS, Permission, Role
+from app.modules.identity.api import SessionDep, actor_of, require
+from app.modules.identity.domain import Permission
 
 router = APIRouter(
     prefix="/calendars/{calendar_id}",
@@ -42,9 +42,12 @@ def slot_request(
     session: SessionDep,
     blocks: Annotated[int, Query(ge=1, le=12)] = 1,
     resource_id: uuid.UUID | None = None,
+    booking_id: Annotated[
+        uuid.UUID | None,
+        Query(description="Reserva que se reprograma: su horario cuenta como libre"),
+    ] = None,
 ) -> SlotRequest:
-    permissions = ROLE_PERMISSIONS[Role(session.user.role)]
-    return SlotRequest(calendar_id, blocks, resource_id, permissions)
+    return SlotRequest(calendar_id, blocks, resource_id, actor_of(session), booking_id)
 
 
 SlotsDep = Annotated[SlotService, Depends(get_slots)]
