@@ -22,7 +22,7 @@ describe('TC-HELP: artículos', () => {
   it.each([
     ['sin sesión', null, PUBLIC],
     ['sin permisos', withPermissions(), SESSION],
-    ['usuarios', withPermissions('users.manage'), [...SESSION, 'usuarios']],
+    ['usuarios', withPermissions('users.manage'), [...SESSION, 'usuarios', 'roles']],
     [
       'catálogo',
       withPermissions('catalog.manage'),

@@ -34,6 +34,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       },
       { to: '/admin/bloqueos', label: t.blocks, icon: 'block', permission: 'availability.manage' },
       { to: '/admin/usuarios', label: t.users, icon: 'users', permission: 'users.manage' },
+      { to: '/admin/roles', label: t.roles, icon: 'key', permission: 'users.manage' },
       { to: '/admin/empresa', label: t.company, icon: 'company', permission: 'settings.manage' },
     ],
   },

@@ -1,16 +1,59 @@
 import { useState, type FormEvent } from 'react'
 
-import type { Me, Role, User } from '../../shared/api/client'
+import type { Me, User } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
 import { Actions, Button, Checkbox, Field, RequestError, Select } from '../../shared/ui/controls'
 import { Page } from '../../shared/ui/layout'
+import { formatInstant } from '../../shared/dates'
+import { notify } from '../../shared/ui/toast'
+import { useRoles } from './roles'
 import { suggestUsername } from './username'
-import { useCreateUser, useResetPassword, useUpdateUser, type UserForm } from './users'
+import {
+  parseRole,
+  roleValue,
+  useCreateUser,
+  useResetPassword,
+  useUnlockUser,
+  useUpdateUser,
+  type UserForm,
+} from './users'
 
-const ROLES = Object.keys(texts.roles) as Role[]
+/** Los roles del sistema y los propios; `user` conserva el suyo mientras carga la lista. */
+export function RoleOptions({ user }: { user?: User }) {
+  const custom = useRoles().data?.custom
+  const own = user?.custom_role_id ? [{ id: user.custom_role_id, name: user.role_name ?? '' }] : []
+  const listed = custom ?? own
+  return (
+    <>
+      <optgroup label={texts.users.systemRoles}>
+        {Object.entries(texts.roles)
+          .filter(([role]) => role !== 'custom')
+          .map(([role, label]) => (
+            <option key={role} value={role}>
+              {label}
+            </option>
+          ))}
+      </optgroup>
+      {listed.length > 0 && (
+        <optgroup label={texts.users.customRoles}>
+          {listed.map(({ id, name }) => (
+            <option key={id} value={`custom:${id}`}>
+              {name}
+            </option>
+          ))}
+        </optgroup>
+      )}
+    </>
+  )
+}
 
 function UserFields({ user }: { user?: User }) {
-  const [role, setRole] = useState<Role>(user?.role ?? 'operator')
+  const [role, setRole] = useState(user ? roleValue(user.role, user.custom_role_id) : 'operator')
+  const roles = useRoles().data
+  const chosen = parseRole(role)
+  const hint =
+    roles?.custom.find(({ id }) => id === chosen.custom_role_id)?.description ||
+    texts.roleHints[chosen.role]
   const [username, setUsername] = useState(user?.username ?? '')
   // Se sugiere a partir del nombre hasta que la persona lo escribe a mano.
   const [edited, setEdited] = useState(user !== undefined)
@@ -49,15 +92,11 @@ function UserFields({ user }: { user?: User }) {
         id="role"
         name="role"
         label={texts.users.role}
-        hint={texts.roleHints[role]}
+        hint={hint}
         value={role}
-        onChange={(event) => setRole(event.target.value as Role)}
+        onChange={(event) => setRole(event.target.value)}
       >
-        {ROLES.map((option) => (
-          <option key={option} value={option}>
-            {texts.roles[option]}
-          </option>
-        ))}
+        <RoleOptions user={user} />
       </Select>
     </>
   )
@@ -68,7 +107,7 @@ function readForm(form: HTMLFormElement): UserForm {
   return {
     username: String(data.get('username')),
     full_name: String(data.get('full_name')),
-    role: data.get('role') as Role,
+    ...parseRole(String(data.get('role'))),
   }
 }
 
@@ -164,6 +203,8 @@ export function EditUser({
   const update = useUpdateUser(me, user)
   const reset = useResetPassword(me, user)
   const [confirming, setConfirming] = useState(false)
+  const unlock = useUnlockUser(me, user)
+  const lockedUntil = unlock.isSuccess ? null : user.locked_until
 
   if (reset.isSuccess) {
     return (
@@ -185,6 +226,24 @@ export function EditUser({
 
   return (
     <Page title={texts.users.editTitle} focusTitle>
+      {lockedUntil && (
+        <div className="bg-warn-soft text-warn mb-5 flex max-w-md flex-wrap items-center gap-3 rounded-xl p-4">
+          <p className="min-w-0 flex-1 basis-48">
+            {texts.users.lockedHint(formatInstant(lockedUntil, me.company.timezone))}
+          </p>
+          <Button
+            variant="secondary"
+            aria-disabled={unlock.isPending}
+            onClick={() =>
+              !unlock.isPending &&
+              unlock.mutate(undefined, { onSuccess: () => notify(texts.users.unlocked) })
+            }
+          >
+            {texts.users.unlock}
+          </Button>
+          <RequestError error={unlock.error} />
+        </div>
+      )}
       <form onSubmit={submit} className="max-w-md space-y-5">
         <UserFields user={user} />
         <Checkbox name="is_active" defaultChecked={user.is_active} label={texts.users.active} />

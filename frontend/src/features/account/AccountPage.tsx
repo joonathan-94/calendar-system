@@ -6,6 +6,7 @@ import { texts } from '../../shared/i18n/es'
 import { ReadingSettings } from '../../shared/theme/ReadingSettings'
 import { ThemeSelector } from '../../shared/theme/ThemeSelector'
 import { Avatar, Page, Section } from '../../shared/ui/layout'
+import { roleName } from '../users/roleName'
 import { PasswordForm } from './PasswordForm'
 
 const t = texts.account
@@ -19,7 +20,7 @@ export function AccountPage({ me }: { me: Me }) {
 
   const rows = [
     [t.username, me.user.username],
-    [t.role, texts.roles[me.user.role]],
+    [t.role, roleName(me.user)],
     [t.company, me.company.name],
     [t.version, me.version],
   ]

@@ -245,6 +245,10 @@ describe('administración', () => {
     is_active: true,
     must_change_password: false,
     created_at: '2026-05-11T12:00:00Z',
+    custom_role_id: null,
+    role_name: null,
+    last_login_at: null,
+    locked_until: null,
   }
   const LIST = 'GET /api/v1/users?limit=50&offset=0'
   const body = (init?: RequestInit) => JSON.parse(String(init?.body)) as unknown
@@ -262,12 +266,40 @@ describe('administración', () => {
     expect(screen.queryByRole('link', { name: texts.nav.users })).not.toBeInTheDocument()
   })
 
+  it('al crear un rol marca los permisos necesarios y los libera al desmarcar', async () => {
+    routes['GET /api/v1/roles'] = () =>
+      Response.json({
+        system: [],
+        custom: [],
+        assignable: ['bookings.read_own', 'bookings.read_all', 'catalog.read'],
+        requirements: [
+          { permission: 'bookings.read_all', requires: ['bookings.read_own'] },
+          { permission: 'bookings.read_own', requires: ['catalog.read'] },
+        ],
+      })
+    renderApp('/admin/roles')
+    await userEvent.click(await screen.findByRole('button', { name: texts.roleAdmin.create }))
+    const box = (name: keyof typeof texts.permissions) =>
+      screen.getByRole('checkbox', { name: texts.permissions[name] })
+
+    await userEvent.click(box('bookings.read_all'))
+
+    expect(box('bookings.read_own')).toBeChecked()
+    expect(box('bookings.read_own')).toBeDisabled()
+    expect(box('catalog.read')).toBeChecked()
+
+    await userEvent.click(box('bookings.read_all'))
+
+    expect(box('bookings.read_own')).toBeEnabled()
+  })
+
   it('crea un usuario y muestra su contraseña temporal', async () => {
     routes['POST /api/v1/users'] = (init) => {
       expect(body(init)).toEqual({
         username: 'eva.f',
         full_name: 'Eva Ficticia',
         role: 'viewer',
+        custom_role_id: null,
       })
       return Response.json({ user: luis, temporary_password: 'abcd-efgh' }, { status: 201 })
     }

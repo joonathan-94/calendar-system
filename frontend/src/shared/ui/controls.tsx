@@ -229,7 +229,7 @@ export function TextArea({
 
 export function Checkbox({ label, ...props }: ComponentProps<'input'> & { label: string }) {
   return (
-    <label className="hover:bg-hover -mx-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-2 pointer-fine:min-h-10">
+    <label className="hover:bg-hover -mx-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-2 py-1 pointer-fine:min-h-10">
       <input type="checkbox" {...props} className={`accent-accent size-5 shrink-0 ${focus}`} />
       <span className="min-w-0 break-words">{label}</span>
     </label>
