@@ -334,6 +334,58 @@ export interface paths {
         patch: operations["update_resource_api_v1_resources__resource_id__patch"];
         trace?: never;
     };
+    "/api/v1/calendars/{calendar_id}/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Fields */
+        get: operations["read_fields_api_v1_calendars__calendar_id__fields_get"];
+        /** Replace Fields */
+        put: operations["replace_fields_api_v1_calendars__calendar_id__fields_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Templates */
+        get: operations["list_templates_api_v1_calendar_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendars/from-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create From Template */
+        post: operations["create_from_template_api_v1_calendars_from_template_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/resources/{resource_id}/availability": {
         parameters: {
             query?: never;
@@ -437,6 +489,11 @@ export interface components {
             name: string;
             /** Description */
             description?: string | null;
+            /**
+             * Subject Label
+             * @description Cómo se pide el cliente o asunto; nulo: texto general
+             */
+            subject_label?: string | null;
             color: components["schemas"]["CalendarColor"];
             /** Block Minutes */
             block_minutes: number;
@@ -504,6 +561,8 @@ export interface components {
             name: string;
             /** Description */
             description: string | null;
+            /** Subject Label */
+            subject_label: string | null;
             color: components["schemas"]["CalendarColor"];
             /** Block Minutes */
             block_minutes: number;
@@ -547,6 +606,8 @@ export interface components {
             name: string;
             /** Description */
             description?: string | null;
+            /** Subject Label */
+            subject_label?: string | null;
             /** @default blue */
             color: components["schemas"]["CalendarColor"];
             /**
@@ -612,6 +673,118 @@ export interface components {
             /** Timezone */
             timezone: string;
         };
+        /**
+         * FieldIn
+         * @description Con `id` se edita un campo existente; sin él se crea.
+         */
+        FieldIn: {
+            /** Id */
+            id?: string | null;
+            /** Label */
+            label: string;
+            /** @description No se puede cambiar después */
+            type: components["schemas"]["FieldType"];
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+            /**
+             * Options
+             * @description Solo para `select`
+             * @default []
+             */
+            options: string[];
+            /**
+             * Show In Summary
+             * @default false
+             */
+            show_in_summary: boolean;
+            /**
+             * Visible On Display
+             * @default false
+             */
+            visible_on_display: boolean;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /** FieldListOut */
+        FieldListOut: {
+            /** Fields */
+            fields: components["schemas"]["FieldOut"][];
+        };
+        /** FieldOptionOut */
+        FieldOptionOut: {
+            /** Value */
+            value: string;
+            /** Label */
+            label: string;
+            /** Is Active */
+            is_active: boolean;
+        };
+        /** FieldOut */
+        FieldOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            type: components["schemas"]["FieldType"];
+            /** Required */
+            required: boolean;
+            /** Options */
+            options: components["schemas"]["FieldOptionOut"][] | null;
+            /** Show In Summary */
+            show_in_summary: boolean;
+            /** Visible On Display */
+            visible_on_display: boolean;
+            /** Is Active */
+            is_active: boolean;
+        };
+        /**
+         * FieldType
+         * @enum {string}
+         */
+        FieldType: "text" | "number" | "select" | "boolean" | "date";
+        /**
+         * FieldsIn
+         * @description Formulario completo, en orden. Los campos que no se envían se desactivan.
+         */
+        FieldsIn: {
+            /** Fields */
+            fields: components["schemas"]["FieldIn"][];
+        };
+        /** FromTemplateIn */
+        FromTemplateIn: {
+            /** Template */
+            template: string;
+            /** Name */
+            name: string;
+            /**
+             * Resource Ids
+             * @description Recursos existentes; no se modifican
+             * @default []
+             */
+            resource_ids: string[];
+            /**
+             * New Resources
+             * @description Se crean con el horario de la plantilla
+             * @default []
+             */
+            new_resources: string[];
+            /**
+             * Location
+             * @description De los recursos nuevos
+             */
+            location?: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -674,6 +847,11 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Location
+             * @description Bodega, sede o dirección
+             */
+            location?: string | null;
+            /**
              * Timezone
              * @description Nulo: la de la empresa
              */
@@ -695,6 +873,8 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Location */
+            location: string | null;
             /** Timezone */
             timezone: string | null;
             /** Is Active */
@@ -712,6 +892,8 @@ export interface components {
              * @default
              */
             name: string;
+            /** Location */
+            location?: string | null;
             /** Timezone */
             timezone?: string | null;
             /**
@@ -731,6 +913,41 @@ export interface components {
             name?: string | null;
             /** Timezone */
             timezone?: string | null;
+        };
+        /** Template */
+        Template: {
+            /** Key */
+            key: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "logistics" | "health" | "services" | "spaces" | "office";
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            calendar: components["schemas"]["CalendarCreateIn"];
+            /** Fields */
+            fields: components["schemas"]["FieldIn"][];
+            /** Resources */
+            resources: string[];
+            /** Schedule */
+            schedule: components["schemas"]["TemplateHours"][];
+        };
+        /** TemplateHours */
+        TemplateHours: {
+            /** Weekdays */
+            weekdays: number[];
+            /** Start Minute */
+            start_minute: number;
+            /** End Minute */
+            end_minute: number;
+        };
+        /** TemplateListOut */
+        TemplateListOut: {
+            /** Items */
+            items: components["schemas"]["Template"][];
         };
         /** TemporaryPasswordOut */
         TemporaryPasswordOut: {
@@ -1581,6 +1798,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_fields_api_v1_calendars__calendar_id__fields_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_fields_api_v1_calendars__calendar_id__fields_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_templates_api_v1_calendar_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateListOut"];
+                };
+            };
+        };
+    };
+    create_from_template_api_v1_calendars_from_template_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FromTemplateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarOut"];
                 };
             };
             /** @description Validation Error */

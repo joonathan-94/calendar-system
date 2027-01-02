@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import type { Me, Resource, WeeklyWindow } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
 import { Button, Card, ErrorMessage, QueryStatus, RequestError } from '../../shared/ui/controls'
-import { useAvailability, useSaveAvailability } from './catalog'
+import { resourceLabel, useAvailability, useSaveAvailability } from './catalog'
 import {
   copyMonday,
   newSpan,
@@ -151,7 +151,7 @@ export function ScheduleEditor({
 }) {
   const availability = useAvailability(resource.id)
   return (
-    <Card title={t.title(resource.name)} focusTitle>
+    <Card title={t.title(resourceLabel(resource))} focusTitle>
       <div className="space-y-4">
         <p>{t.intro}</p>
         <p className="text-muted text-sm">{t.timezone(resource.timezone ?? me.company.timezone)}</p>

@@ -1,6 +1,7 @@
 import uuid
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, func
+from sqlalchemy import CheckConstraint, ForeignKey, Index, UniqueConstraint, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base, TimestampMixin
@@ -22,7 +23,7 @@ class CalendarResource(TimestampMixin, Base):
 class Calendar(TimestampMixin, Base):
     __tablename__ = "calendars"
     __table_args__ = (
-        Index("uq_calendars_name_lower", func.lower("name"), unique=True),
+        Index("uq_calendars_name_lower", text("lower(name)"), unique=True),
         CheckConstraint("block_minutes BETWEEN 5 AND 480 AND block_minutes % 5 = 0", name="block"),
         CheckConstraint(
             "slot_step_minutes BETWEEN 5 AND 480 AND slot_step_minutes % 5 = 0", name="step"
@@ -39,6 +40,7 @@ class Calendar(TimestampMixin, Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     name: Mapped[str]
     description: Mapped[str | None]
+    subject_label: Mapped[str | None]
     color: Mapped[str]
     block_minutes: Mapped[int]
     slot_step_minutes: Mapped[int]
@@ -58,12 +60,45 @@ class Calendar(TimestampMixin, Base):
         return sorted(link.resource_id for link in self.links if link.is_active)
 
 
+class CalendarField(TimestampMixin, Base):
+    """Campo extra del formulario. `key` y `type` no cambian y nunca se borra (DR-29, DR-30)."""
+
+    __tablename__ = "calendar_fields"
+    __table_args__ = (
+        UniqueConstraint("calendar_id", "key"),
+        CheckConstraint("key ~ '^[a-z][a-z0-9_]{0,39}$'", name="key"),
+        CheckConstraint("type IN ('text', 'number', 'select', 'boolean', 'date')", name="type"),
+        CheckConstraint("(type = 'select') = (options IS NOT NULL)", name="options"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    calendar_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("calendars.id"))
+    key: Mapped[str]
+    label: Mapped[str]
+    type: Mapped[str]
+    required: Mapped[bool]
+    position: Mapped[int]
+    options: Mapped[list[dict[str, object]] | None] = mapped_column(JSONB(none_as_null=True))
+    show_in_summary: Mapped[bool]
+    visible_on_display: Mapped[bool]
+    is_active: Mapped[bool]
+
+
 class Resource(TimestampMixin, Base):
     __tablename__ = "resources"
-    __table_args__ = (Index("uq_resources_name_lower", func.lower("name"), unique=True),)
+    __table_args__ = (
+        # Dos bodegas pueden tener su propio "Andén 1".
+        Index(
+            "uq_resources_name_location",
+            text("lower(name)"),
+            text("COALESCE(lower(location), '')"),
+            unique=True,
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     name: Mapped[str]
+    location: Mapped[str | None]
     timezone: Mapped[str | None]
     is_active: Mapped[bool] = mapped_column(default=True)
     rules: Mapped[list[AvailabilityRule]] = relationship(

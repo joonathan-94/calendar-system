@@ -1,0 +1,76 @@
+{
+  "key": "vehicle_workshop",
+  "category": "services",
+  "title": "Taller mecánico",
+  "summary": "Revisiones, mantenciones y reparaciones que caben en el día.",
+  "calendar": {
+    "name": "Hora de taller",
+    "subject_label": "Cliente",
+    "color": "red",
+    "block_minutes": 60,
+    "slot_step_minutes": 60,
+    "buffer_minutes": 0,
+    "max_blocks": 8,
+    "max_advance_days": 60
+  },
+  "fields": [
+    {
+      "label": "Patente",
+      "type": "text",
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "label": "Marca y modelo",
+      "type": "text",
+      "required": true
+    },
+    {
+      "label": "Servicio",
+      "type": "select",
+      "options": [
+        "Mantención",
+        "Frenos",
+        "Neumáticos",
+        "Diagnóstico",
+        "Reparación",
+        "Otro"
+      ],
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "label": "Kilometraje",
+      "type": "number"
+    },
+    {
+      "label": "Teléfono de contacto",
+      "type": "text",
+      "required": true
+    }
+  ],
+  "resources": [
+    "Puesto 1",
+    "Puesto 2"
+  ],
+  "schedule": [
+    {
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "start_minute": 480,
+      "end_minute": 1080
+    },
+    {
+      "weekdays": [
+        6
+      ],
+      "start_minute": 540,
+      "end_minute": 780
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "key": "medical_center",
+  "category": "health",
+  "title": "Centro médico o dental",
+  "summary": "Horas con profesionales de la salud. No pide diagnósticos: esos datos van en la ficha clínica.",
+  "calendar": {
+    "name": "Hora médica",
+    "subject_label": "Paciente",
+    "color": "teal",
+    "block_minutes": 30,
+    "slot_step_minutes": 30,
+    "buffer_minutes": 0,
+    "max_blocks": 2
+  },
+  "fields": [
+    {
+      "label": "Tipo de atención",
+      "type": "select",
+      "options": [
+        "Primera consulta",
+        "Control",
+        "Procedimiento"
+      ],
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "label": "Previsión",
+      "type": "select",
+      "options": [
+        "Fonasa",
+        "Isapre",
+        "Particular",
+        "Otra"
+      ],
+      "required": true
+    },
+    {
+      "label": "Teléfono de contacto",
+      "type": "text",
+      "required": true
+    }
+  ],
+  "resources": [
+    "Profesional 1",
+    "Profesional 2"
+  ],
+  "schedule": [
+    {
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "start_minute": 540,
+      "end_minute": 780
+    },
+    {
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "start_minute": 840,
+      "end_minute": 1080
+    }
+  ]
+}

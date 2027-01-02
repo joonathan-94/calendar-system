@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { copyMonday, newSpan, toWeek, toWindows, weekProblem } from './schedule'
+import { texts } from '../../shared/i18n/es'
+import { copyMonday, describeDays, newSpan, toWeek, toWindows, weekProblem } from './schedule'
 
 const window = (weekday: number, start_minute: number, end_minute: number) => ({
   weekday,
@@ -33,6 +34,12 @@ describe('horario semanal', () => {
     const week = toWeek([])
     week[0] = [newSpan('14:00', '18:00'), newSpan('09:00', '13:00')]
     expect(toWindows(week).map(({ start_minute }) => start_minute)).toEqual([540, 840])
+  })
+
+  it('describe los días como se dicen', () => {
+    expect(describeDays([1, 2, 3, 4, 5], texts.weekdays)).toBe('Lunes a viernes')
+    expect(describeDays([6], texts.weekdays)).toBe('Sábado')
+    expect(describeDays([6, 7], texts.weekdays)).toBe('Sábado y domingo')
   })
 
   it('copia el lunes sin tocar el fin de semana', () => {

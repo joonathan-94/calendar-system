@@ -1,123 +1,35 @@
 import uuid
-from typing import Annotated, Self
+from collections.abc import Sequence
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
-from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
-from app.modules.catalog.application import CatalogService
-from app.modules.catalog.domain import MAX_LEAD_MINUTES, CalendarColor
-from app.modules.identity.api import StrictModel, require, require_csrf
+from app.modules.availability.domain import WeeklyWindow
+from app.modules.catalog.application import CatalogService, FieldValues
+from app.modules.catalog.infrastructure import CalendarField
+from app.modules.catalog.schemas import (
+    CalendarCreateIn,
+    CalendarListOut,
+    CalendarOut,
+    CalendarResourcesIn,
+    CalendarUpdateIn,
+    FieldIn,
+    FieldListOut,
+    FieldOut,
+    FieldsIn,
+    FromTemplateIn,
+    ResourceCreateIn,
+    ResourceListOut,
+    ResourceOut,
+    ResourceUpdateIn,
+)
+from app.modules.catalog.templates import Template, TemplateListOut, get_template, load_templates
+from app.modules.identity.api import require, require_csrf
 from app.modules.identity.domain import Permission
-from app.modules.settings.api import valid_timezone
 
 router = APIRouter(tags=["catalog"], dependencies=[Depends(require(Permission.CATALOG_READ))])
-MANAGE = [Depends(require(Permission.CATALOG_MANAGE)), Depends(require_csrf)]
-
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
-Description = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
-Duration = Annotated[int, Field(ge=5, le=480, multiple_of=5)]
-Buffer = Annotated[int, Field(ge=0, le=240, multiple_of=5)]
-MaxBlocks = Annotated[int, Field(ge=1, le=12)]
-LeadMinutes = Annotated[int, Field(ge=0, le=MAX_LEAD_MINUTES)]
-AdvanceDays = Annotated[int, Field(ge=1, le=730)]
-Timezone = Annotated[str, AfterValidator(valid_timezone)]
-
-
-class CalendarCreateIn(StrictModel):
-    name: Name
-    description: Description | None = None
-    color: CalendarColor
-    block_minutes: Duration
-    slot_step_minutes: Duration | None = Field(
-        default=None, description="Si se omite, es igual a `block_minutes`"
-    )
-    buffer_minutes: Buffer = 0
-    max_blocks: MaxBlocks = 1
-    change_window_minutes: LeadMinutes = 1440
-    min_notice_minutes: LeadMinutes = 0
-    max_advance_days: AdvanceDays = 90
-    allow_no_show: bool = True
-    day_flow_enabled: bool = True
-    show_subject_on_display: bool = False
-
-    @model_validator(mode="after")
-    def default_step(self) -> Self:
-        if self.slot_step_minutes is None:
-            self.slot_step_minutes = self.block_minutes
-        return self
-
-
-class CalendarUpdateIn(StrictModel):
-    """Solo cambia lo enviado. Los valores por defecto no se aplican."""
-
-    name: Name = ""
-    description: Description | None = None
-    color: CalendarColor = CalendarColor.BLUE
-    block_minutes: Duration = 5
-    slot_step_minutes: Duration = 5
-    buffer_minutes: Buffer = 0
-    max_blocks: MaxBlocks = 1
-    change_window_minutes: LeadMinutes = 0
-    min_notice_minutes: LeadMinutes = 0
-    max_advance_days: AdvanceDays = 1
-    allow_no_show: bool = True
-    day_flow_enabled: bool = True
-    show_subject_on_display: bool = False
-    is_active: bool = True
-
-
-class CalendarOut(BaseModel):
-    id: uuid.UUID
-    name: str
-    description: str | None
-    color: CalendarColor
-    block_minutes: int
-    slot_step_minutes: int
-    buffer_minutes: int
-    max_blocks: int
-    change_window_minutes: int
-    min_notice_minutes: int
-    max_advance_days: int
-    allow_no_show: bool
-    day_flow_enabled: bool
-    show_subject_on_display: bool
-    is_active: bool
-    resource_ids: list[uuid.UUID]
-
-
-class CalendarListOut(BaseModel):
-    items: list[CalendarOut]
-    total: int
-
-
-class CalendarResourcesIn(StrictModel):
-    resource_ids: Annotated[set[uuid.UUID], Field(max_length=500)]
-
-
-class ResourceCreateIn(StrictModel):
-    name: Name
-    timezone: Timezone | None = Field(default=None, description="Nulo: la de la empresa")
-
-
-class ResourceUpdateIn(StrictModel):
-    """Solo cambia lo enviado. Los valores por defecto no se aplican."""
-
-    name: Name = ""
-    timezone: Timezone | None = None
-    is_active: bool = True
-
-
-class ResourceOut(BaseModel):
-    id: uuid.UUID
-    name: str
-    timezone: str | None
-    is_active: bool
-    has_schedule: bool
-
-
-class ResourceListOut(BaseModel):
-    items: list[ResourceOut]
-    total: int
+CAN_MANAGE = Depends(require(Permission.CATALOG_MANAGE))
+MANAGE = [CAN_MANAGE, Depends(require_csrf)]
 
 
 def get_catalog(request: Request) -> CatalogService:
@@ -182,3 +94,45 @@ def update_resource(
 ) -> ResourceOut:
     resource = catalog.update_resource(resource_id, data.model_dump(exclude_unset=True))
     return ResourceOut.model_validate(resource, from_attributes=True)
+
+
+def _values(fields: Sequence[FieldIn]) -> list[FieldValues]:
+    return [FieldValues(**field.model_dump()) for field in fields]
+
+
+def _fields(fields: Sequence[CalendarField]) -> FieldListOut:
+    return FieldListOut(
+        fields=[FieldOut.model_validate(field, from_attributes=True) for field in fields]
+    )
+
+
+@router.get("/calendars/{calendar_id}/fields")
+def read_fields(calendar_id: uuid.UUID, catalog: CatalogDep) -> FieldListOut:
+    return _fields(catalog.get_fields(calendar_id))
+
+
+@router.put("/calendars/{calendar_id}/fields", dependencies=MANAGE)
+def replace_fields(calendar_id: uuid.UUID, data: FieldsIn, catalog: CatalogDep) -> FieldListOut:
+    return _fields(catalog.replace_fields(calendar_id, _values(data.fields)))
+
+
+@router.get("/calendar-templates", dependencies=[CAN_MANAGE])
+def list_templates() -> TemplateListOut:
+    return TemplateListOut(items=list(load_templates()))
+
+
+@router.post("/calendars/from-template", status_code=201, dependencies=MANAGE)
+def create_from_template(data: FromTemplateIn, catalog: CatalogDep) -> CalendarOut:
+    template: Template = get_template(data.template)
+    calendar = catalog.create_configured(
+        calendar={**template.calendar.model_dump(), "name": data.name},
+        fields=_values(template.fields),
+        resource_ids=data.resource_ids,
+        new_resources=[{"name": name, "location": data.location} for name in data.new_resources],
+        windows=[
+            WeeklyWindow(weekday, hours.start_minute, hours.end_minute)
+            for hours in template.schedule
+            for weekday in hours.weekdays
+        ],
+    )
+    return CalendarOut.model_validate(calendar, from_attributes=True)

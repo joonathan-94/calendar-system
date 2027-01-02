@@ -58,3 +58,7 @@ El alcance del MVP acota los campos adicionales a un máximo de **10 campos extr
   - PostgreSQL no impone restricciones relacionales profundas sobre el contenido de `extra_data`; la integridad depende de la validación Pydantic en backend y pruebas automatizadas.
   - Consultas analíticas sobre campos extra requieren operadores `JSONB` (y eventuales índices GIN si hiciera falta más adelante).
   - Cambios de definición deben gestionarse con cuidado para no invalidar reservas históricas ni romper el contrato con el frontend.
+
+## Notas
+
+- **2027-01-02 (aclaración, no cambia la decisión):** las opciones de `select` siguen la misma regla que los campos: se desactivan, no se eliminan. Cada opción guarda `is_active`.

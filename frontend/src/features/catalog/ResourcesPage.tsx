@@ -13,7 +13,7 @@ import {
 } from '../../shared/ui/controls'
 import { ItemList } from './ItemList'
 import { ScheduleEditor } from './ScheduleEditor'
-import { useResources, useSaveResource } from './catalog'
+import { resourceLabel, useResources, useSaveResource } from './catalog'
 
 const t = texts.resources
 
@@ -37,6 +37,7 @@ function ResourceForm({
     save.mutate(
       {
         name: String(data.get('name')),
+        location: String(data.get('location')).trim() || null,
         timezone: String(data.get('timezone')) || null,
         is_active: data.has('is_active'),
       },
@@ -53,6 +54,16 @@ function ResourceForm({
           label={t.name}
           defaultValue={resource?.name}
           maxLength={120}
+          autoComplete="off"
+        />
+        <Field
+          id="location"
+          name="location"
+          label={t.location}
+          hint={t.locationHint}
+          required={false}
+          defaultValue={resource?.location ?? ''}
+          maxLength={160}
           autoComplete="off"
         />
         <Select
@@ -118,6 +129,7 @@ export function ResourcesPage({ me }: { me: Me }) {
             empty={t.empty}
             render={(resource) => {
               const marks = [
+                resource.location,
                 resource.timezone,
                 !resource.has_schedule && t.noSchedule,
                 !resource.is_active && texts.common.inactive,
@@ -131,7 +143,7 @@ export function ResourcesPage({ me }: { me: Me }) {
                   <div className="flex flex-wrap gap-3">
                     <Button
                       variant="secondary"
-                      aria-label={`${t.schedule} ${resource.name}`}
+                      aria-label={`${t.schedule} ${resourceLabel(resource)}`}
                       onClick={() => setView({ name: 'schedule', resource })}
                     >
                       {t.schedule}
@@ -139,7 +151,7 @@ export function ResourcesPage({ me }: { me: Me }) {
                     {canManage && (
                       <Button
                         variant="secondary"
-                        aria-label={`${texts.common.edit} ${resource.name}`}
+                        aria-label={`${texts.common.edit} ${resourceLabel(resource)}`}
                         onClick={() => setView({ name: 'edit', resource })}
                       >
                         {texts.common.edit}

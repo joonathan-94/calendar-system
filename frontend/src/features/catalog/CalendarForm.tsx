@@ -3,7 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import type { Calendar, CalendarColor, Me } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
 import { Button, Card, Checkbox, Field, QueryStatus, RequestError } from '../../shared/ui/controls'
-import { useResources, useSaveCalendar, type CalendarValues } from './catalog'
+import { resourceLabel, useResources, useSaveCalendar, type CalendarValues } from './catalog'
 
 const t = texts.calendars
 const COLORS = Object.keys(texts.colors) as CalendarColor[]
@@ -12,6 +12,7 @@ const MAX_STEP = 480
 const INITIAL: CalendarValues = {
   name: '',
   description: null,
+  subject_label: null,
   color: 'blue',
   block_minutes: 30,
   slot_step_minutes: 30,
@@ -43,6 +44,7 @@ function readForm(form: HTMLFormElement): CalendarValues {
   return {
     name: text('name'),
     description: text('description') || null,
+    subject_label: text('subject_label') || null,
     color: text('color') as CalendarColor,
     block_minutes: number('block_minutes'),
     slot_step_minutes: number('slot_step_minutes'),
@@ -169,6 +171,16 @@ export function CalendarForm({
             maxLength={500}
             autoComplete="off"
           />
+          <Field
+            id="subject_label"
+            name="subject_label"
+            label={t.subjectLabel}
+            hint={t.subjectHint}
+            required={false}
+            defaultValue={values.subject_label ?? ''}
+            maxLength={80}
+            autoComplete="off"
+          />
           <fieldset>
             <legend className="font-medium">{t.color}</legend>
             <div className="mt-1 flex flex-wrap gap-x-4">
@@ -205,7 +217,9 @@ export function CalendarForm({
               value={resource.id}
               defaultChecked={calendar?.resource_ids.includes(resource.id)}
               label={
-                resource.is_active ? resource.name : `${resource.name} · ${texts.common.inactive}`
+                resource.is_active
+                  ? resourceLabel(resource)
+                  : `${resourceLabel(resource)} · ${texts.common.inactive}`
               }
             />
           ))}

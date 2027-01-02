@@ -58,8 +58,10 @@ Partes que se completan en F5, porque necesitan reservas:
 6. Panel de ocupación, inasistencias y cancelaciones.
 7. Reservas recurrentes y multi-recurso.
 8. Sucursales con personal separado.
-9. Portal público de reserva.
-10. Antes de vender: despliegue y actualización automatizados, inventario de instancias, respaldos automáticos, monitoreo, licencia y soporte, términos y política de privacidad.
+9. Cupos con capacidad para varios inscritos, como clases grupales.
+10. Reservas de varios días, como arriendos.
+11. Portal público de reserva.
+12. Antes de vender: despliegue y actualización automatizados, inventario de instancias, respaldos automáticos, monitoreo, licencia y soporte, términos y política de privacidad.
 
 ## 3. Riesgos
 

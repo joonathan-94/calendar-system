@@ -1,0 +1,49 @@
+{
+  "key": "equipment_loan",
+  "category": "spaces",
+  "title": "Préstamo de equipos y vehículos",
+  "summary": "Herramientas, equipos o vehículos que se usan por horas y se devuelven el mismo día.",
+  "calendar": {
+    "name": "Préstamo de equipos",
+    "subject_label": "Persona responsable",
+    "color": "amber",
+    "block_minutes": 60,
+    "slot_step_minutes": 15,
+    "buffer_minutes": 15,
+    "max_blocks": 10,
+    "change_window_minutes": 60
+  },
+  "fields": [
+    {
+      "label": "Área o proyecto",
+      "type": "text",
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "label": "Uso previsto",
+      "type": "text"
+    },
+    {
+      "label": "Acepta las condiciones de uso",
+      "type": "boolean",
+      "required": true
+    }
+  ],
+  "resources": [
+    "Equipo 1"
+  ],
+  "schedule": [
+    {
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "start_minute": 480,
+      "end_minute": 1080
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "key": "warehouse_delivery",
+  "category": "logistics",
+  "title": "Entrega de mercadería en bodega",
+  "summary": "Proveedores y transportistas que llevan carga a su bodega. Reserva un andén por el tiempo que toma descargar.",
+  "calendar": {
+    "name": "Entrega de mercadería",
+    "description": "Preséntese 15 minutos antes con la guía de despacho.",
+    "subject_label": "Proveedor o transportista",
+    "color": "blue",
+    "block_minutes": 30,
+    "slot_step_minutes": 30,
+    "buffer_minutes": 0,
+    "max_blocks": 6,
+    "change_window_minutes": 240,
+    "min_notice_minutes": 120,
+    "max_advance_days": 30
+  },
+  "fields": [
+    {
+      "label": "Patente del vehículo",
+      "type": "text",
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "label": "Guía de despacho u orden de compra",
+      "type": "text",
+      "required": true
+    },
+    {
+      "label": "Nombre de quien conduce",
+      "type": "text"
+    },
+    {
+      "label": "Tipo de carga",
+      "type": "select",
+      "options": [
+        "Paletizada",
+        "A piso o suelta",
+        "Granel",
+        "Refrigerada",
+        "Peligrosa"
+      ],
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "label": "Cantidad de pallets o bultos",
+      "type": "number"
+    },
+    {
+      "label": "Necesita grúa horquilla",
+      "type": "boolean"
+    }
+  ],
+  "resources": [
+    "Andén 1",
+    "Andén 2"
+  ],
+  "schedule": [
+    {
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "start_minute": 480,
+      "end_minute": 780
+    },
+    {
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "start_minute": 840,
+      "end_minute": 1080
+    },
+    {
+      "weekdays": [
+        6
+      ],
+      "start_minute": 540,
+      "end_minute": 780
+    }
+  ]
+}

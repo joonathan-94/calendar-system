@@ -8,8 +8,11 @@ import type {
   Branding,
   BrandingSettings,
   Calendar,
+  CalendarField,
+  FieldInput,
   Me,
   Resource,
+  Template,
   User,
   WeeklyWindow,
 } from '../shared/api/client'
@@ -467,6 +470,7 @@ describe('catálogo', () => {
   const box: Resource = {
     id: '00000000-0000-0000-0000-00000000000a',
     name: 'Box 1',
+    location: null,
     timezone: null,
     is_active: true,
     has_schedule: false,
@@ -475,6 +479,7 @@ describe('catálogo', () => {
     id: '00000000-0000-0000-0000-00000000000c',
     name: 'Consulta',
     description: null,
+    subject_label: null,
     color: 'teal',
     block_minutes: 30,
     slot_step_minutes: 30,
@@ -560,7 +565,7 @@ describe('catálogo', () => {
     await userEvent.click(await screen.findByRole('button', { name: texts.resources.create }))
     await userEvent.type(screen.getByLabelText(texts.resources.name), 'Box 1')
     await userEvent.click(screen.getByRole('button', { name: texts.resources.createSubmit }))
-    expect(sent[0]![1]).toEqual({ name: 'Box 1', timezone: null })
+    expect(sent[0]![1]).toEqual({ name: 'Box 1', location: null, timezone: null })
 
     await userEvent.click(await screen.findByRole('button', { name: 'Agregar tramo, Lunes' }))
     const end = screen.getByLabelText('Término, Lunes, 1')
@@ -575,6 +580,95 @@ describe('catálogo', () => {
     expect(await screen.findByText(texts.common.saved)).toBeInTheDocument()
     expect(windows).toHaveLength(5)
     expect(windows[4]).toEqual({ weekday: 5, start_minute: 540, end_minute: 780 })
+  })
+
+  describe('formulario', () => {
+    const url = `/api/v1/calendars/${calendar.id}/fields`
+    const plate: CalendarField = {
+      id: '00000000-0000-0000-0000-0000000000f1',
+      key: 'patente',
+      label: 'Patente',
+      type: 'text',
+      required: true,
+      options: null,
+      show_in_summary: true,
+      visible_on_display: false,
+      is_active: true,
+    }
+    const fields = () => sent.at(-1)![1].fields as FieldInput[]
+
+    it('agrega, ordena y quita campos sin perder los guardados', async () => {
+      routes[`GET ${url}`] = () => Response.json({ fields: [plate] })
+      const created = { ...plate, id: '00000000-0000-0000-0000-0000000000f2', label: 'Carga' }
+      record(`PUT ${url}`, () => Response.json({ fields: [created, plate] }))
+      renderApp('/admin/calendarios')
+      await userEvent.click(await screen.findByRole('button', { name: 'Formulario Consulta' }))
+      const f = texts.fields
+      await userEvent.click(await screen.findByRole('button', { name: f.add }))
+      const added = within(screen.getByRole('group', { name: f.added }))
+      await userEvent.type(added.getByLabelText(f.label), 'Carga')
+      await userEvent.selectOptions(screen.getAllByLabelText(f.type)[1]!, 'select')
+      await userEvent.type(screen.getByLabelText(f.options), 'Granel{enter} {enter}Seca')
+      const up = screen.getByRole('button', { name: 'Subir: Carga' })
+      await userEvent.click(up)
+      expect(up).toHaveFocus()
+      await userEvent.click(screen.getByRole('button', { name: f.save }))
+
+      expect(await screen.findByText(texts.common.saved)).toBeInTheDocument()
+      expect(fields()).toMatchObject([
+        { label: 'Carga', type: 'select', options: ['Granel', 'Seca'] },
+        { id: plate.id, label: 'Patente', required: true },
+      ])
+      expect(fields()[0]).not.toHaveProperty('id')
+
+      await userEvent.click(screen.getByRole('button', { name: 'Quitar campo: Patente' }))
+      expect(screen.getByRole('button', { name: 'Recuperar: Patente' })).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: f.save }))
+      await vi.waitFor(() => expect(sent).toHaveLength(2))
+      expect(fields()).toMatchObject([
+        { id: created.id, is_active: true },
+        { id: plate.id, is_active: false },
+      ])
+    })
+  })
+
+  it('una plantilla propone compartir los recursos que ya existen', async () => {
+    const template: Template = {
+      key: 'demo',
+      category: 'health',
+      title: 'Centro de ejemplo',
+      summary: 'Resumen',
+      calendar: { ...calendar, name: 'Hora' },
+      fields: [],
+      resources: ['Box 1', 'Box 2'],
+      schedule: [{ weekdays: [1, 2, 3], start_minute: 540, end_minute: 780 }],
+    }
+    routes['GET /api/v1/calendar-templates'] = () => Response.json({ items: [template] })
+    record('POST /api/v1/calendars/from-template', () => Response.json(calendar, { status: 201 }))
+    renderApp('/admin/calendarios')
+    await userEvent.click(await screen.findByRole('button', { name: c.useTemplate }))
+    await userEvent.click(await screen.findByRole('button', { name: /Elegir Centro/ }))
+
+    expect(await screen.findByText(/Lunes a miércoles, 09:00 a 13:00/)).toBeInTheDocument()
+    const existing = screen.getByLabelText('Box 1')
+    expect(existing).toBeChecked()
+    expect(screen.getByLabelText(texts.templates.added)).toHaveValue('')
+    await userEvent.click(existing)
+    await userEvent.click(screen.getByRole('button', { name: c.createSubmit }))
+    expect(screen.getByRole('alert')).toHaveTextContent(texts.templates.noResource)
+    expect(sent).toEqual([])
+
+    await userEvent.click(existing)
+    await userEvent.type(screen.getByLabelText(texts.templates.added), ' Box 9 {enter}')
+    await userEvent.click(screen.getByRole('button', { name: c.createSubmit }))
+    expect(await screen.findByRole('button', { name: c.useTemplate })).toBeInTheDocument()
+    expect(sent[0]![1]).toEqual({
+      template: 'demo',
+      name: 'Hora',
+      resource_ids: [box.id],
+      new_resources: ['Box 9'],
+      location: null,
+    })
   })
 
   it('un supervisor ve horarios, pero no administra el catálogo', async () => {

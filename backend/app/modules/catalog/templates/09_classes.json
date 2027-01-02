@@ -1,0 +1,64 @@
+{
+  "key": "classes",
+  "category": "services",
+  "title": "Clases y asesorías individuales",
+  "summary": "Profesores, tutores y asesores con una persona o un grupo que reserva junto.",
+  "calendar": {
+    "name": "Clase",
+    "subject_label": "Estudiante o grupo",
+    "color": "purple",
+    "block_minutes": 60,
+    "slot_step_minutes": 60,
+    "buffer_minutes": 0,
+    "max_blocks": 2
+  },
+  "fields": [
+    {
+      "label": "Materia o tema",
+      "type": "text",
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "label": "Modalidad",
+      "type": "select",
+      "options": [
+        "Presencial",
+        "En línea"
+      ],
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "label": "Teléfono de contacto",
+      "type": "text"
+    }
+  ],
+  "resources": [
+    "Docente 1"
+  ],
+  "schedule": [
+    {
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "start_minute": 540,
+      "end_minute": 780
+    },
+    {
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "start_minute": 900,
+      "end_minute": 1200
+    }
+  ]
+}

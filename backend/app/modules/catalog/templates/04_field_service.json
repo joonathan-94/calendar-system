@@ -1,0 +1,68 @@
+{
+  "key": "field_service",
+  "category": "logistics",
+  "title": "Visitas y entregas a domicilio",
+  "summary": "Técnicos, instaladores o repartidores que van donde el cliente. El margen cubre el traslado.",
+  "calendar": {
+    "name": "Visita a domicilio",
+    "subject_label": "Cliente",
+    "color": "amber",
+    "block_minutes": 60,
+    "slot_step_minutes": 90,
+    "buffer_minutes": 30,
+    "max_blocks": 4
+  },
+  "fields": [
+    {
+      "label": "Dirección",
+      "type": "text",
+      "required": true
+    },
+    {
+      "label": "Comuna",
+      "type": "text",
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "label": "Teléfono de contacto",
+      "type": "text",
+      "required": true
+    },
+    {
+      "label": "Motivo",
+      "type": "select",
+      "options": [
+        "Instalación",
+        "Mantención",
+        "Reparación",
+        "Entrega",
+        "Retiro",
+        "Evaluación"
+      ],
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "label": "Número de orden",
+      "type": "text"
+    }
+  ],
+  "resources": [
+    "Equipo 1",
+    "Equipo 2"
+  ],
+  "schedule": [
+    {
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "start_minute": 540,
+      "end_minute": 1080
+    }
+  ]
+}
