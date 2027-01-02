@@ -1,9 +1,14 @@
-import type { ReactNode } from 'react'
-import { Link, NavLink, Navigate, Route, Routes } from 'react-router'
+import { useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router'
 
 import { AccountPage } from '../features/account/AccountPage'
 import { PasswordForm } from '../features/account/PasswordForm'
+import { BrandName } from '../features/branding/BrandName'
+import { useApplyBranding } from '../features/branding/branding'
 import { CompanyPage } from '../features/company/CompanyPage'
+import { HelpPage } from '../features/help/HelpPage'
+import { HelpPanel } from '../features/help/HelpPanel'
 import { LoginPage } from '../features/session/LoginPage'
 import { useLogout, useSession } from '../features/session/session'
 import { StatusPage } from '../features/status/StatusPage'
@@ -53,17 +58,56 @@ function UserMenu({ me }: { me: Me }) {
 
 /** Sin `me` la sesión aún se está consultando; null significa que no hay sesión. */
 function Layout({ me, children }: { me?: Me | null; children: ReactNode }) {
+  const { pathname } = useLocation()
+  const [helpOpen, setHelpOpen] = useState(false)
+  const helpButton = useRef<HTMLButtonElement>(null)
+  const closeHelp = () => {
+    // Mientras la ventana está abierta la página no puede recibir el foco.
+    flushSync(() => setHelpOpen(false))
+    helpButton.current?.focus()
+  }
+
   return (
     <>
-      <header className="border-line bg-surface border-b">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 p-4">
-          <span className="font-semibold break-words">{me?.company.name ?? texts.appName}</span>
+      <header className="border-line bg-surface border-b print:hidden">
+        <div className="mx-auto max-w-3xl space-y-3 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <BrandName company={me?.company.name} />
+            </div>
+            <Button
+              variant="secondary"
+              ref={helpButton}
+              aria-expanded={helpOpen}
+              onClick={() => (helpOpen ? closeHelp() : setHelpOpen(true))}
+            >
+              <span aria-hidden="true">? </span>
+              {texts.help.title}
+            </Button>
+          </div>
           {me && <UserMenu me={me} />}
-          {me === null && <ThemeSelector />}
+          {me === null && (
+            <div className="flex">
+              <ThemeSelector />
+            </div>
+          )}
         </div>
       </header>
-      <main className="mx-auto max-w-3xl p-4">{children}</main>
+      <div className="lg:flex">
+        <main className="mx-auto w-full max-w-3xl min-w-0 p-4">{children}</main>
+        {helpOpen && <HelpPanel me={me ?? null} screen={pathname} onClose={closeHelp} />}
+      </div>
     </>
+  )
+}
+
+function HelpRoute() {
+  const session = useSession()
+  const me = session.data ?? null
+  return (
+    <Layout me={session.isPending ? undefined : me}>
+      {session.isPending ? <p role="status">{texts.loading}</p> : <HelpPage me={me} />}
+    </Layout>
   )
 }
 
@@ -132,6 +176,7 @@ function SessionRoutes() {
 }
 
 export function App() {
+  useApplyBranding()
   return (
     <Routes>
       <Route
@@ -142,6 +187,7 @@ export function App() {
           </Layout>
         }
       />
+      <Route path="/ayuda/:slug?" element={<HelpRoute />} />
       <Route path="*" element={<SessionRoutes />} />
     </Routes>
   )

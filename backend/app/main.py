@@ -16,7 +16,9 @@ from app.modules.identity import users_api
 from app.modules.identity.application import IdentityService, build_session_policy
 from app.modules.identity.users import UserService
 from app.modules.settings import api as settings_api
+from app.modules.settings import branding_api
 from app.modules.settings.application import SettingsService
+from app.modules.settings.branding import BrandingService
 
 ALL_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
 
@@ -46,11 +48,18 @@ def create_app(settings: Settings | None = None, clock: Clock = utc_now) -> Fast
     app.state.identity = IdentityService(sessions, build_session_policy(settings), clock)
     app.state.users = UserService(sessions, clock)
     app.state.company_settings = SettingsService(sessions)
+    app.state.branding = BrandingService(sessions)
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
     app.include_router(health.router)
     api = APIRouter(prefix="/api/v1")
-    for router in (identity_api.router, users_api.router, settings_api.router):
+    for router in (
+        identity_api.router,
+        users_api.router,
+        settings_api.router,
+        branding_api.public_router,
+        branding_api.router,
+    ):
         api.include_router(router)
     app.include_router(api)
 

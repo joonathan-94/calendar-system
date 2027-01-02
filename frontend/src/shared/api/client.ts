@@ -4,6 +4,9 @@ type Schemas = components['schemas']
 export type Me = Schemas['MeOut']
 export type Role = Schemas['Role']
 export type Company = Schemas['CompanyOut']
+export type Branding = Schemas['BrandingOut']
+export type BrandingSettings = Schemas['BrandingSettingsOut']
+export type AssetKind = Schemas['AssetKind']
 export type User = Schemas['ManagedUserOut']
 export type UserList = Schemas['UserListOut']
 export type UserCreated = Schemas['UserCreatedOut']
@@ -29,19 +32,21 @@ async function toError(response: Response): Promise<ApiError> {
 }
 
 export async function api<T>(
-  method: 'GET' | 'POST' | 'PATCH',
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
   path: string,
   options: { body?: unknown; csrf?: string } = {},
 ): Promise<T> {
   const headers: Record<string, string> = {}
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json'
+  const { body } = options
+  const isFile = body instanceof Blob
+  if (body !== undefined) headers['Content-Type'] = isFile ? body.type : 'application/json'
   if (options.csrf) headers['X-CSRF-Token'] = options.csrf
   let response: Response
   try {
     response = await fetch(`/api/v1${path}`, {
       method,
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: body === undefined || isFile ? body : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR', '')

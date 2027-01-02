@@ -91,7 +91,7 @@ Televisores antiguos pueden no tener un navegador compatible (ver RNF-01); en es
 ### Acceso
 
 - Botón **Ayuda** (`?` con texto accesible) siempre en el mismo lugar de la cabecera, en todas las pantallas.
-- Abre el artículo de la pantalla actual, con acceso al índice completo. En teléfono ocupa toda la pantalla; en escritorio, un panel lateral que no hace perder lo ya escrito en un formulario.
+- Abre el artículo de la pantalla actual, con acceso al índice completo. En teléfono ocupa toda la pantalla; en pantallas anchas, un panel lateral que permite seguir usando la página. En ningún caso se pierde lo ya escrito en un formulario.
 - En la pantalla de ingreso explica cómo acceder y a quién pedir un restablecimiento.
 - En la vista de sala es un botón discreto.
 
@@ -101,7 +101,8 @@ Cada artículo declara el permiso que requiere y las pantallas a las que corresp
 
 | Artículos | Permiso | Quiénes los ven |
 |---|---|---|
-| Ingreso, contraseña, zonas horarias, estados de una reserva | sesión iniciada | todos |
+| Ingreso y servicio no disponible | ninguno | todos, también antes de ingresar |
+| Cuenta, contraseña y tema; zonas horarias; estados de una reserva | sesión iniciada | todos |
 | Crear una reserva; mis reservas; reprogramar, cancelar y ventana de cambio | `bookings.create` | admin, supervisor, operator, requester |
 | Agenda, filtros y búsqueda | `bookings.read_all` | admin, supervisor, operator |
 | Flujo del día, completar, inasistencia e historial | `bookings.close` | admin, supervisor, operator |

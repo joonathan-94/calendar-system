@@ -1,12 +1,12 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { Me, User } from '../shared/api/client'
+import type { Branding, BrandingSettings, Me, User } from '../shared/api/client'
 import { errorText, texts } from '../shared/i18n/es'
-import { STORAGE_KEY } from '../shared/theme/theme'
+import { BRAND_STORAGE_KEY, STORAGE_KEY, loadTheme } from '../shared/theme/theme'
 import { App } from './App'
 import { createQueryClient } from './queryClient'
 
@@ -22,6 +22,15 @@ const me: Me = {
   company: { name: 'Empresa Ficticia', timezone: 'America/Santiago' },
   version: '0.1.0',
   csrf_token: 'token-csrf',
+}
+const branding: Branding = {
+  name: 'Empresa Ficticia',
+  accent_color: null,
+  default_theme: 'system',
+  login_message: null,
+  logo_light_url: null,
+  logo_dark_url: null,
+  icon_url: null,
 }
 const problem = (status: number, code: string, title = '') =>
   Response.json({ status, code, title }, { status })
@@ -54,6 +63,7 @@ async function fillPassword(next: string, repeat = next) {
 
 beforeEach(() => {
   localStorage.clear()
+  loadTheme()
   delete document.documentElement.dataset.theme
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query.includes('reduce'),
@@ -62,6 +72,7 @@ beforeEach(() => {
   }))
   routes = {
     'GET /api/v1/auth/me': () => Response.json(me),
+    'GET /api/v1/branding': () => Response.json(branding),
     'GET /health/ready': () => Response.json({ status: 'ok' }),
   }
   vi.stubGlobal(
@@ -131,7 +142,7 @@ describe('con sesión', () => {
     await fillPassword('una frase larga 77', 'otra')
 
     expect(await screen.findByRole('alert')).toHaveTextContent(texts.password.mismatch)
-    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(fetch).not.toHaveBeenCalledWith('/api/v1/auth/password', expect.anything())
   })
 
   it('explica por qué se rechaza una contraseña', async () => {
@@ -196,6 +207,73 @@ describe('tema', () => {
 
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(localStorage.getItem(STORAGE_KEY)).toBe('dark')
+  })
+})
+
+describe('ayuda', () => {
+  it('abre el artículo de la pantalla, conserva el formulario y devuelve el foco', async () => {
+    renderApp('/cuenta')
+    const current = await screen.findByLabelText(texts.password.current)
+    await userEvent.type(current, 'a medias')
+    const help = screen.getByRole('button', { name: texts.help.title })
+    await userEvent.click(help)
+
+    expect(
+      within(screen.getByRole('dialog')).getByRole('heading', { name: /Mi cuenta/ }),
+    ).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(help).toHaveFocus()
+    expect(current).toHaveValue('a medias')
+  })
+
+  it('sin sesión ofrece solo la ayuda de acceso', async () => {
+    routes['GET /api/v1/auth/me'] = () => problem(401, 'UNAUTHENTICATED')
+    renderApp('/ayuda')
+    await screen.findByLabelText(texts.help.search)
+
+    expect(within(screen.getByRole('main')).getAllByRole('link')).toHaveLength(2)
+    await userEvent.type(screen.getByLabelText(texts.help.search), 'nada parecido')
+    expect(screen.getByText(texts.help.empty)).toBeInTheDocument()
+  })
+})
+
+describe('marca', () => {
+  it('se aplica en el ingreso y se recuerda', async () => {
+    routes['GET /api/v1/auth/me'] = () => problem(401, 'UNAUTHENTICATED')
+    routes['GET /api/v1/branding'] = () =>
+      Response.json({
+        ...branding,
+        accent_color: '#ffff00',
+        default_theme: 'dark',
+        login_message: 'Hola, equipo',
+        logo_light_url: '/logo.png',
+      })
+    renderApp()
+
+    expect(await screen.findByText('Hola, equipo')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Empresa Ficticia' })).toHaveAttribute(
+      'src',
+      '/logo.png',
+    )
+    const root = document.documentElement
+    expect(root.dataset.theme).toBe('dark')
+    expect(root.style.getPropertyValue('--brand-dark')).toBe('#ffff00')
+    expect(root.style.getPropertyValue('--brand-light')).not.toBe('#ffff00')
+    expect(document.title).toBe('Empresa Ficticia')
+    expect(localStorage.getItem(BRAND_STORAGE_KEY)).toContain('#ffff00')
+  })
+
+  it('respeta el tema que la persona ya eligió', async () => {
+    localStorage.setItem(STORAGE_KEY, 'light')
+    loadTheme()
+    routes['GET /api/v1/branding'] = () => Response.json({ ...branding, default_theme: 'dark' })
+    renderApp()
+
+    expect(await screen.findByRole('radio', { name: texts.theme.light })).toBeChecked()
+    await vi.waitFor(() => expect(localStorage.getItem(BRAND_STORAGE_KEY)).toContain('dark'))
+    expect(document.documentElement.dataset.theme).toBe('light')
   })
 })
 
@@ -290,6 +368,83 @@ describe('administración', () => {
 
     expect(await screen.findByText(texts.common.saved)).toBeInTheDocument()
     expect(screen.getByRole('banner')).toHaveTextContent('Nuevo Nombre')
+  })
+
+  describe('apariencia', () => {
+    const URL = '/api/v1/settings/branding'
+    let saved: BrandingSettings
+    let calls: string[]
+
+    beforeEach(() => {
+      saved = { ...branding, show_logo_on_display: true }
+      calls = []
+      const change = (call: string, next: (init?: RequestInit) => Partial<BrandingSettings>) => {
+        routes[call] = (init) => {
+          calls.push(call)
+          saved = { ...saved, ...next(init) }
+          return Response.json(saved)
+        }
+      }
+      routes[`GET ${URL}`] = () => Response.json(saved)
+      change(`PATCH ${URL}`, (init) => body(init) as Partial<BrandingSettings>)
+      change(`PUT ${URL}/assets/logo_light`, () => ({ logo_light_url: '/logo.png' }))
+      change(`DELETE ${URL}`, () => ({ ...branding, show_logo_on_display: true }))
+    })
+
+    const fileInput = () => screen.findByLabelText(/Elegir imagen: Logo para tema claro/)
+
+    it('previsualiza sin guardar y guarda todo junto', async () => {
+      renderApp('/admin/empresa')
+      await userEvent.upload(await fileInput(), new File(['x'], 'logo.png', { type: 'image/png' }))
+      await userEvent.click(screen.getByRole('button', { name: texts.branding.colors.red }))
+      await userEvent.type(screen.getByLabelText(texts.branding.message), 'Hola')
+
+      expect(await screen.findAllByRole('img', { name: 'Empresa Ficticia' })).toHaveLength(2)
+      expect(calls).toEqual([])
+
+      await userEvent.click(screen.getByRole('button', { name: texts.branding.save }))
+      expect(await screen.findByText(texts.common.saved)).toBeInTheDocument()
+      expect(calls).toEqual([`PUT ${URL}/assets/logo_light`, `PATCH ${URL}`])
+      expect(saved).toMatchObject({ accent_color: '#be123c', login_message: 'Hola' })
+    })
+
+    it('conserva dos imágenes elegidas a la vez', async () => {
+      renderApp('/admin/empresa')
+      const light = await fileInput()
+      const dark = screen.getByLabelText(/Elegir imagen: Logo para tema oscuro/)
+      const file = (name: string) => new File([name], name, { type: 'image/png' })
+      fireEvent.change(light, { target: { files: [file('claro')] } })
+      fireEvent.change(dark, { target: { files: [file('oscuro')] } })
+
+      expect(await screen.findAllByRole('button', { name: /^Quitar: Logo/ })).toHaveLength(2)
+      const sources = screen
+        .getAllByRole('img', { name: 'Empresa Ficticia' })
+        .map((image) => image.getAttribute('src'))
+      expect(new Set(sources).size).toBe(2)
+    })
+
+    it('rechaza archivos que no sirven antes de enviarlos', async () => {
+      renderApp('/admin/empresa')
+      const input = await fileInput()
+      const user = userEvent.setup({ applyAccept: false })
+      await user.upload(input, new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' }))
+      expect(screen.getByRole('alert')).toHaveTextContent(texts.branding.wrongType)
+
+      const heavy = new File([new Uint8Array(512 * 1024 + 1)], 'a.png', { type: 'image/png' })
+      await user.upload(input, heavy)
+      expect(screen.getByRole('alert')).toHaveTextContent(texts.branding.tooLarge)
+    })
+
+    it('restaura después de confirmar', async () => {
+      saved.login_message = 'Antiguo'
+      renderApp('/admin/empresa')
+      await userEvent.click(await screen.findByRole('button', { name: texts.branding.restore }))
+      expect(calls).toEqual([])
+      await userEvent.click(screen.getByRole('button', { name: texts.branding.restoreSubmit }))
+
+      expect(await screen.findByText(texts.branding.restored)).toHaveFocus()
+      expect(screen.getByLabelText(texts.branding.message)).toHaveValue('')
+    })
   })
 
   it('vuelve al ingreso si la sesión venció al consultar', async () => {

@@ -18,6 +18,9 @@ from app.modules.identity.infrastructure import User, hash_password
 
 ORIGIN = "https://testserver"
 PASSWORD = "correcto caballo 42"
+ADMIN = "jefa"
+# Argon2 es lento a propósito: se calcula una sola vez.
+PASSWORD_HASH = hash_password(PASSWORD)
 # Puerto sin servicio: para probar sin base de datos.
 UNREACHABLE_URL = "postgresql+psycopg://nobody:nothing@127.0.0.1:1/none"
 
@@ -81,7 +84,7 @@ def engine(alembic_config: Config, test_database_url: str) -> Iterator[Engine]:
     command.upgrade(alembic_config, "head")
     engine = build_engine(test_database_url)
     with engine.begin() as connection:
-        connection.execute(text("TRUNCATE company_settings, users, sessions"))
+        connection.execute(text("TRUNCATE company_settings, brand_assets, users, sessions"))
     yield engine
     engine.dispose()
 
@@ -102,14 +105,12 @@ AddUser = Callable[..., User]
 
 @pytest.fixture
 def add_user(engine: Engine) -> AddUser:
-    password_hash = hash_password(PASSWORD)
-
     def add(username: str = "ana", role: Role = Role.OPERATOR, **values: object) -> User:
         user = User(
             username=username,
             full_name="Ana Ficticia",
             role=role,
-            password_hash=password_hash,
+            password_hash=PASSWORD_HASH,
             **values,
         )
         with build_session_factory(engine).begin() as db:
@@ -127,3 +128,13 @@ def api(
     app = create_app(make_settings(database_url=test_database_url), clock)
     yield lambda: TestClient(app, base_url=ORIGIN, headers={"Origin": ORIGIN})
     app.state.engine.dispose()
+
+
+@pytest.fixture
+def admin(api: Callable[[], TestClient], add_user: AddUser) -> TestClient:
+    """Navegador con la sesión de un administrador iniciada."""
+    add_user(ADMIN, Role.ADMIN)
+    client = api()
+    response = client.post("/api/v1/auth/login", json={"username": ADMIN, "password": PASSWORD})
+    client.headers["X-CSRF-Token"] = response.json()["csrf_token"]
+    return client

@@ -76,6 +76,32 @@ export function Select({
   )
 }
 
+export function TextArea({
+  label,
+  hint,
+  id,
+  ...props
+}: ComponentProps<'textarea'> & { label: string; hint?: string; id: string }) {
+  return (
+    <div>
+      <label htmlFor={id} className="block font-medium">
+        {label}
+      </label>
+      <textarea
+        id={id}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        {...props}
+        className={`border-control bg-surface mt-1 w-full rounded-lg border px-3 py-2 ${focus}`}
+      />
+      {hint && (
+        <p id={`${id}-hint`} className="text-muted mt-1 text-sm">
+          {hint}
+        </p>
+      )}
+    </div>
+  )
+}
+
 /** Muestra el error de una petición, o nada. */
 export function RequestError({ error }: { error: Error | null }) {
   if (!error) return null
@@ -107,6 +133,16 @@ export function Card({
       >
         {title}
       </h1>
+      <div className="mt-4">{children}</div>
+    </section>
+  )
+}
+
+/** Tarjeta secundaria de una página que ya tiene su título. */
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="border-line bg-surface rounded-xl border p-6 shadow-sm">
+      <h2 className="text-lg font-semibold">{title}</h2>
       <div className="mt-4">{children}</div>
     </section>
   )

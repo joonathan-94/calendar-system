@@ -8,20 +8,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 from app.modules.identity.domain import Role, password_problem
-from tests.conftest import AddUser
+from tests.conftest import ADMIN, AddUser
 from tests.test_auth import NEW_PASSWORD, Api, change_password, login, me
 
 URL = "/api/v1/users"
-ADMIN = "jefa"
 NEW_USER = {"username": "  Luis.Ficticio ", "full_name": " Luis Ficticio ", "role": "operator"}
-
-
-@pytest.fixture
-def admin(api: Api, add_user: AddUser) -> TestClient:
-    add_user(ADMIN, Role.ADMIN)
-    client = api()
-    login(client, username=ADMIN)
-    return client
 
 
 ENDPOINTS = [
@@ -31,6 +22,11 @@ ENDPOINTS = [
     ("POST", f"{URL}/{uuid.uuid4()}/reset-password", None),
     ("GET", "/api/v1/settings", None),
     ("PATCH", "/api/v1/settings", {}),
+    ("GET", "/api/v1/settings/branding", None),
+    ("PATCH", "/api/v1/settings/branding", {}),
+    ("PUT", "/api/v1/settings/branding/assets/icon", None),
+    ("DELETE", "/api/v1/settings/branding/assets/icon", None),
+    ("DELETE", "/api/v1/settings/branding", None),
 ]
 
 
