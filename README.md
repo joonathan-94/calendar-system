@@ -56,6 +56,7 @@ Incluye 14 plantillas que dejan un rubro configurado en pocos pasos.
 | ![Pantalla de ingreso en tema claro](docs/images/ingreso-claro.png) | ![Pantalla de ingreso en tema oscuro](docs/images/ingreso-oscuro.png) |
 
 - Logo, color y mensaje de la empresa, con contraste legible en ambos temas.
+- Cada persona puede agrandar la letra, usar colores cálidos que cansan menos la vista o subir el contraste.
 - Cinco roles, con permisos que también valida el servidor.
 - Manual integrado en español: cada persona ve solo lo que puede hacer.
 

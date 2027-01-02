@@ -21,6 +21,16 @@ Cambiarla es opcional, salvo que su contraseña sea temporal.
 1. Presione su nombre y, en **Tema**, elija **Claro**, **Oscuro** o **Sistema**.
 2. El cambio es inmediato y se recuerda en ese navegador. **Sistema** sigue la configuración de su equipo.
 
+## Leer con más comodidad
+
+El botón **Lectura y colores** está al pie del menú; en un teléfono es el icono con dos letras A. También aparece antes de ingresar.
+
+- **Tamaño de letra**: **Normal**, **Grande** o **Muy grande**. Crecen las letras, los botones y los espacios.
+- **Colores**: **Cálidos** usa fondos color papel y menos azul, para cansar menos la vista.
+- **Contraste**: **Alto** marca más los textos y los bordes.
+
+Cada ajuste se recuerda en ese navegador y no cambia lo que ven los demás.
+
 ## Hacer más espacio
 
 En un computador, **Achicar menú** deja solo los iconos; al apuntar uno aparece su nombre. **Expandir menú** lo devuelve. Se recuerda en ese navegador.

@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from 'react'
 import type { Agenda, AgendaBooking, AgendaResource } from '../../shared/api/client'
 import { formatTime } from '../../shared/dates'
 import { texts } from '../../shared/i18n/es'
+import { SCALE, useReading } from '../../shared/theme/reading'
 import { resourceLabel } from '../catalog/catalog'
 import { toTime } from '../catalog/schedule'
 import {
@@ -43,10 +44,17 @@ export function DayGrid({
   onOpen: (booking: AgendaBooking) => void
 }) {
   const bookings = agenda.bookings.filter(({ start_at }) => localDay(start_at) === day)
-  const { start, end, pixels } = dayScale(
+  // Con la letra más grande las tarjetas crecen igual, para que su texto siga cabiendo.
+  const scale = SCALE[useReading().size]
+  const {
+    start,
+    end,
+    pixels: base,
+  } = dayScale(
     agenda.resources.flatMap((resource) => openSpans(resource, day)),
     bookings.map(bookingSpan),
   )
+  const pixels = base * scale
   const hours = Array.from({ length: (end - start) / 60 + 1 }, (_, index) => start + index * 60)
   const height = (end - start) * pixels
   const place = (span: Span) => {
@@ -142,7 +150,7 @@ export function DayGrid({
                 timezone={resource.timezone}
                 highlighted={booking.id === highlight}
                 other={calendarId !== '' && booking.calendar_id !== calendarId}
-                roomy={place(bookingSpan(booking)).height >= ROOMY}
+                roomy={place(bookingSpan(booking)).height >= ROOMY * scale}
                 className="absolute inset-x-1"
                 style={place(bookingSpan(booking))}
                 onOpen={() => onOpen(booking)}

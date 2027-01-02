@@ -10,6 +10,7 @@ import { Icon, type IconName } from '../shared/ui/Icon'
 import { IconButton } from '../shared/ui/controls'
 import { menuFor } from './navigation'
 import { preloadPage } from './pages'
+import { ReadingMenu } from './ReadingMenu'
 import { UserMenu } from './UserMenu'
 
 const t = texts.nav
@@ -96,7 +97,7 @@ export function Brand({ me, collapsed = false }: { me: Me; collapsed?: boolean }
       {collapsed ? (
         <span className="sr-only">{me.company.name}</span>
       ) : (
-        <span className="line-clamp-2 min-w-0 leading-tight">
+        <span className="line-clamp-2 min-w-0 leading-tight @max-[7rem]:sr-only">
           <BrandName company={me.company.name} />
         </span>
       )}
@@ -128,6 +129,13 @@ export function Sidebar({
         <MenuLinks me={me} collapsed={collapsed} showTip={setTip} />
       </div>
       <div className="border-line space-y-0.5 border-t p-3">
+        <div {...(collapsed && tipOn(texts.reading.title, setTip))} onClick={() => setTip(null)}>
+          <ReadingMenu
+            showLabel={!collapsed}
+            placement="bottom-full left-0 mb-2 origin-bottom-left"
+            className={`${ROW} text-muted hover:bg-hover hover:text-text w-full ${collapsed ? 'justify-center' : ''}`}
+          />
+        </div>
         <div {...(collapsed && tipOn(texts.help.title, setTip))}>{help}</div>
         <button
           type="button"

@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router'
 import type { DisplayEntry, Me } from '../../shared/api/client'
 import { formatDay, formatTime, formatTimes, today } from '../../shared/dates'
 import { texts } from '../../shared/i18n/es'
+import { ReadingSettings } from '../../shared/theme/ReadingSettings'
 import { Button, Checkbox, QueryStatus, Select } from '../../shared/ui/controls'
 import { usePageTitle } from '../../shared/ui/title'
 import { PROGRESS } from '../bookings/StatusLabel'
@@ -183,6 +184,9 @@ export function DisplayPage({ me }: { me: Me }) {
                   </option>
                 ))}
               </Select>
+              <div className="sm:col-span-2 sm:max-w-sm">
+                <ReadingSettings />
+              </div>
               <Checkbox
                 label={t.light}
                 checked={theme === 'light'}

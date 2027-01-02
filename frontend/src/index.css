@@ -14,20 +14,22 @@
 :root,
 [data-theme='light'] {
   color-scheme: light;
-  --bg: #f3f5f9;
-  --surface: #ffffff;
+  /* Nada es blanco puro ni negro puro: menos brillo para horas de pantalla. */
+  --bg: #eef1f6;
+  --surface: #fbfcfe;
   /* Lo que flota sobre la página: menús, avisos y diálogos. */
-  --raised: #ffffff;
-  --selected: #ffffff;
-  --line: #e2e6ee;
+  --raised: #fdfdfe;
+  --selected: #fdfdfe;
+  --line: #dde2eb;
   /* Borde de un botón secundario: lo identifica su texto, no su contorno. */
   --edge: #cdd4e0;
   /* Borde de campos: contraste mínimo 3:1 (WCAG 1.4.11). */
   --control: #838c9d;
-  --text: #141925;
-  --muted: #545e70;
+  --text: #1b2130;
+  --muted: #4f596b;
   /* La marca define --brand-*; sin marca se usa el color base. */
-  --accent: var(--brand-light, #1d4ed8);
+  --accent-base: #1d4ed8;
+  --accent: var(--brand-light, var(--accent-base));
   --on-accent: #ffffff;
   --ok: #166534;
   --warn: #92400e;
@@ -60,9 +62,10 @@
     --line: rgb(255 255 255 / 0.09);
     --edge: rgb(255 255 255 / 0.18);
     --control: #79859a;
-    --text: #e6e9ef;
+    --text: #dde1e9;
     --muted: #a4aebe;
-    --accent: var(--brand-dark, #93b4f8);
+    --accent-base: #93b4f8;
+    --accent: var(--brand-dark, var(--accent-base));
     --on-accent: #0d1526;
     --ok: #86d6a0;
     --warn: #f5c16c;
@@ -80,6 +83,79 @@
     --cal-purple: #c084fc;
     --cal-gray: #9ca3af;
     --shade: 220 60% 2%;
+  }
+}
+
+/* Colores cálidos: fondos color papel y menos azul. La marca y los estados no cambian. */
+:root[data-tone='warm'][data-theme='light'],
+:root[data-tone='warm'] [data-theme='light'] {
+  --bg: #f0eadc;
+  --surface: #f9f5ea;
+  --raised: #fbf8ef;
+  --selected: #fbf8ef;
+  --line: #e3d9c3;
+  --edge: #d0c4a8;
+  --control: #857a63;
+  --text: #2b251a;
+  --muted: #5a503e;
+  --accent-base: #17605a;
+  --accent: var(--brand-light, var(--accent-base));
+  --shade: 35 30% 18%;
+}
+
+@media not print {
+  :root[data-tone='warm'][data-theme='dark'],
+  :root[data-tone='warm'] [data-theme='dark'] {
+    --bg: #16130f;
+    --surface: #1f1b15;
+    --raised: #28231b;
+    --selected: rgb(255 238 205 / 0.14);
+    --line: rgb(255 235 200 / 0.1);
+    --edge: rgb(255 235 200 / 0.2);
+    --control: #8d826d;
+    --text: #e4dac8;
+    --muted: #b3a791;
+    --accent-base: #84c3b4;
+    --accent: var(--brand-dark, var(--accent-base));
+    --on-accent: #14120d;
+    --shade: 30 40% 2%;
+  }
+}
+
+/* Contraste alto: textos y bordes más marcados, con cualquiera de los colores. */
+:root[data-contrast='high'][data-theme='light'],
+:root[data-contrast='high'] [data-theme='light'] {
+  --text: #000000;
+  --muted: #262c38;
+  --line: #878e9c;
+  --edge: #545c6c;
+  --control: #3b4354;
+  --accent: color-mix(in oklab, var(--brand-light, var(--accent-base)) 72%, #000000);
+}
+
+@media not print {
+  :root[data-contrast='high'][data-theme='dark'],
+  :root[data-contrast='high'] [data-theme='dark'] {
+    --text: #ffffff;
+    --muted: #e2e6ee;
+    --line: rgb(255 255 255 / 0.4);
+    --edge: rgb(255 255 255 / 0.6);
+    --control: #c3cbd9;
+    --accent: color-mix(in oklab, var(--brand-dark, var(--accent-base)) 70%, #ffffff);
+  }
+}
+
+:root[data-contrast='high'] :focus-visible {
+  outline-width: 3px;
+}
+
+/* Todo lo medido en rem crece junto: letra, controles y espacios (ver reading.ts). */
+@media screen {
+  :root[data-size='large'] {
+    font-size: 115%;
+  }
+  :root[data-size='xlarge'] {
+    font-size: 130%;
   }
 }
 
@@ -207,16 +283,22 @@ html {
 
 /* Ingreso: la jornada de una empresa, teñida con el color de su marca. */
 .day-panel {
-  --ink: color-mix(in oklab, var(--brand-light, #1d4ed8) 42%, #0a0f1c);
+  --tint: var(--brand-light, #1d4ed8);
+  --ink: color-mix(in oklab, var(--tint) 42%, #0a0f1c);
   background:
     radial-gradient(
       120% 90% at 100% 0%,
-      color-mix(in oklab, var(--brand-light, #1d4ed8) 62%, transparent),
+      color-mix(in oklab, var(--tint) 62%, transparent),
       transparent 60%
     ),
     var(--ink);
   --now: #ff8a5c;
   color: #ffffff;
+}
+
+:root[data-tone='warm'] .day-panel {
+  --tint: var(--brand-light, #17605a);
+  --ink: color-mix(in oklab, var(--tint) 30%, #17120a);
 }
 
 /* Espera un poco: una respuesta rápida no llega a mostrarla. */

@@ -204,6 +204,18 @@ El ingreso tiene dos partes desde 1024 px: el formulario y un panel con una jorn
 
 La vista de sala usa alto contraste, oscuro por defecto, y desplaza su contenido unos píxeles cada 5 minutos para reducir marcas en la pantalla.
 
+### Lectura y colores
+
+Un botón siempre visible, también antes de ingresar, abre tres ajustes personales que se guardan en el navegador. Lo normal es lo predeterminado.
+
+| Ajuste | Opciones | Efecto |
+|---|---|---|
+| Tamaño de letra | Normal, Grande (115 %), Muy grande (130 %) | Cambia el tamaño base: crecen juntos letra, controles, espacios y las tarjetas de la agenda |
+| Colores | Estándar, Cálidos | Fondos color papel y menos azul, en tema claro y oscuro |
+| Contraste | Normal, Alto | Texto y bordes más marcados |
+
+La paleta estándar no usa blanco ni negro puros. La marca y los colores de estado no cambian con estos ajustes. El zoom del navegador sigue funcionando y se puede sumar.
+
 ### Estados de reserva
 
 Cada estado tiene color, icono y texto: **confirmada** (azul), **completada** (verde azulado), **inasistencia** (naranja), **cancelada** (neutro, texto tachado). Los cuatro colores se distinguen también con daltonismo y son los mismos en los reportes. Los avances **llegó** y **en atención** se muestran con icono y texto sobre la reserva confirmada.
