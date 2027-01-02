@@ -28,7 +28,8 @@ describe('TC-HELP: artículos', () => {
       withPermissions('catalog.manage'),
       [...SESSION, 'calendarios', 'recursos', 'formularios', 'casos'],
     ],
-    ['horarios', withPermissions('availability.manage'), [...SESSION, 'horarios']],
+    ['horarios', withPermissions('availability.manage'), [...SESSION, 'horarios', 'bloqueos']],
+    ['cupos', withPermissions('slots.read'), [...SESSION, 'cupos']],
     ['empresa', withPermissions('settings.manage'), [...SESSION, 'empresa']],
   ])('muestra exactamente los que corresponden: %s', (_, me, expected) => {
     expect(slugs(readableArticles(me))).toEqual(expected)

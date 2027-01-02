@@ -17,6 +17,9 @@ export type Template = Schemas['Template']
 export type FromTemplate = Schemas['FromTemplateIn']
 export type Availability = Schemas['AvailabilityOut']
 export type WeeklyWindow = Schemas['WindowOut']
+export type AvailabilityBlock = Schemas['BlockOut']
+export type BlockInput = Schemas['BlockIn']
+export type Slot = Schemas['SlotOut']
 export type User = Schemas['ManagedUserOut']
 export type UserList = Schemas['UserListOut']
 export type UserCreated = Schemas['UserCreatedOut']
@@ -68,13 +71,13 @@ export async function api<T>(
 const MAX_PAGE = 100
 
 /** Reúne todas las páginas de un listado que la pantalla necesita completo. */
-export async function apiAll<T>(path: string): Promise<T[]> {
+export async function apiAll<T>(path: string, filters: Record<string, string> = {}): Promise<T[]> {
   const items: T[] = []
+  const query = new URLSearchParams(filters)
+  query.set('limit', String(MAX_PAGE))
   for (;;) {
-    const page = await api<{ items: T[]; total: number }>(
-      'GET',
-      `${path}?limit=${MAX_PAGE}&offset=${items.length}`,
-    )
+    query.set('offset', String(items.length))
+    const page = await api<{ items: T[]; total: number }>('GET', `${path}?${query}`)
     items.push(...page.items)
     if (page.items.length === 0 || items.length >= page.total) return items
   }

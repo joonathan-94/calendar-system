@@ -6,6 +6,7 @@ import { AccountPage } from '../features/account/AccountPage'
 import { PasswordForm } from '../features/account/PasswordForm'
 import { BrandName } from '../features/branding/BrandName'
 import { useApplyBranding } from '../features/branding/branding'
+import { BlocksPage } from '../features/blocks/BlocksPage'
 import { CalendarsPage } from '../features/catalog/CalendarsPage'
 import { ResourcesPage } from '../features/catalog/ResourcesPage'
 import { CompanyPage } from '../features/company/CompanyPage'
@@ -13,6 +14,7 @@ import { HelpPage } from '../features/help/HelpPage'
 import { HelpPanel } from '../features/help/HelpPanel'
 import { LoginPage } from '../features/session/LoginPage'
 import { useLogout, useSession } from '../features/session/session'
+import { SlotsPage } from '../features/slots/SlotsPage'
 import { StatusPage } from '../features/status/StatusPage'
 import { UsersPage } from '../features/users/UsersPage'
 import type { Me } from '../shared/api/client'
@@ -45,8 +47,10 @@ function UserMenu({ me }: { me: Me }) {
     <nav aria-label={texts.nav.main} className="flex flex-wrap items-center gap-3">
       {!me.user.must_change_password && (
         <>
+          {can('slots.read') && link('/cupos', texts.nav.slots)}
           {can('catalog.manage') && link('/admin/calendarios', texts.nav.calendars)}
           {can('availability.manage') && link('/admin/recursos', texts.nav.resources)}
+          {can('availability.manage') && link('/admin/bloqueos', texts.nav.blocks)}
           {can('users.manage') && link('/admin/usuarios', texts.nav.users)}
           {can('settings.manage') && link('/admin/empresa', texts.nav.company)}
           {link('/cuenta', texts.nav.account)}
@@ -167,11 +171,17 @@ function SessionRoutes() {
           <Route key={path} path={path} element={<Navigate to="/cuenta" replace />} />
         ))}
         <Route path="/cuenta" element={<AccountPage me={me} />} />
+        {me.permissions.includes('slots.read') && (
+          <Route path="/cupos" element={<SlotsPage me={me} />} />
+        )}
         {me.permissions.includes('catalog.manage') && (
           <Route path="/admin/calendarios" element={<CalendarsPage me={me} />} />
         )}
         {me.permissions.includes('availability.manage') && (
           <Route path="/admin/recursos" element={<ResourcesPage me={me} />} />
+        )}
+        {me.permissions.includes('availability.manage') && (
+          <Route path="/admin/bloqueos" element={<BlocksPage me={me} />} />
         )}
         {me.permissions.includes('users.manage') && (
           <Route path="/admin/usuarios" element={<UsersPage me={me} />} />

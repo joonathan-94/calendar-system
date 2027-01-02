@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type {
+  AvailabilityBlock,
   Branding,
   BrandingSettings,
   Calendar,
@@ -12,6 +13,7 @@ import type {
   FieldInput,
   Me,
   Resource,
+  Slot,
   Template,
   User,
   WeeklyWindow,
@@ -669,6 +671,104 @@ describe('catálogo', () => {
       new_resources: ['Box 9'],
       location: null,
     })
+  })
+
+  describe('bloqueos', () => {
+    const t = texts.blocks
+    const inventory: AvailabilityBlock = {
+      id: '00000000-0000-0000-0000-0000000000b1',
+      resource_id: box.id,
+      starts_on: '2026-05-11',
+      ends_on: '2026-05-12',
+      start_minute: 540,
+      end_minute: 1440,
+      reason: 'Inventario',
+    }
+    let items: AvailabilityBlock[]
+
+    beforeEach(() => {
+      items = [inventory]
+      // Solo se piden los vigentes: la dirección lleva la fecha de hoy.
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format()
+      routes[`GET /api/v1/availability-blocks?from=${today}&limit=100&offset=0`] = () =>
+        Response.json({ items, total: items.length })
+    })
+
+    it('bloquea una franja de algunos recursos', async () => {
+      record('POST /api/v1/availability-blocks', () => Response.json({}, { status: 201 }))
+      renderApp('/admin/bloqueos')
+      await userEvent.click(await screen.findByRole('button', { name: t.create }))
+      await userEvent.click(screen.getByLabelText(t.some))
+      const submit = screen.getByRole('button', { name: t.createSubmit })
+      fireEvent.change(screen.getByLabelText(t.from), { target: { value: '2026-05-11' } })
+      expect(screen.getByLabelText(t.to)).toHaveValue('2026-05-11')
+      await userEvent.click(submit)
+      expect(screen.getByRole('alert')).toHaveTextContent(t.noResource)
+
+      await userEvent.click(await screen.findByLabelText('Box 1'))
+      await userEvent.click(screen.getByLabelText(t.allDay))
+      fireEvent.change(screen.getByLabelText(t.start), { target: { value: '22:00' } })
+      fireEvent.change(screen.getByLabelText(t.end), { target: { value: '09:00' } })
+      await userEvent.click(submit)
+      expect(screen.getByRole('alert')).toHaveTextContent(t.order)
+      fireEvent.change(screen.getByLabelText(t.end), { target: { value: '00:00' } })
+      fireEvent.change(screen.getByLabelText(t.to), { target: { value: '2026-05-10' } })
+      await userEvent.click(submit)
+      expect(screen.getByRole('alert')).toHaveTextContent(t.days)
+      expect(sent).toEqual([])
+      fireEvent.change(screen.getByLabelText(t.to), { target: { value: '2026-05-12' } })
+      await userEvent.click(submit)
+
+      expect(await screen.findByRole('button', { name: t.create })).toBeInTheDocument()
+      expect(sent[0]![1]).toEqual({
+        resource_ids: [box.id],
+        starts_on: '2026-05-11',
+        ends_on: '2026-05-12',
+        start_minute: 1320,
+        end_minute: 1440,
+        reason: null,
+      })
+    })
+
+    it('quita un bloqueo después de confirmar', async () => {
+      routes[`DELETE /api/v1/availability-blocks/${inventory.id}`] = () => {
+        items = []
+        return new Response(null, { status: 204 })
+      }
+      renderApp('/admin/bloqueos')
+      expect(await screen.findByText('Box 1 · Inventario')).toBeInTheDocument()
+      expect(screen.getByText(/09:00 – 00:00/)).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: /Quitar bloqueo: Box 1/ }))
+      await userEvent.click(screen.getByRole('button', { name: t.removeSubmit }))
+      expect(await screen.findByText(t.empty)).toBeInTheDocument()
+    })
+  })
+
+  it('muestra los cupos en la hora del recurso y según la duración', async () => {
+    permissions = ['catalog.read', 'slots.read']
+    const slot: Slot = {
+      resource_id: box.id,
+      timezone: 'Pacific/Easter',
+      start_at: '2026-05-11T23:30:00-06:00',
+      end_at: '2026-05-12T00:00:00-06:00',
+    }
+    routes['GET /api/v1/calendars?limit=100&offset=0'] = () =>
+      Response.json({ items: [{ ...calendar, max_blocks: 3 }], total: 1 })
+    const asked: string[] = []
+    const answer = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation((url, init) => {
+      const [path, query] = String(url).split('?')
+      if (!path!.endsWith('slots')) return answer(url, init)
+      asked.push(`${path!.split('/').at(-1)} ${new URLSearchParams(query).get('blocks')}`)
+      return Promise.resolve(Response.json({ items: path!.endsWith('next-slots') ? [slot] : [] }))
+    })
+    renderApp('/cupos')
+
+    expect(await screen.findByText(/lunes.* 11 de mayo de 2026, 23:30 – 00:00/)).toBeVisible()
+    expect(screen.getByText('Box 1 · hora de Pacific/Easter · En curso')).toBeInTheDocument()
+    expect(await screen.findByText(texts.slots.noDay)).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText(texts.slots.duration), '1 h 30 min')
+    await vi.waitFor(() => expect(asked.slice(2).toSorted()).toEqual(['next-slots 3', 'slots 3']))
   })
 
   it('un supervisor ve horarios, pero no administra el catálogo', async () => {
