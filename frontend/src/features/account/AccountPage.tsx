@@ -1,37 +1,54 @@
+import { useEffect } from 'react'
+import { useLocation } from 'react-router'
+
 import type { Me } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
 import { ThemeSelector } from '../../shared/theme/ThemeSelector'
-import { Card, Section } from '../../shared/ui/controls'
+import { Avatar, Page, Section } from '../../shared/ui/layout'
 import { PasswordForm } from './PasswordForm'
 
+const t = texts.account
+
 export function AccountPage({ me }: { me: Me }) {
+  const { hash, key } = useLocation()
+  useEffect(() => {
+    // Desde «Cambiar contraseña» del menú se llega directo al formulario.
+    if (hash === '#contrasena') document.getElementById('current')?.focus()
+  }, [hash, key])
+
   const rows = [
-    [texts.account.name, me.user.full_name],
-    [texts.account.username, me.user.username],
-    [texts.account.role, texts.roles[me.user.role]],
-    [texts.account.company, me.company.name],
-    [texts.account.version, me.version],
+    [t.username, me.user.username],
+    [t.role, texts.roles[me.user.role]],
+    [t.company, me.company.name],
+    [t.version, me.version],
   ]
   return (
-    <div className="space-y-4">
-      <Card title={texts.account.title}>
-        <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[auto_1fr]">
+    <Page title={t.title} plain>
+      <Section title={t.profile}>
+        <div className="flex flex-wrap items-center gap-4">
+          <Avatar name={me.user.full_name} className="size-16 text-xl" />
+          <div className="min-w-0">
+            <p className="text-xl font-bold break-words">{me.user.full_name}</p>
+            <p className="text-muted">{texts.roleHints[me.user.role]}</p>
+          </div>
+        </div>
+        <dl className="border-line mt-5 grid gap-4 border-t pt-5 sm:grid-cols-2">
           {rows.map(([label, value]) => (
-            <div key={label} className="contents">
-              <dt className="text-muted">{label}</dt>
-              <dd className="-mt-2 break-words sm:mt-0">{value}</dd>
+            <div key={label}>
+              <dt className="text-muted text-sm">{label}</dt>
+              <dd className="font-medium break-words">{value}</dd>
             </div>
           ))}
         </dl>
-      </Card>
-      <Section title={texts.theme.label}>
-        <div className="flex">
+      </Section>
+      <Section title={texts.password.title} hint={texts.password.hint} id="contrasena">
+        <PasswordForm csrf={me.csrf_token} />
+      </Section>
+      <Section title={texts.theme.label} hint={texts.theme.hint}>
+        <div className="max-w-xs">
           <ThemeSelector />
         </div>
       </Section>
-      <Section title={texts.password.title}>
-        <PasswordForm csrf={me.csrf_token} />
-      </Section>
-    </div>
+    </Page>
   )
 }

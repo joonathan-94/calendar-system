@@ -3,7 +3,7 @@ import { matchPath } from 'react-router'
 
 import type { Me } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
-import { Button } from '../../shared/ui/controls'
+import { Button, IconButton } from '../../shared/ui/controls'
 import { useMediaQuery } from '../../shared/ui/media'
 import { ArticleBody, type LinkTo } from './ArticleBody'
 import { ArticleIndex } from './ArticleIndex'
@@ -12,7 +12,7 @@ import { readableArticles } from './articles'
 // Mismo ancho que el punto de corte `lg` de Tailwind.
 const WIDE = '(min-width: 64rem)'
 const LINK =
-  'text-accent focus-visible:outline-accent inline-flex min-h-11 items-center text-left underline focus-visible:outline-2'
+  'text-accent focus-visible:outline-accent inline-flex min-h-11 items-center rounded text-left font-medium underline underline-offset-4 focus-visible:outline-2'
 
 /**
  * Ayuda de la pantalla actual. En pantallas anchas es un panel al costado que deja
@@ -65,7 +65,7 @@ export function HelpPanel({
       onKeyDown={(event) => event.key === 'Escape' && onClose()}
       // Cierre del navegador, como el gesto de volver; no el cambio entre panel y modal.
       onClose={() => !dialog.current?.open && onClose()}
-      className={`slide-in bg-surface text-text border-line overflow-y-auto p-4 print:hidden ${
+      className={`slide-in bg-surface text-text border-line overflow-y-auto p-5 print:hidden ${
         wide
           ? 'sticky top-0 m-0 h-dvh w-96 shrink-0 border-l'
           : 'm-0 h-dvh max-h-none w-screen max-w-none'
@@ -76,13 +76,11 @@ export function HelpPanel({
           id="help-title"
           ref={title}
           tabIndex={-1}
-          className="min-w-0 py-2 text-lg font-semibold break-words outline-none"
+          className="min-w-0 py-1.5 text-lg font-bold break-words outline-none"
         >
           {article?.title ?? texts.help.title}
         </h2>
-        <Button variant="secondary" onClick={onClose}>
-          {texts.help.close}
-        </Button>
+        <IconButton icon="close" label={texts.help.close} onClick={onClose} />
       </div>
       {article ? (
         <>

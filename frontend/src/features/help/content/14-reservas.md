@@ -11,7 +11,9 @@ En **Reservas** están las próximas reservas. Quien solicita ve solo las suyas;
 1. En **Buscar**, escriba un nombre, un asunto o un dato del formulario, como una patente. No importan las tildes ni las mayúsculas.
 2. Cambie las fechas en **Desde** y **Hasta**: hasta 62 días, o hasta un año si escribió algo en **Buscar**.
 3. Si quiere, elija un **Estado**.
-4. Presione el nombre para abrirla.
+4. Presiónela para abrirla. Al volver, la lista sigue como la dejó.
+
+Para empezar de nuevo, presione **Quitar filtros**.
 
 ## Enviar la confirmación
 
@@ -23,7 +25,7 @@ Incluyen la empresa, el nombre, el recurso y el horario, nunca los datos del for
 ## Cambiar la fecha o el recurso
 
 1. Abra la reserva y presione **Cambiar horario**.
-2. Presione **Elegir** junto al nuevo horario.
+2. Presione el nuevo horario.
 3. Compare **Antes** y **Después**, y presione **Confirmar cambio**.
 
 Mientras no confirme, la reserva conserva su horario.

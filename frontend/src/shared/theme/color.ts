@@ -3,7 +3,7 @@
 type Rgb = [number, number, number]
 
 // La superficie menos favorable de cada tema (ver index.css).
-export const WORST_SURFACE = { light: '#f4f5f7', dark: '#1c2230' } as const
+export const WORST_SURFACE = { light: '#f3f5f9', dark: '#1e2534' } as const
 const MIN_CONTRAST = 4.5
 const STEPS = 200
 

@@ -11,6 +11,8 @@ HTMLDialogElement.prototype.close = function () {
   this.open = false
 }
 
+window.scrollTo = () => {}
+
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()

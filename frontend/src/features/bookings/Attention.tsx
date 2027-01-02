@@ -1,6 +1,7 @@
 import type { Booking, BookingStep } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
-import { Button, Card, RequestError } from '../../shared/ui/controls'
+import { Actions, Button, RequestError } from '../../shared/ui/controls'
+import { Page } from '../../shared/ui/layout'
 import type { useBookingAction } from './bookings'
 
 const t = texts.attention
@@ -81,15 +82,16 @@ export function ConfirmStep({
   onClose: () => void
 }) {
   return (
-    <Card title={t.steps[step]} focusTitle>
+    <Page title={t.steps[step]} focusTitle>
       <div className="space-y-4">
-        <p className="break-words">
+        <p className="font-semibold break-words">
           {booking.subject}: {when}
         </p>
         <p>{t.confirm[step]}</p>
         <RequestError error={action.error} />
-        <div className="flex flex-wrap gap-3">
+        <Actions>
           <Button
+            variant={step === 'no-show' ? 'danger' : 'primary'}
             aria-disabled={action.isPending}
             onClick={() => {
               if (action.isPending) return
@@ -101,8 +103,8 @@ export function ConfirmStep({
           <Button variant="secondary" onClick={onClose}>
             {texts.common.back}
           </Button>
-        </div>
+        </Actions>
       </div>
-    </Card>
+    </Page>
   )
 }

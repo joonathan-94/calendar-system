@@ -24,7 +24,7 @@ En **Usuarios** crea las cuentas de su equipo y decide qué puede hacer cada per
 
 ## Cambiar o desactivar una cuenta
 
-1. Presione **Editar** junto a la persona.
+1. Presione **Editar** junto a la persona. Si la lista es larga, use **Buscar por nombre o usuario**.
 2. Cambie los datos, o desmarque **Cuenta activa** si ya no debe ingresar. Las cuentas no se borran, para conservar el historial.
 3. Presione **Guardar**. Al cambiar el rol o desactivar la cuenta se cierran sus sesiones.
 

@@ -2,7 +2,8 @@ import { Link, useParams } from 'react-router'
 
 import type { Me } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
-import { Button, Card } from '../../shared/ui/controls'
+import { Button, ButtonLink } from '../../shared/ui/controls'
+import { Page } from '../../shared/ui/layout'
 import { ArticleBody, type LinkTo } from './ArticleBody'
 import { ArticleIndex } from './ArticleIndex'
 import { readableArticles } from './articles'
@@ -16,7 +17,7 @@ export function HelpPage({ me }: { me: Me | null }) {
     readable.some((candidate) => candidate.slug === target) ? (
       <Link
         to={`/ayuda/${target}`}
-        className="text-accent inline-flex min-h-11 items-center underline"
+        className="text-accent focus-visible:outline-accent inline-flex min-h-11 items-center rounded font-medium underline underline-offset-4 focus-visible:outline-2"
       >
         {label}
       </Link>
@@ -27,26 +28,26 @@ export function HelpPage({ me }: { me: Me | null }) {
 
   if (article) {
     return (
-      <Card key={article.slug} title={article.title} focusTitle>
+      <Page key={article.slug} title={article.title} focusTitle>
         <ArticleBody article={article} heading="h2" linkTo={linkTo} />
         <div className="mt-6 flex flex-wrap items-center gap-4 print:hidden">
-          <Link to="/ayuda" className="text-accent inline-flex min-h-11 items-center underline">
+          <ButtonLink variant="secondary" icon="left" to="/ayuda">
             {texts.help.index}
-          </Link>
-          <Button variant="secondary" onClick={() => window.print()}>
+          </ButtonLink>
+          <Button variant="secondary" icon="print" onClick={() => window.print()}>
             {texts.help.printArticle}
           </Button>
         </div>
         {footer}
-      </Card>
+      </Page>
     )
   }
   return (
-    <Card title={texts.help.title}>
+    <Page title={texts.help.title} intro={texts.help.intro}>
       <div className="print:hidden">
         <ArticleIndex id="help-search" articles={readable} linkTo={linkTo} />
         <div className="mt-6">
-          <Button variant="secondary" onClick={() => window.print()}>
+          <Button variant="secondary" icon="print" onClick={() => window.print()}>
             {texts.help.print}
           </Button>
         </div>
@@ -61,6 +62,6 @@ export function HelpPage({ me }: { me: Me | null }) {
         ))}
       </div>
       {footer}
-    </Card>
+    </Page>
   )
 }

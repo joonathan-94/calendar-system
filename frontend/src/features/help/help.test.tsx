@@ -32,7 +32,12 @@ describe('TC-HELP: artículos', () => {
     ['reservar', withPermissions('bookings.create'), [...SESSION, 'reservar']],
     ['reservas', withPermissions('bookings.read_own'), [...SESSION, 'reservas']],
     ['atención', withPermissions('bookings.close'), [...SESSION, 'atencion']],
-    ['afectadas', withPermissions('bookings.read_all'), [...SESSION, 'afectadas', 'agenda']],
+    [
+      'afectadas',
+      withPermissions('bookings.read_all'),
+      [...SESSION, 'afectadas', 'agenda', 'inicio'],
+    ],
+    ['reportes', withPermissions('reports.read'), [...SESSION, 'reportes']],
     ['pantalla', withPermissions('display.read'), [...SESSION, 'pantalla']],
     ['empresa', withPermissions('settings.manage'), [...SESSION, 'empresa']],
   ])('muestra exactamente los que corresponden: %s', (_, me, expected) => {
@@ -41,7 +46,7 @@ describe('TC-HELP: artículos', () => {
 
   it('toda pantalla de la aplicación tiene su artículo', () => {
     const source = readFileSync('src/app/App.tsx', 'utf8')
-    const screens = [...source.matchAll(/path="(\/[^"]+)"/g)]
+    const screens = [...source.matchAll(/(?:path="|useMatch\(')(\/[^"']+)/g)]
       .map(([, path]) => path!)
       .filter((path) => !path.startsWith('/ayuda'))
 

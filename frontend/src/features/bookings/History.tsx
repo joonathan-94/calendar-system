@@ -1,7 +1,8 @@
 import type { Booking, BookingEvent, Me } from '../../shared/api/client'
 import { formatDay, formatInstant, formatTimes, today } from '../../shared/dates'
 import { texts } from '../../shared/i18n/es'
-import { QueryStatus, Section } from '../../shared/ui/controls'
+import { QueryStatus } from '../../shared/ui/controls'
+import { Section } from '../../shared/ui/layout'
 import { resourceLabel, useResources } from '../catalog/catalog'
 import { useBookingEvents } from './bookings'
 
@@ -38,10 +39,14 @@ export function History({ me, booking }: { me: Me; booking: Booking }) {
   return (
     <Section title={t.history}>
       <QueryStatus query={events} />
-      <ol className="space-y-4">
+      <ol className="border-line ml-1.5 space-y-5 border-l-2 empty:hidden">
         {events.data?.map((event, index) => (
-          <li key={index}>
-            <p className="font-medium">{t.events[event.event_type]}</p>
+          <li key={index} className="relative pl-5">
+            <span
+              aria-hidden="true"
+              className="bg-accent ring-surface absolute top-1.5 -left-[7px] size-3 rounded-full ring-4"
+            />
+            <p className="font-semibold">{t.events[event.event_type]}</p>
             <p className="text-muted text-sm">
               {formatInstant(event.occurred_at, me.company.timezone)} · {event.actor_name}
             </p>

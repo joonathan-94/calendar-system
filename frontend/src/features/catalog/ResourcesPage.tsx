@@ -3,14 +3,17 @@ import { useState, type FormEvent } from 'react'
 import type { Affected, Me, Resource } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
 import {
+  Actions,
   Button,
-  Card,
   Checkbox,
   Field,
   QueryStatus,
   RequestError,
-  Select,
 } from '../../shared/ui/controls'
+import { Badge, Page } from '../../shared/ui/layout'
+import { TimezoneSelect } from '../../shared/ui/TimezoneSelect'
+import { notify } from '../../shared/ui/toast'
+import { useView } from '../../shared/ui/view'
 import { AffectedNotice } from '../bookings/AffectedNotice'
 import { ItemList } from './ItemList'
 import { ScheduleEditor } from './ScheduleEditor'
@@ -47,8 +50,8 @@ function ResourceForm({
   }
 
   return (
-    <Card title={resource ? t.editTitle : t.create} focusTitle>
-      <form onSubmit={submit} className="max-w-sm space-y-4">
+    <Page title={resource ? t.editTitle : t.create} focusTitle>
+      <form onSubmit={submit} className="max-w-md space-y-5">
         <Field
           id="name"
           name="name"
@@ -67,114 +70,118 @@ function ResourceForm({
           maxLength={160}
           autoComplete="off"
         />
-        <Select
+        <TimezoneSelect
           id="timezone"
           name="timezone"
           label={t.timezone}
           hint={t.timezoneHint}
-          defaultValue={resource?.timezone ?? ''}
-        >
-          <option value="">{t.inherited(me.company.timezone)}</option>
-          {[...new Set([resource?.timezone, ...Intl.supportedValuesOf('timeZone')])]
-            .filter((timezone) => timezone != null)
-            .toSorted()
-            .map((timezone) => (
-              <option key={timezone}>{timezone}</option>
-            ))}
-        </Select>
+          current={resource?.timezone}
+          inherited={t.inherited(me.company.timezone)}
+        />
         {resource && (
           <Checkbox name="is_active" defaultChecked={resource.is_active} label={t.active} />
         )}
         <RequestError error={save.error} />
-        <div className="flex flex-wrap gap-3">
+        <Actions>
           <Button type="submit" aria-disabled={save.isPending}>
             {save.isPending ? texts.common.saving : resource ? texts.common.save : t.createSubmit}
           </Button>
           <Button variant="secondary" onClick={onClose}>
             {texts.common.cancel}
           </Button>
-        </div>
+        </Actions>
       </form>
-    </Card>
+    </Page>
   )
 }
 
-type View = { name: 'list' | 'create' } | { name: 'edit' | 'schedule'; resource: Resource }
-
 export function ResourcesPage({ me }: { me: Me }) {
-  const [view, setView] = useState<View>({ name: 'list' })
+  const view = useView()
   const resources = useResources()
   const canManage = me.permissions.includes('catalog.manage')
   const [affected, setAffected] = useState(0)
-  const close = () => setView({ name: 'list' })
-  const edit = (resource: Resource) => {
-    setAffected(0)
-    setView({ name: 'edit', resource })
-  }
+  const resource = resources.data?.find(({ id }) => id === view.id)
 
-  if (view.name === 'schedule') {
-    return <ScheduleEditor me={me} resource={view.resource} onClose={close} />
+  if (view.name === 'horario' && resource) {
+    return <ScheduleEditor me={me} resource={resource} onClose={view.close} />
   }
-  if (view.name === 'edit') {
-    const saved = (resource: Partial<Affected>) => {
-      setAffected(resource.affected ?? 0)
-      close()
+  if (view.name === 'editar' && resource && canManage) {
+    const saved = ({ affected: count }: Partial<Affected>) => {
+      setAffected(count ?? 0)
+      notify(t.saved)
+      view.close()
     }
-    return <ResourceForm me={me} resource={view.resource} onSaved={saved} onClose={close} />
+    return <ResourceForm me={me} resource={resource} onSaved={saved} onClose={view.close} />
   }
-  if (view.name === 'create') {
+  if (view.name === 'crear' && canManage) {
     // Sin horario, un recurso no ofrece cupos: es el paso siguiente natural.
-    const defineSchedule = (resource: Resource) => setView({ name: 'schedule', resource })
-    return <ResourceForm me={me} onSaved={defineSchedule} onClose={close} />
+    const defineSchedule = ({ id }: Resource) => view.open('horario', id, { replace: true })
+    return <ResourceForm me={me} onSaved={defineSchedule} onClose={view.close} />
   }
+  const create = (
+    <Button icon="plus" onClick={() => view.open('crear')}>
+      {t.create}
+    </Button>
+  )
   return (
-    <Card title={t.title}>
+    <Page
+      title={t.title}
+      intro={t.intro}
+      width="list"
+      actions={canManage && resources.data?.length !== 0 && create}
+    >
       <div className="space-y-4">
-        <p className="text-muted">{t.intro}</p>
-        {canManage && <Button onClick={() => setView({ name: 'create' })}>{t.create}</Button>}
         <AffectedNotice message={affected > 0 && texts.affected.caused(affected)} />
-        <QueryStatus query={resources} />
+        <QueryStatus query={resources} skeleton />
         {resources.data && (
           <ItemList
             items={resources.data}
             empty={t.empty}
-            render={(resource) => {
-              const marks = [
-                resource.location,
-                resource.timezone,
-                !resource.has_schedule && t.noSchedule,
-                !resource.is_active && texts.common.inactive,
-              ].filter(Boolean)
-              return (
-                <>
-                  <div className="min-w-0 flex-1 basis-40">
-                    <p className="font-medium break-words">{resource.name}</p>
-                    <p className="text-muted text-sm">{marks.join(' · ')}</p>
-                  </div>
-                  <div className="flex flex-wrap gap-3">
+            icon="resource"
+            action={canManage && create}
+            textOf={resourceLabel}
+            render={(item) => (
+              <>
+                <div className="min-w-0 flex-1 basis-40">
+                  <p className="font-semibold break-words">
+                    {item.name} {!item.has_schedule && <Badge tone="warn">{t.noSchedule}</Badge>}{' '}
+                    {!item.is_active && <Badge>{texts.common.inactive}</Badge>}
+                  </p>
+                  <p className="text-muted text-sm break-words">
+                    {[item.location, item.timezone].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="secondary"
+                    icon="clock"
+                    aria-label={`${t.schedule} ${resourceLabel(item)}`}
+                    onClick={() => {
+                      setAffected(0)
+                      view.open('horario', item.id)
+                    }}
+                  >
+                    {t.schedule}
+                  </Button>
+                  {canManage && (
                     <Button
                       variant="secondary"
-                      aria-label={`${t.schedule} ${resourceLabel(resource)}`}
-                      onClick={() => setView({ name: 'schedule', resource })}
+                      icon="edit"
+                      aria-label={`${texts.common.edit} ${resourceLabel(item)}`}
+                      onClick={() => {
+                        setAffected(0)
+                        view.open('editar', item.id)
+                      }}
                     >
-                      {t.schedule}
+                      {texts.common.edit}
                     </Button>
-                    {canManage && (
-                      <Button
-                        variant="secondary"
-                        aria-label={`${texts.common.edit} ${resourceLabel(resource)}`}
-                        onClick={() => edit(resource)}
-                      >
-                        {texts.common.edit}
-                      </Button>
-                    )}
-                  </div>
-                </>
-              )
-            }}
+                  )}
+                </div>
+              </>
+            )}
           />
         )}
       </div>
-    </Card>
+    </Page>
   )
 }

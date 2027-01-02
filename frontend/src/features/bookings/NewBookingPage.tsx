@@ -4,7 +4,9 @@ import { useNavigate, useSearchParams } from 'react-router'
 import type { Calendar, Me, Resource, Slot } from '../../shared/api/client'
 import { formatDay, formatTimes } from '../../shared/dates'
 import { texts } from '../../shared/i18n/es'
-import { Button, Card, QueryStatus, RequestError } from '../../shared/ui/controls'
+import { Actions, Button, QueryStatus, RequestError } from '../../shared/ui/controls'
+import { Empty, Page } from '../../shared/ui/layout'
+import { useView } from '../../shared/ui/view'
 import { resourceLabel, useCalendars, useFields, useResources } from '../catalog/catalog'
 import { SlotFinder, startSearch } from '../slots/SlotFinder'
 import { BookingFields } from './BookingFields'
@@ -17,6 +19,30 @@ import {
 } from './bookings'
 
 const t = texts.bookings
+
+/** En qué paso va: primero el horario, después los datos. */
+function Steps({ current }: { current: 0 | 1 }) {
+  return (
+    <ol className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-semibold">
+      {t.steps.map((step, index) => (
+        <li
+          key={step}
+          aria-current={index === current ? 'step' : undefined}
+          className={`flex items-center gap-2 ${index === current ? '' : 'text-muted'}`}
+        >
+          {index > 0 && <span aria-hidden="true" className="bg-edge mr-1 h-px w-8" />}
+          <span
+            aria-hidden="true"
+            className={`inline-flex size-6 items-center justify-center rounded-full text-xs ${index <= current ? 'bg-accent text-on-accent' : 'bg-hover'}`}
+          >
+            {index + 1}
+          </span>
+          {step}
+        </li>
+      ))}
+    </ol>
+  )
+}
 
 function DetailsForm({
   calendar,
@@ -45,10 +71,14 @@ function DetailsForm({
     if (!pending && fields.data) onSubmit(toExtraData(fields.data, values))
   }
   return (
-    <Card title={t.details} focusTitle>
-      <div className="space-y-4">
-        <div>
-          <p className="font-medium">
+    <Page title={t.details} focusTitle>
+      <div className="space-y-5">
+        <Steps current={1} />
+        <div
+          className="bg-accent-soft rounded-xl border-l-[6px] px-4 py-3"
+          style={{ borderColor: `var(--cal-${calendar.color})` }}
+        >
+          <p className="font-bold first-letter:uppercase">
             {formatDay(slot.start_at.slice(0, 10))},{' '}
             {formatTimes(slot.start_at, slot.end_at, slot.timezone)}
           </p>
@@ -57,7 +87,7 @@ function DetailsForm({
           </p>
         </div>
         <QueryStatus query={fields} />
-        <form onSubmit={submit} className="max-w-sm space-y-4">
+        <form onSubmit={submit} className="max-w-md space-y-5">
           {fields.data && (
             <BookingFields
               subjectLabel={calendar.subject_label}
@@ -67,17 +97,17 @@ function DetailsForm({
             />
           )}
           <RequestError error={error} />
-          <div className="flex flex-wrap gap-3">
+          <Actions>
             <Button type="submit" aria-disabled={pending}>
               {pending ? texts.common.saving : t.submit}
             </Button>
             <Button variant="secondary" onClick={onBack}>
               {t.otherSlot}
             </Button>
-          </div>
+          </Actions>
         </form>
       </div>
-    </Card>
+    </Page>
   )
 }
 
@@ -104,18 +134,20 @@ function Wizard({
       resourceId: attends(start) ? resourceId : '',
     })
   })
+  const view = useView()
   const [slot, setSlot] = useState<Slot | null>(null)
   const [returning, setReturning] = useState(false)
   // Lo escrito se conserva aunque haya que elegir otro horario.
   const [values, setValues] = useState(emptyValues)
   const calendar = calendars.find(({ id }) => id === search.calendarId) ?? calendars[0]!
 
-  if (!slot) {
+  // El segundo paso está en la dirección: el botón atrás vuelve al primero sin perder nada.
+  if (!slot || view.name !== 'datos') {
     return (
       <div key="slot" className={returning ? 'slide-previous' : ''}>
-        <Card title={t.create} focusTitle={returning}>
-          <div className="space-y-4">
-            <p className="text-muted">{texts.slots.intro}</p>
+        <Page title={t.create} intro={texts.slots.intro} width="list" focusTitle={returning}>
+          <div className="space-y-6">
+            <Steps current={0} />
             <RequestError error={create.error} />
             <SlotFinder
               me={me}
@@ -130,10 +162,11 @@ function Wizard({
                 create.reset()
                 setReturning(true)
                 setSlot(next)
+                view.open('datos')
               }}
             />
           </div>
-        </Card>
+        </Page>
       </div>
     )
   }
@@ -147,7 +180,7 @@ function Wizard({
         onChange={setValues}
         onBack={() => {
           create.reset()
-          setSlot(null)
+          view.close()
         }}
         pending={create.isPending}
         error={create.error}
@@ -162,8 +195,9 @@ function Wizard({
               extra_data,
             },
             {
-              onSuccess: ({ id }) => navigate(`/reservas/${id}`, { state: { created: true } }),
-              onError: (error) => needsOtherSlot(error) && setSlot(null),
+              onSuccess: ({ id }) =>
+                navigate(`/reservas/${id}`, { replace: true, state: { created: true } }),
+              onError: (error) => needsOtherSlot(error) && view.close(),
             },
           )
         }
@@ -180,10 +214,10 @@ export function NewBookingPage({ me }: { me: Me }) {
     return <Wizard me={me} calendars={active} resources={resources.data} />
   }
   return (
-    <Card title={t.create}>
-      <QueryStatus query={calendars} />
-      {active && <QueryStatus query={resources} />}
-      {active?.length === 0 && <p>{texts.slots.empty}</p>}
-    </Card>
+    <Page title={t.create} width="list">
+      <QueryStatus query={calendars} skeleton />
+      {active && <QueryStatus query={resources} skeleton />}
+      {active?.length === 0 && <Empty icon="layers">{texts.slots.empty}</Empty>}
+    </Page>
   )
 }

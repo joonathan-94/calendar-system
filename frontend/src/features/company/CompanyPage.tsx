@@ -3,7 +3,9 @@ import type { FormEvent } from 'react'
 
 import { api, type Affected, type Company, type Me } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
-import { Button, Card, Field, RequestError, Select } from '../../shared/ui/controls'
+import { Button, Field, RequestError, Saved } from '../../shared/ui/controls'
+import { Page, Section } from '../../shared/ui/layout'
+import { TimezoneSelect } from '../../shared/ui/TimezoneSelect'
 import { AffectedNotice } from '../bookings/AffectedNotice'
 import { BOOKINGS_KEY } from '../bookings/bookings'
 import { AppearanceCard } from '../branding/AppearanceCard'
@@ -21,9 +23,6 @@ export function CompanyPage({ me }: { me: Me }) {
       void client.invalidateQueries({ queryKey: BRANDING_KEY })
     },
   })
-  const timezones = [
-    ...new Set([me.company.timezone, ...Intl.supportedValuesOf('timeZone')]),
-  ].toSorted()
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -33,8 +32,8 @@ export function CompanyPage({ me }: { me: Me }) {
   }
 
   return (
-    <div className="space-y-4">
-      <Card title={texts.company.title}>
+    <Page title={texts.company.title} intro={texts.company.intro} plain>
+      <Section title={texts.company.data}>
         <form onSubmit={submit} className="max-w-sm space-y-4">
           <Field
             id="name"
@@ -43,21 +42,15 @@ export function CompanyPage({ me }: { me: Me }) {
             defaultValue={me.company.name}
             maxLength={120}
           />
-          <Select
+          <TimezoneSelect
             id="timezone"
             name="timezone"
             label={texts.company.timezone}
             hint={texts.company.timezoneHint}
-            defaultValue={me.company.timezone}
-          >
-            {timezones.map((timezone) => (
-              <option key={timezone}>{timezone}</option>
-            ))}
-          </Select>
+            current={me.company.timezone}
+          />
           <RequestError error={save.error} />
-          <p role="status" className="text-ok">
-            {save.isSuccess ? texts.common.saved : ''}
-          </p>
+          <Saved message={save.isSuccess && texts.common.saved} />
           <AffectedNotice
             message={!!save.data?.affected && texts.affected.caused(save.data.affected)}
           />
@@ -65,8 +58,8 @@ export function CompanyPage({ me }: { me: Me }) {
             {save.isPending ? texts.common.saving : texts.common.save}
           </Button>
         </form>
-      </Card>
+      </Section>
       <AppearanceCard me={me} />
-    </div>
+    </Page>
   )
 }

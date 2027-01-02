@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 
 import { texts } from '../../shared/i18n/es'
-import { Button, ErrorMessage, Field, RequestError } from '../../shared/ui/controls'
+import { Button, ErrorMessage, PasswordField, RequestError, Saved } from '../../shared/ui/controls'
 import { useChangePassword } from '../session/session'
 
 export function PasswordForm({ csrf }: { csrf: string }) {
@@ -28,33 +28,28 @@ export function PasswordForm({ csrf }: { csrf: string }) {
 
   return (
     <form onSubmit={submit} className="max-w-sm space-y-4">
-      <Field
+      <PasswordField
         id="current"
         name="current"
-        type="password"
         label={texts.password.current}
         autoComplete="current-password"
       />
-      <Field
+      <PasswordField
         id="next"
         name="next"
-        type="password"
         label={texts.password.next}
         hint={texts.password.nextHint}
         autoComplete="new-password"
       />
-      <Field
+      <PasswordField
         id="repeat"
         name="repeat"
-        type="password"
         label={texts.password.repeat}
         autoComplete="new-password"
       />
       {mismatch && <ErrorMessage>{texts.password.mismatch}</ErrorMessage>}
       <RequestError error={change.error} />
-      <p role="status" className="text-ok">
-        {change.isSuccess && !mismatch ? texts.password.done : ''}
-      </p>
+      <Saved message={change.isSuccess && !mismatch && texts.password.done} />
       <Button type="submit" aria-disabled={change.isPending}>
         {change.isPending ? texts.password.submitting : texts.password.submit}
       </Button>

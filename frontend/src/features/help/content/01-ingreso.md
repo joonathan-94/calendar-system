@@ -9,7 +9,7 @@ Cada persona ingresa con su propio nombre de usuario y su contraseña. Los entre
 ## Pasos
 
 1. Escriba su nombre en **Usuario**, por ejemplo nombre.apellido. Da lo mismo usar mayúsculas o minúsculas.
-2. Escriba su clave en **Contraseña**. Aquí sí importan las mayúsculas.
+2. Escriba su clave en **Contraseña**. Aquí sí importan las mayúsculas. Con el botón del ojo puede ver lo que escribió.
 3. Presione **Ingresar**.
 4. Si es su primera vez, la aplicación le pedirá crear una contraseña propia.
 

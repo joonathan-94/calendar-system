@@ -1,10 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 
 import type { AgendaBooking, AgendaResource, Booking, Me } from '../../shared/api/client'
 import { addDays, formatDay, formatShortDay, today } from '../../shared/dates'
 import { texts } from '../../shared/i18n/es'
-import { Button, Card, Field, QueryStatus, RequestError, Select } from '../../shared/ui/controls'
+import {
+  Button,
+  ButtonLink,
+  Field,
+  IconButton,
+  QueryStatus,
+  RequestError,
+  Segment,
+  Select,
+  segments,
+} from '../../shared/ui/controls'
+import { Page, Panel } from '../../shared/ui/layout'
 import { useMediaQuery } from '../../shared/ui/media'
 import { AffectedNotice } from '../bookings/AffectedNotice'
 import { useAffected, useBookingAction } from '../bookings/bookings'
@@ -12,6 +23,7 @@ import { resourceLabel, useCalendars, useResources } from '../catalog/catalog'
 import { useAgenda, weekOf, type AgendaSearch } from './agenda'
 import { DayGrid } from './DayGrid'
 import { DayList } from './DayList'
+import { DaySummary } from './DaySummary'
 import { EntryCard } from './EntryCard'
 
 const t = texts.agenda
@@ -114,7 +126,7 @@ function EntryDialog({
       ref={dialog}
       aria-label={booking.subject}
       onClose={() => !dialog.current?.open && onClose()}
-      className="pop bg-surface text-text border-line m-auto w-full max-w-sm space-y-4 rounded-xl border p-4 backdrop:bg-black/40"
+      className="pop bg-raised text-text border-line shadow-pop m-auto w-full max-w-sm space-y-4 rounded-2xl border p-5 backdrop:bg-black/40"
     >
       <EntryCard me={me} booking={booking} resource={resource} onDone={onDone} />
       <Button variant="secondary" onClick={onClose}>
@@ -125,7 +137,6 @@ function EntryDialog({
 }
 
 export function AgendaPage({ me }: { me: Me }) {
-  const navigate = useNavigate()
   const highlight = (useLocation().state as { highlight?: string } | null)?.highlight
   const [search, change] = useAgendaSearch(me)
   const { day, view, calendarId, resourceId } = search
@@ -161,92 +172,91 @@ export function AgendaPage({ me }: { me: Me }) {
     setDone({ booking, message })
   }
   const open = agenda.data?.bookings.find(({ id }) => id === selected)
-  const create = () => {
-    const params = new URLSearchParams({ dia: day < current ? current : day })
-    if (calendarId) params.set('calendario', calendarId)
-    if (resourceId) params.set('recurso', resourceId)
-    void navigate(`/reservas/nueva?${params}`)
-  }
+  const create = new URLSearchParams({ dia: day < current ? current : day })
+  if (calendarId) create.set('calendario', calendarId)
+  if (resourceId) create.set('recurso', resourceId)
 
   return (
-    <Card title={t.title}>
-      <div className="space-y-4">
-        <AffectedNotice message={affected > 0 && texts.affected.pending(affected)} />
-        <div className="flex flex-wrap items-end gap-3">
-          {me.permissions.includes('bookings.create') && (
-            <Button onClick={create}>{texts.bookings.create}</Button>
-          )}
-          <div role="group" aria-label={t.view} className="flex">
+    <Page
+      title={t.title}
+      width="full"
+      plain
+      actions={
+        me.permissions.includes('bookings.create') && (
+          <ButtonLink icon="plus" to={`/reservas/nueva?${create}`}>
+            {texts.bookings.create}
+          </ButtonLink>
+        )
+      }
+    >
+      <AffectedNotice message={affected > 0 && texts.affected.pending(affected)} />
+      <Panel className="space-y-4 p-3 sm:p-4">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-3 sm:gap-x-4">
+          <div role="group" aria-label={t.view} className={segments}>
             {(['day', 'week'] as const).map((value) => (
-              <Button
+              <Segment
                 key={value}
-                variant={view === value ? 'primary' : 'secondary'}
-                aria-pressed={view === value}
+                pressed={view === value}
                 onClick={() => {
                   setDirection(null)
                   change({ view: value })
                 }}
               >
                 {t.views[value]}
-              </Button>
+              </Segment>
             ))}
           </div>
-          <div role="group" aria-label={t.dates} className="flex flex-wrap items-end gap-3">
-            <Button
-              variant="secondary"
-              aria-label={t.previous[view]}
+          <div role="group" aria-label={t.dates} className="flex items-center sm:gap-1">
+            <IconButton
+              icon="left"
+              label={t.previous[view]}
               onClick={() => go(addDays(day, -jump))}
-            >
-              ←
-            </Button>
+            />
             <Button variant="secondary" onClick={() => go(current)}>
               {t.today}
             </Button>
-            <Button
-              variant="secondary"
-              aria-label={t.next[view]}
-              onClick={() => go(addDays(day, jump))}
+            <IconButton icon="right" label={t.next[view]} onClick={() => go(addDays(day, jump))} />
+          </div>
+          <div className="grid min-w-0 flex-1 basis-72 grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="col-span-2 sm:col-span-1">
+              <Field
+                id="day"
+                type="date"
+                quiet
+                label={texts.slots.date}
+                value={day}
+                onChange={({ target }) => target.value && go(target.value)}
+              />
+            </div>
+            <Select
+              id="calendar"
+              quiet
+              label={texts.slots.calendar}
+              value={calendarId}
+              onChange={({ target }) => change({ calendarId: target.value, resourceId: '' })}
             >
-              →
-            </Button>
+              <option value="">{t.allCalendars}</option>
+              {calendars.data?.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+            <Select
+              id="resource"
+              quiet
+              label={texts.slots.resource}
+              value={resourceId}
+              onChange={({ target }) => change({ resourceId: target.value })}
+            >
+              <option value="">{t.allResources}</option>
+              {options?.map((resource) => (
+                <option key={resource.id} value={resource.id}>
+                  {resourceLabel(resource)}
+                </option>
+              ))}
+            </Select>
           </div>
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div className="col-span-2 sm:col-span-1">
-            <Field
-              id="day"
-              type="date"
-              label={texts.slots.date}
-              value={day}
-              onChange={({ target }) => target.value && go(target.value)}
-            />
-          </div>
-          <Select
-            id="calendar"
-            label={texts.slots.calendar}
-            value={calendarId}
-            onChange={({ target }) => change({ calendarId: target.value, resourceId: '' })}
-          >
-            <option value="">{texts.bookings.all}</option>
-            {calendars.data?.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </Select>
-          <Select
-            id="resource"
-            label={texts.slots.resource}
-            value={resourceId}
-            onChange={({ target }) => change({ resourceId: target.value })}
-          >
-            <option value="">{texts.bookings.all}</option>
-            {options?.map((resource) => (
-              <option key={resource.id} value={resource.id}>
-                {resourceLabel(resource)}
-              </option>
-            ))}
-          </Select>
         </div>
         <QueryStatus query={agenda} skeleton />
         {agenda.data && (
@@ -255,7 +265,9 @@ export function AgendaPage({ me }: { me: Me }) {
             aria-busy={agenda.isPlaceholderData}
             className={`space-y-3 ${direction ? `slide-${direction}` : ''}`}
           >
-            {view === 'day' && <h2 className="text-lg font-semibold">{formatDay(day)}</h2>}
+            {view === 'day' && (
+              <h2 className="text-lg font-bold first-letter:uppercase">{formatDay(day)}</h2>
+            )}
             {view === 'day' && columns && agenda.data.resources.length > 0 && (
               <>
                 <DayGrid
@@ -285,33 +297,42 @@ export function AgendaPage({ me }: { me: Me }) {
             {view === 'week' && (
               // Según el espacio que queda, no el de la pantalla: la ayuda puede estar abierta.
               <div className="@container">
-                <div className="grid gap-4 @6xl:grid-cols-7 @6xl:gap-2">
-                  {week.map((item) => (
-                    <section key={item} className="min-w-0 space-y-3">
-                      <h2>
-                        <button
-                          type="button"
-                          aria-current={item === current ? 'date' : undefined}
-                          onClick={() => {
-                            setDirection(null)
-                            change({ day: item, view: 'day' })
-                          }}
-                          className={`focus-visible:outline-accent min-h-11 text-left font-semibold underline focus-visible:outline-2 ${item === current ? 'text-accent' : ''}`}
-                        >
-                          {formatShortDay(item)}
-                          {item === current && ` · ${t.today}`}
-                        </button>
-                      </h2>
-                      <DayList
-                        me={me}
-                        agenda={agenda.data}
-                        day={item}
-                        calendarId={calendarId}
-                        highlight={highlight}
-                        onDone={finish}
-                      />
-                    </section>
-                  ))}
+                <div className="grid gap-5 @4xl:grid-cols-7 @4xl:gap-2">
+                  {week.map((item) => {
+                    const [weekday, date] = formatShortDay(item).split(', ')
+                    const openDay = () => {
+                      setDirection(null)
+                      change({ day: item, view: 'day' })
+                    }
+                    return (
+                      <section key={item} className="min-w-0 space-y-2">
+                        <h2>
+                          <button
+                            type="button"
+                            aria-current={item === current ? 'date' : undefined}
+                            onClick={openDay}
+                            className={`pressable hover:bg-hover focus-visible:outline-accent min-h-11 w-full rounded-[10px] px-2 py-1 text-left text-sm leading-snug focus-visible:outline-2 ${item === current ? 'bg-accent-soft text-accent' : ''}`}
+                          >
+                            <span className="block font-bold first-letter:uppercase">
+                              {weekday}
+                            </span>
+                            <span className="sr-only">, </span>
+                            {date}
+                            {item === current && ` · ${t.today}`}
+                          </button>
+                        </h2>
+                        <DaySummary
+                          agenda={agenda.data}
+                          day={item}
+                          calendarId={calendarId}
+                          companyTimezone={me.company.timezone}
+                          highlight={highlight}
+                          onOpen={({ id }) => setSelected(id)}
+                          onOpenDay={openDay}
+                        />
+                      </section>
+                    )
+                  })}
                 </div>
               </div>
             )}
@@ -320,12 +341,14 @@ export function AgendaPage({ me }: { me: Me }) {
         <div
           role="status"
           className={
-            done ? 'border-control bg-surface sticky bottom-4 rounded-lg border p-3 shadow-lg' : ''
+            done
+              ? 'enter bg-raised border-edge shadow-pop sticky bottom-4 z-30 rounded-xl border p-3 pl-4'
+              : 'empty:absolute'
           }
         >
           {done && <DoneNotice key={done.booking.version} me={me} done={done} onUndone={setDone} />}
         </div>
-      </div>
+      </Panel>
       {open && (
         <EntryDialog
           me={me}
@@ -335,6 +358,6 @@ export function AgendaPage({ me }: { me: Me }) {
           onClose={() => setSelected(null)}
         />
       )}
-    </Card>
+    </Page>
   )
 }

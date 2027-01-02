@@ -16,10 +16,12 @@ export const PAGE_SIZE = 50
 
 export type UserForm = { username: string; full_name: string; role: Role }
 
-export function useUsers(offset: number) {
+export function useUsers(offset: number, text: string) {
+  const query = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) })
+  if (text) query.set('q', text)
   return useQuery({
-    queryKey: [...USERS_KEY, offset],
-    queryFn: () => api<UserList>('GET', `/users?limit=${PAGE_SIZE}&offset=${offset}`),
+    queryKey: [...USERS_KEY, String(query)],
+    queryFn: () => api<UserList>('GET', `/users?${query}`),
     placeholderData: keepPreviousData,
   })
 }

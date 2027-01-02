@@ -3,8 +3,8 @@ import { useState, type FormEvent } from 'react'
 import type { Me, Resource, Template } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
 import {
+  Actions,
   Button,
-  Card,
   Checkbox,
   ErrorMessage,
   Field,
@@ -12,6 +12,7 @@ import {
   RequestError,
   TextArea,
 } from '../../shared/ui/controls'
+import { Page, Section } from '../../shared/ui/layout'
 import { resourceLabel, useCreateFromTemplate, useResources, useTemplates } from './catalog'
 import { describeDays, toTime } from './schedule'
 
@@ -38,13 +39,13 @@ function TemplateForm({
   template,
   resources,
   onBack,
-  onClose,
+  onCreated,
 }: {
   me: Me
   template: Template
   resources: Resource[]
   onBack: () => void
-  onClose: () => void
+  onCreated: () => void
 }) {
   const create = useCreateFromTemplate(me)
   const [missing, setMissing] = useState(false)
@@ -72,18 +73,18 @@ function TemplateForm({
         new_resources,
         location: String(data.get('location')).trim() || null,
       },
-      { onSuccess: onClose },
+      { onSuccess: onCreated },
     )
   }
 
   return (
-    <Card title={t.formTitle} focusTitle>
-      <form onSubmit={submit} className="max-w-md space-y-6">
-        <div>
-          <h2 className="font-semibold">{template.title}</h2>
+    <Page title={t.formTitle} focusTitle>
+      <form onSubmit={submit} className="max-w-lg space-y-6">
+        <div className="bg-bg rounded-xl p-4">
+          <h2 className="text-lg font-bold">{template.title}</h2>
           <p className="text-muted">{template.summary}</p>
-          <h3 className="mt-4 font-medium">{t.includes}</h3>
-          <ul className="mt-1 list-disc space-y-1 pl-6">
+          <h3 className="mt-4 text-sm font-semibold">{t.includes}</h3>
+          <ul className="text-muted mt-1 list-disc space-y-1 pl-5">
             {summary(template).map((line) => (
               <li key={line}>{line}</li>
             ))}
@@ -99,17 +100,19 @@ function TemplateForm({
         />
         {available.length > 0 && (
           <fieldset>
-            <legend className="font-medium">{t.existing}</legend>
+            <legend className="text-sm font-semibold">{t.existing}</legend>
             <p className="text-muted text-sm">{t.existingHint}</p>
-            {available.map((resource) => (
-              <Checkbox
-                key={resource.id}
-                name="resource_ids"
-                value={resource.id}
-                defaultChecked={matches.includes(resource)}
-                label={resourceLabel(resource)}
-              />
-            ))}
+            <div className="grid gap-x-5 sm:grid-cols-2">
+              {available.map((resource) => (
+                <Checkbox
+                  key={resource.id}
+                  name="resource_ids"
+                  value={resource.id}
+                  defaultChecked={matches.includes(resource)}
+                  label={resourceLabel(resource)}
+                />
+              ))}
+            </div>
           </fieldset>
         )}
         <TextArea
@@ -131,20 +134,28 @@ function TemplateForm({
         />
         {missing && <ErrorMessage>{t.noResource}</ErrorMessage>}
         <RequestError error={create.error} />
-        <div className="flex flex-wrap gap-3">
+        <Actions>
           <Button type="submit" aria-disabled={create.isPending}>
             {create.isPending ? texts.common.saving : texts.calendars.createSubmit}
           </Button>
           <Button variant="secondary" onClick={onBack}>
             {texts.common.back}
           </Button>
-        </div>
+        </Actions>
       </form>
-    </Card>
+    </Page>
   )
 }
 
-export function TemplatesPage({ me, onClose }: { me: Me; onClose: () => void }) {
+export function TemplatesPage({
+  me,
+  onCreated,
+  onClose,
+}: {
+  me: Me
+  onCreated: () => void
+  onClose: () => void
+}) {
   const templates = useTemplates()
   const resources = useResources()
   const [chosen, setChosen] = useState<Template | null>(null)
@@ -156,48 +167,46 @@ export function TemplatesPage({ me, onClose }: { me: Me; onClose: () => void }) 
         template={chosen}
         resources={resources.data}
         onBack={() => setChosen(null)}
-        onClose={onClose}
+        onCreated={onCreated}
       />
     )
   }
   return (
-    <Card title={t.title} focusTitle>
-      <div className="space-y-6">
-        <p className="text-muted">{t.intro}</p>
-        <QueryStatus query={templates} />
-        {templates.data && <QueryStatus query={resources} />}
-        {templates.data &&
-          CATEGORIES.map((category) => (
-            <section key={category}>
-              <h2 className="font-semibold">{t.categories[category]}</h2>
-              <ul className="mt-2">
-                {templates.data
-                  .filter((template) => template.category === category)
-                  .map((template) => (
-                    <li
-                      key={template.key}
-                      className="border-line flex flex-wrap items-center justify-between gap-3 border-t py-3"
+    <Page title={t.title} intro={t.intro} width="list" focusTitle plain>
+      <QueryStatus query={templates} skeleton />
+      {templates.data && <QueryStatus query={resources} />}
+      {templates.data &&
+        CATEGORIES.map((category) => (
+          <Section key={category} title={t.categories[category]}>
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {templates.data
+                .filter((template) => template.category === category)
+                .map((template) => (
+                  <li key={template.key}>
+                    {/* Toda la ficha es el botón: se elige de un toque. */}
+                    <button
+                      type="button"
+                      onClick={() => setChosen(template)}
+                      className="pressable border-line hover:border-accent hover:bg-accent-soft focus-visible:outline-accent flex h-full w-full flex-col rounded-xl border p-4 text-left focus-visible:outline-2"
                     >
-                      <div className="min-w-0 flex-1 basis-52">
-                        <h3 className="font-medium">{template.title}</h3>
-                        <p className="text-muted text-sm">{template.summary}</p>
-                      </div>
-                      <Button
-                        variant="secondary"
-                        aria-label={`${t.choose} ${template.title}`}
-                        onClick={() => setChosen(template)}
-                      >
-                        {t.choose}
-                      </Button>
-                    </li>
-                  ))}
-              </ul>
-            </section>
-          ))}
-        <Button variant="secondary" onClick={onClose}>
-          {texts.common.back}
-        </Button>
-      </div>
-    </Card>
+                      <span className="flex items-center gap-2.5 font-semibold">
+                        <span
+                          aria-hidden="true"
+                          className="size-3 shrink-0 rounded-full"
+                          style={{ background: `var(--cal-${template.calendar.color})` }}
+                        />
+                        <span className="sr-only">{t.choose}</span> {template.title}
+                      </span>
+                      <span className="text-muted mt-1 block text-sm">{template.summary}</span>
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </Section>
+        ))}
+      <Button variant="secondary" onClick={onClose}>
+        {texts.common.back}
+      </Button>
+    </Page>
   )
 }

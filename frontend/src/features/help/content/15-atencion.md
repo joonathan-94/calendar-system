@@ -29,6 +29,7 @@ El horario sigue ocupado. Si quiere ofrecerlo a otra persona antes de la hora, u
 
 ## Problemas frecuentes
 
+- Una reserva de días anteriores quedó abierta: en **Inicio**, presione **Revisar y cerrar** para ver todas las que faltan.
 - No aparece **Llegó**: no es el día de la reserva, o el calendario no usa **Registrar la llegada y el inicio de la atención**.
 - No aparece **No asistió**: todavía no es la hora, ya se marcó la llegada o el calendario no permite inasistencias.
 - «Otra persona cambió esta reserva»: alguien ya registró un paso. Revise los datos actuales.

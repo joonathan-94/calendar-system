@@ -1,4 +1,5 @@
 import type { Me } from '../../shared/api/client'
+import { matchesWords } from '../../shared/text'
 
 export type Access = 'public' | 'session' | Me['permissions'][number]
 export type Article = {
@@ -42,13 +43,7 @@ export function readableArticles(me: Me | null): Article[] {
   )
 }
 
-const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-
 /** Artículos que contienen todas las palabras, sin distinguir tildes ni mayúsculas. */
 export function searchArticles(list: Article[], query: string): Article[] {
-  const words = plain(query).split(/\s+/).filter(Boolean)
-  return list.filter(({ title, body }) => {
-    const content = plain(`${title} ${body}`)
-    return words.every((word) => content.includes(word))
-  })
+  return list.filter(({ title, body }) => matchesWords(`${title} ${body}`, query))
 }
