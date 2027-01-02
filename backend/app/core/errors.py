@@ -12,11 +12,18 @@ from app.core.logging import request_id_var
 class AppError(Exception):
     """Error con código estable; se traduce a HTTP solo en este módulo."""
 
-    def __init__(self, status: int, code: str, title: str) -> None:
+    def __init__(
+        self,
+        status: int,
+        code: str,
+        title: str,
+        errors: Sequence[Mapping[str, str]] | None = None,
+    ) -> None:
         super().__init__(code)
         self.status = status
         self.code = code
         self.title = title
+        self.errors = errors
 
 
 def problem(
@@ -41,6 +48,14 @@ def problem(
 
 
 UNIQUE_VIOLATION = "23505"
+# Restricciones de exclusión: la última defensa ante dos peticiones simultáneas.
+EXCLUSIONS = {
+    "bookings_no_overlap": ("BOOKING_TIME_CONFLICT", "El horario ya está ocupado"),
+    "availability_rules_no_overlap": (
+        "AVAILABILITY_RULE_OVERLAP",
+        "Hay tramos superpuestos o contiguos",
+    ),
+}
 HTTP_ERRORS = {
     404: ("NOT_FOUND", "No encontrado"),
     405: ("METHOD_NOT_ALLOWED", "Método no permitido"),
@@ -50,7 +65,7 @@ HTTP_ERRORS = {
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     def app_error(_: Request, exc: AppError) -> JSONResponse:
-        return problem(exc.status, exc.code, exc.title)
+        return problem(exc.status, exc.code, exc.title, exc.errors)
 
     @app.exception_handler(RequestValidationError)
     def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
@@ -62,6 +77,10 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(IntegrityError)
     def integrity_error(_: Request, exc: IntegrityError) -> JSONResponse:
+        diagnostics = getattr(exc.orig, "diag", None)
+        exclusion = EXCLUSIONS.get(getattr(diagnostics, "constraint_name", None) or "")
+        if exclusion:
+            return problem(409, *exclusion)
         if getattr(exc.orig, "sqlstate", None) != UNIQUE_VIOLATION:
             raise exc
         return problem(409, "DUPLICATE_VALUE", "El valor ya está en uso")

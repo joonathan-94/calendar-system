@@ -2,9 +2,14 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 
 from sqlalchemy import DateTime, Engine, MetaData, Text, create_engine, func
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
+from app.core.errors import AppError
+
 SessionFactory = sessionmaker[Session]
+# Interbloqueo y fallo de serialización: repetir la transacción suele resolverlos.
+RETRYABLE = {"40P01", "40001"}
 Clock = Callable[[], datetime]
 
 
@@ -39,3 +44,15 @@ def build_engine(url: str) -> Engine:
 
 def build_session_factory(engine: Engine) -> SessionFactory:
     return sessionmaker(engine, expire_on_commit=False)
+
+
+def run_transaction[T](sessions: SessionFactory, work: Callable[[Session], T]) -> T:
+    """Ejecuta la transacción completa y la repite una vez si choca con otra (docs/07 §5)."""
+    for _ in range(2):
+        try:
+            with sessions.begin() as db:
+                return work(db)
+        except DBAPIError as error:
+            if getattr(error.orig, "sqlstate", None) not in RETRYABLE:
+                raise
+    raise AppError(409, "CONCURRENCY_CONFLICT", "Otra operación simultánea lo impidió")

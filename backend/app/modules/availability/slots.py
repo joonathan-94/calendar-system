@@ -1,8 +1,10 @@
 """Motor de cupos (docs/07 §1). Puro: no conoce la base de datos, los roles ni el reloj."""
 
+from bisect import bisect_left
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
+from enum import Enum, auto
 from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
@@ -30,7 +32,7 @@ class BlockedDays(NamedTuple):
 
 @dataclass(frozen=True)
 class SlotRules:
-    """Qué se reserva y desde cuándo. `last_day` nulo: sin plazo máximo."""
+    """Qué se reserva y desde cuándo. `max_advance_days` nulo: sin plazo máximo."""
 
     block: timedelta
     blocks: int
@@ -45,6 +47,20 @@ class SlotRules:
         ongoing = start <= self.now < start + self.block
         return (self.allow_ongoing and ongoing) or start >= self.now + self.min_notice
 
+    def last_day(self, timezone: ZoneInfo) -> date | None:
+        """Último día local que se puede reservar, inclusive."""
+        if self.max_advance_days is None:
+            return None
+        return self.now.astimezone(timezone).date() + timedelta(days=self.max_advance_days)
+
+
+class SlotProblem(Enum):
+    """Por qué un inicio no es un cupo (docs/07 §2)."""
+
+    UNAVAILABLE = auto()
+    OUT_OF_RANGE = auto()
+    TAKEN = auto()
+
 
 def _wall_time(day: date, minute: int) -> datetime:
     return datetime.combine(day, time()) + timedelta(minutes=minute)
@@ -58,7 +74,7 @@ def _start_instant(wall: datetime, timezone: ZoneInfo) -> datetime | None:
     return instant if exists else None
 
 
-def _limit_instant(day: date, minute: int, timezone: ZoneInfo) -> datetime:
+def limit_instant(day: date, minute: int, timezone: ZoneInfo) -> datetime:
     """UTC de un límite; si no existe, el primer instante válido posterior (DR-08)."""
     wall = _wall_time(day, minute)
     while (instant := _start_instant(wall, timezone)) is None:
@@ -66,14 +82,14 @@ def _limit_instant(day: date, minute: int, timezone: ZoneInfo) -> datetime:
     return instant
 
 
-def _day_slots(
+def _fitting_slots(
     day: date,
     windows: Iterable[WeeklyWindow],
     timezone: ZoneInfo,
     rules: SlotRules,
     blocked: Iterable[BlockedDays],
-    busy: Sequence[Interval],
 ) -> Iterator[Interval]:
+    """Los de la grilla que caben en una ventana y no tocan un bloqueo (DR-15)."""
     closed: list[Interval] = []
     for item in blocked:
         if not item.starts_on <= day <= item.ends_on:
@@ -82,24 +98,27 @@ def _day_slots(
             return
         closed.append(
             Interval(
-                _limit_instant(day, item.start_minute, timezone),
-                _limit_instant(day, item.end_minute, timezone),
+                limit_instant(day, item.start_minute, timezone),
+                limit_instant(day, item.end_minute, timezone),
             )
         )
     for window in windows:
-        window_end = _limit_instant(day, window.end_minute, timezone)
+        if window.weekday != day.isoweekday():
+            continue
+        window_end = limit_instant(day, window.end_minute, timezone)
         for minute in range(window.start_minute, window.end_minute, rules.step_minutes):
             start = _start_instant(_wall_time(day, minute), timezone)
-            if start is None or not rules.allows(start):
+            if start is None:
                 continue
             slot = Interval(start, start + rules.blocks * rules.block)
-            occupied = Interval(slot.start, slot.end + rules.buffer)
-            if (
-                slot.end <= window_end
-                and not any(slot.overlaps(item) for item in closed)
-                and not any(occupied.overlaps(item) for item in busy)
-            ):
+            if slot.end <= window_end and not any(slot.overlaps(item) for item in closed):
                 yield slot
+
+
+def _is_taken(slot: Interval, buffer: timedelta, busy: Sequence[Interval]) -> bool:
+    # Las reservas de un recurso no se solapan (DR-16): basta mirar la última que comienza antes.
+    position = bisect_left(busy, slot.end + buffer, key=lambda item: item.start)
+    return position > 0 and busy[position - 1].end > slot.start
 
 
 def find_slots(
@@ -113,16 +132,32 @@ def find_slots(
 ) -> Iterator[Interval]:
     """Cupos de un recurso entre dos fechas locales inclusive, en orden y a medida que se piden.
 
-    `busy` son las reservas no canceladas del recurso, con su margen (DR-16).
+    `busy` son las reservas no canceladas del recurso, con su margen y ordenadas por inicio.
     """
-    today = rules.now.astimezone(timezone).date()
-    first = max(first, today)
-    if rules.max_advance_days is not None:
-        last = min(last, today + timedelta(days=rules.max_advance_days))
-    week = {
-        weekday: sorted(window for window in windows if window.weekday == weekday)
-        for weekday in {window.weekday for window in windows}
-    }
-    for offset in range((last - first).days + 1 if week else 0):
+    first = max(first, rules.now.astimezone(timezone).date())
+    last = min(last, rules.last_day(timezone) or last)
+    ordered = sorted(windows)
+    for offset in range((last - first).days + 1 if ordered else 0):
         day = first + timedelta(days=offset)
-        yield from _day_slots(day, week.get(day.isoweekday(), ()), timezone, rules, blocked, busy)
+        for slot in _fitting_slots(day, ordered, timezone, rules, blocked):
+            if rules.allows(slot.start) and not _is_taken(slot, rules.buffer, busy):
+                yield slot
+
+
+def slot_problem(
+    start: datetime,
+    windows: Sequence[WeeklyWindow],
+    timezone: ZoneInfo,
+    rules: SlotRules,
+    blocked: Sequence[BlockedDays] = (),
+    busy: Sequence[Interval] = (),
+) -> SlotProblem | None:
+    """Valida un inicio con las mismas reglas con que se ofrecen los cupos."""
+    day = start.astimezone(timezone).date()
+    for slot in _fitting_slots(day, sorted(windows), timezone, rules, blocked):
+        if slot.start == start:
+            last = rules.last_day(timezone)
+            if not rules.allows(start) or (last is not None and day > last):
+                return SlotProblem.OUT_OF_RANGE
+            return SlotProblem.TAKEN if _is_taken(slot, rules.buffer, busy) else None
+    return SlotProblem.UNAVAILABLE

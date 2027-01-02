@@ -11,7 +11,7 @@ from app import __version__
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.modules.identity.application import CurrentSession, IdentityService
-from app.modules.identity.domain import ROLE_PERMISSIONS, Permission, Role
+from app.modules.identity.domain import ROLE_PERMISSIONS, Actor, Permission, Role
 from app.modules.identity.infrastructure import csrf_token
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -86,6 +86,10 @@ def current_session(request: Request, settings: SettingsDep, service: ServiceDep
 
 
 SessionDep = Annotated[CurrentSession, Depends(current_session)]
+
+
+def actor_of(session: CurrentSession) -> Actor:
+    return Actor(session.user.id, ROLE_PERMISSIONS[Role(session.user.role)])
 
 
 def require_csrf(request: Request, settings: SettingsDep, session: SessionDep) -> None:

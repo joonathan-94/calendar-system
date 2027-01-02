@@ -2,6 +2,7 @@
 
 import hashlib
 import re
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
@@ -71,6 +72,17 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.REQUESTER: _REQUESTER,
     Role.VIEWER: frozenset({Permission.DISPLAY_READ}),
 }
+
+
+@dataclass(frozen=True)
+class Actor:
+    """Quién ejecuta un caso de uso y qué puede hacer."""
+
+    id: uuid.UUID
+    permissions: frozenset[Permission]
+
+    def can(self, permission: Permission) -> bool:
+        return permission in self.permissions
 
 
 def normalize_username(username: str) -> str:
