@@ -29,7 +29,7 @@
 | `GET /calendar-templates`, `POST /calendars/from-template` | `catalog.manage` |
 | `PUT /calendars/{id}/resources` | `catalog.manage` |
 | `GET /calendars/{id}/fields` | `catalog.read` |
-| `POST, PATCH /calendars/{id}/fields` | `catalog.manage` |
+| `PUT /calendars/{id}/fields` | `catalog.manage` |
 | `GET, PUT /resources/{id}/availability` | `catalog.read` / `availability.manage` |
 | `GET /availability-blocks` | `bookings.read_all` |
 | `POST /availability-blocks`, `DELETE /availability-blocks/{id}` | `availability.manage` |
@@ -62,7 +62,9 @@ Con una contraseña temporal solo se permiten `GET /auth/me`, `POST /auth/passwo
 
 `PUT /resources/{id}/availability` reemplaza la semana completa. Cada tramo lleva `weekday` (1 es lunes), `start_minute` y `end_minute`, en minutos de la hora local; 1440 es la medianoche final.
 
-`POST /calendars/from-template` recibe la plantilla, el nombre del calendario y los nombres de los recursos, y crea todo en una transacción.
+`POST /calendars/from-template` recibe la plantilla, el nombre del calendario, los recursos existentes que se usarán (`resource_ids`), los nombres de los nuevos (`new_resources`) y su ubicación. Exige al menos un recurso y crea todo en una transacción.
+
+`PUT /calendars/{id}/fields` recibe el formulario completo en el orden en que se muestra. Un campo con `id` se actualiza y uno sin `id` se crea. Los campos u opciones que no se envían quedan desactivados, no se borran (DR-30). El servidor genera `key` a partir de la etiqueta.
 
 El `.ics` usa instantes UTC, el `id` de la reserva como `UID` y `version` como `SEQUENCE`. Es una copia: si la reserva cambia, hay que descargarlo otra vez.
 
@@ -126,6 +128,7 @@ El frontend decide por `code`, nunca por el texto. No se exponen trazas ni detal
 | 422 | `CALENDAR_RANGE_INVALID` | La anticipación mínima supera el plazo máximo del calendario |
 | 422 | `EXTRA_DATA_INVALID` | Campos extra |
 | 422 | `FIELD_LIMIT_REACHED` | Más de 10 campos activos |
+| 422 | `FIELD_TYPE_IMMUTABLE` | Se intentó cambiar el tipo de un campo guardado |
 | 422 | `BOOKING_SLOT_UNAVAILABLE` | Inicio fuera de la grilla o de la ventana, o dentro de un bloqueo |
 | 422 | `BOOKING_OUT_OF_RANGE` | Pasado, anticipación u horizonte |
 | 500 | `INTERNAL_ERROR` | Fallo no previsto |

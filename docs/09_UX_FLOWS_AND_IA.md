@@ -59,7 +59,12 @@ En la agenda y en el detalle, un botón principal muestra el siguiente paso: **L
 
 ### Configurar un rubro
 
-Elegir una plantilla (veterinaria, centro médico, andén de carga, cancha, agenda ejecutiva o comenzar en blanco), nombrar el calendario y los recursos, revisar el horario sugerido y crear. Todo queda editable.
+1. Elegir una plantilla, agrupadas por familia, o comenzar en blanco.
+2. Revisar qué incluye: duración, margen, formulario y horario sugerido.
+3. Nombrar el calendario, marcar los recursos existentes que se comparten y escribir los nuevos, con su ubicación.
+4. Crear. Todo queda editable.
+
+Si ya existen recursos con los nombres sugeridos, aparecen marcados, para no duplicar un mismo andén o box. El formulario de cada calendario se edita aparte y se guarda completo.
 
 ### Vista de sala
 

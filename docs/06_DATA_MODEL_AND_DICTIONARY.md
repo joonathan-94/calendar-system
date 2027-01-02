@@ -84,6 +84,7 @@ Una sola fila.
 |---|---|---|
 | `name` | text | único, sin distinguir mayúsculas |
 | `description` | text | nulo |
+| `subject_label` | text | nulo: se muestra "Cliente o asunto" |
 | `color` | text | clave de una paleta cerrada, legible en ambos temas |
 | `block_minutes` | int | 5–480, múltiplo de 5 |
 | `slot_step_minutes` | int | 5–480, múltiplo de 5; por defecto, igual a `block_minutes` |
@@ -100,7 +101,8 @@ Una sola fila.
 ### `resources`
 | Columna | Tipo | Regla |
 |---|---|---|
-| `name` | text | único, sin distinguir mayúsculas |
+| `name` | text | único junto con `location`, sin distinguir mayúsculas |
+| `location` | text | nulo; dos recursos sin ubicación no pueden repetir nombre |
 | `timezone` | text | nulo: hereda de la empresa |
 | `is_active` | boolean | |
 
@@ -116,7 +118,7 @@ PK `(calendar_id, resource_id)`; `is_active`. No se elimina: se desactiva.
 | `type` | text | `text`, `number`, `select`, `boolean`, `date`; inmutable |
 | `required` | boolean | |
 | `position` | int | |
-| `options` | jsonb | solo `select`; lista de `{value, label}` |
+| `options` | jsonb | solo `select`; lista de `{value, label, is_active}`; las opciones quitadas se desactivan |
 | `show_in_summary` | boolean | visible en la tarjeta de la agenda |
 | `visible_on_display` | boolean | por defecto `false` |
 | `is_active` | boolean | máximo 10 activos |

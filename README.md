@@ -14,15 +14,15 @@ Aplicación web para gestionar disponibilidad, recursos y reservas. Se adapta a 
 
 ## Estado del proyecto
 
-En desarrollo. Hoy se puede crear la empresa, ingresar, administrar usuarios y roles, personalizar la apariencia con logo y color, consultar la ayuda integrada, y configurar calendarios, recursos y horarios semanales; **las funciones de agendamiento todavía no están disponibles**.
+En desarrollo. Hoy se puede crear la empresa, ingresar, administrar usuarios y roles, personalizar la apariencia con logo y color, consultar la ayuda integrada, y configurar calendarios, recursos, horarios y formularios a partir de 14 plantillas de rubro; **las funciones de agendamiento todavía no están disponibles**.
 
 | Fase | Contenido | Estado |
 |---|---|---|
 | F0 | Documentación base | Terminada |
 | F1 | Esqueleto: servidor, web, base de datos, temas y pruebas | Terminada |
 | F2 | Acceso, usuarios, permisos y marca de la empresa | Terminada |
-| F3 | Calendarios, recursos, horarios y plantillas de rubro | En curso: faltan campos extra y plantillas |
-| F4 | Bloqueos y cálculo de cupos | Pendiente |
+| F3 | Calendarios, recursos, horarios y plantillas de rubro | Terminada |
+| F4 | Bloqueos y cálculo de cupos | Siguiente |
 | F5 | Reservas y flujo del día | Pendiente |
 | F6 | Agenda y vista de sala | Pendiente |
 | F7 | HTTPS, respaldo y guía de despliegue | Pendiente |

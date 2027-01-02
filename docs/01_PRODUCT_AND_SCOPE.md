@@ -12,10 +12,26 @@ Se usa desde un navegador moderno en cualquier sistema operativo (Windows, macOS
 
 Escenarios sobre el mismo núcleo:
 
-- Clínicas veterinarias y centros médicos.
-- Logística: recepción de carga en andenes.
-- Recintos deportivos: canchas.
-- Agendas ejecutivas o departamentales.
+| Familia | Casos con plantilla incluida |
+|---|---|
+| Logística | Entrega de mercadería en bodega, retiro de carga, recepción o despacho de contenedores, visitas y entregas a domicilio |
+| Salud | Clínica veterinaria, centro médico o dental |
+| Servicios | Peluquería o estética, taller mecánico, clases y asesorías individuales |
+| Espacios y equipos | Canchas, salas de reuniones, préstamo de equipos y vehículos por horas |
+| Oficina | Agenda ejecutiva o de un equipo, atención de público |
+
+Otros rubros parten de la plantilla más parecida o de un calendario en blanco. Un caso es compatible si se puede expresar así: **alguien ocupa un recurso durante un tramo de tiempo dentro del día**.
+
+| Situación | Cómo se resuelve |
+|---|---|
+| Entregas y retiros en los mismos andenes | Dos calendarios que comparten recursos (DR-41): nunca coinciden en el mismo andén |
+| Varias bodegas o sedes con una sola administración | Ubicación en cada recurso; un calendario por sede si quien reserva debe elegirla |
+| Atención simultánea | Un recurso por puesto: un mesón para tres personas son tres recursos |
+| Trabajos de distinta duración | Bloque corto y varios bloques por reserva, hasta 12 |
+| Traslado, limpieza o preparación | Margen del calendario |
+| Datos propios de cada rubro | Nombre del cliente o asunto y hasta 10 campos extra |
+
+**No cubierto:** cupos con varios inscritos (clases grupales), reservas de varios días o que cruzan la medianoche (hotel, arriendo), más de un recurso por reserva (profesional y sala) y planificación de rutas.
 
 ## 2. Principios
 
@@ -70,6 +86,9 @@ Escenarios sobre el mismo núcleo:
 - Reserva pública anónima.
 - Reservas recurrentes.
 - Reservas atómicas de varios recursos.
+- Cupos con capacidad para varios inscritos.
+- Reservas de varios días o que cruzan la medianoche.
+- Planificación de rutas de reparto.
 - Sincronización con calendarios externos (el archivo `.ics` es una copia, no se actualiza solo).
 - Uso sin conexión con el servidor.
 

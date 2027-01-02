@@ -23,6 +23,8 @@ Definir el lenguaje ubicuo del dominio y las reglas de negocio del MVP. Es el co
 | **Cliente final** (`Customer`) | Persona, mascota, vehículo o entidad atendida. | Son datos de la reserva, no cuentas. |
 | **Calendario** (`Calendar`) | Tipo de agendamiento: define color, duración de bloque, paso de la grilla, margen, ventanas de cambio y formulario. | Ej. "Consulta veterinaria", "Recepción de carga". |
 | **Recurso** (`Resource`) | Aquello que se ocupa: profesional, box, cancha, andén, sala. Tiene horario semanal y zona horaria. | Puede estar asociado a varios calendarios. |
+| **Ubicación** (`Location`) | Bodega, sede o dirección de un recurso. | Texto opcional; no separa permisos ni agendas. |
+| **Nombre del cliente o asunto** (`Subject Label`) | Cómo llama cada calendario a quien se agenda. | Ej. "Paciente", "Mascota", "Transportista". |
 | **Asociación calendario-recurso** | Indica qué recursos atienden qué calendario. | Relación N:M. |
 | **Bloque** (`Block`) | Unidad de duración de un calendario. | De 5 a 480 minutos, múltiplo de 5. |
 | **Paso de la grilla** (`Slot Step`) | Cada cuántos minutos puede comenzar una reserva. | Por defecto, igual al bloque. |
@@ -102,10 +104,10 @@ Los identificadores son estables: no se renumeran.
 
 - **DR-26 (Núcleo):** toda reserva exige calendario, recurso, inicio, cantidad de bloques y cliente o asunto (1 a 120 caracteres).
 - **DR-27 (Tope):** máximo 10 campos extra activos por calendario.
-- **DR-28 (Tipos):** `text`, `number`, `select`, `boolean`, `date`.
+- **DR-28 (Tipos):** `text`, `number`, `select`, `boolean`, `date`. Un `boolean` obligatorio exige responder que sí.
 - **DR-29 (Estabilidad):** `key` y `type` de un campo son inmutables. Se rechazan claves no declaradas.
-- **DR-30 (Histórico):** los campos se desactivan, nunca se borran. Sus valores se conservan, incluso al editar la reserva.
-- **DR-46 (Plantillas):** aplicar una plantilla crea registros normales y editables. Cambiar la plantilla en una versión posterior no altera lo ya creado.
+- **DR-30 (Histórico):** los campos se desactivan, nunca se borran. Lo mismo vale para las opciones de una lista. Sus valores se conservan, incluso al editar la reserva.
+- **DR-46 (Plantillas):** aplicar una plantilla crea registros normales y editables. Puede usar recursos existentes, que conservan su horario, o crear nuevos con el horario sugerido. Cambiar la plantilla en una versión posterior no altera lo ya creado.
 
 ### 3.8 Visibilidad
 
