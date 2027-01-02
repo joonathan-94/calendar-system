@@ -1,0 +1,66 @@
+{
+  "key": "executive",
+  "category": "office",
+  "title": "Agenda ejecutiva o de un equipo",
+  "summary": "Reuniones con una persona o un departamento.",
+  "calendar": {
+    "name": "Reunión",
+    "subject_label": "Asunto",
+    "color": "purple",
+    "block_minutes": 30,
+    "slot_step_minutes": 30,
+    "buffer_minutes": 0,
+    "max_blocks": 4,
+    "change_window_minutes": 0,
+    "day_flow_enabled": false,
+    "allow_no_show": false
+  },
+  "fields": [
+    {
+      "label": "Asistentes",
+      "type": "text"
+    },
+    {
+      "label": "Modalidad",
+      "type": "select",
+      "options": [
+        "Presencial",
+        "Videollamada",
+        "Teléfono"
+      ],
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "label": "Lugar o enlace",
+      "type": "text"
+    }
+  ],
+  "resources": [
+    "Agenda 1"
+  ],
+  "schedule": [
+    {
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "start_minute": 540,
+      "end_minute": 780
+    },
+    {
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "start_minute": 840,
+      "end_minute": 1080
+    }
+  ]
+}

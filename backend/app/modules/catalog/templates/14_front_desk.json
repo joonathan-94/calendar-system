@@ -1,0 +1,58 @@
+{
+  "key": "front_desk",
+  "category": "office",
+  "title": "Atención de público y trámites",
+  "summary": "Oficinas, sucursales y servicios que atienden con hora.",
+  "calendar": {
+    "name": "Atención de público",
+    "subject_label": "Persona",
+    "color": "gray",
+    "block_minutes": 15,
+    "slot_step_minutes": 15,
+    "buffer_minutes": 0,
+    "max_blocks": 2,
+    "change_window_minutes": 120,
+    "max_advance_days": 30
+  },
+  "fields": [
+    {
+      "label": "Trámite",
+      "type": "select",
+      "options": [
+        "Consulta",
+        "Solicitud",
+        "Entrega de documentos",
+        "Reclamo",
+        "Otro"
+      ],
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "label": "Número de caso",
+      "type": "text"
+    },
+    {
+      "label": "Necesita atención preferente",
+      "type": "boolean",
+      "show_in_summary": true
+    }
+  ],
+  "resources": [
+    "Módulo 1",
+    "Módulo 2"
+  ],
+  "schedule": [
+    {
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "start_minute": 540,
+      "end_minute": 840
+    }
+  ]
+}

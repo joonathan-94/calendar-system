@@ -5,13 +5,15 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from alembic import command
 from alembic.config import Config
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from dotenv import dotenv_values
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 from sqlalchemy.engine import make_url
 
 from app.core.config import BACKEND_DIR, Settings
-from app.core.database import build_engine, build_session_factory
+from app.core.database import Base, build_engine, build_session_factory
 from app.main import create_app
 from app.modules.identity.domain import Role
 from app.modules.identity.infrastructure import User, hash_password
@@ -21,6 +23,7 @@ PASSWORD = "correcto caballo 42"
 ADMIN = "jefa"
 # Argon2 es lento a propósito: se calcula una sola vez.
 PASSWORD_HASH = hash_password(PASSWORD)
+SCHEMA_HEADS = tuple(ScriptDirectory(str(BACKEND_DIR / "migrations")).get_heads())
 # Puerto sin servicio: para probar sin base de datos.
 UNREACHABLE_URL = "postgresql+psycopg://nobody:nothing@127.0.0.1:1/none"
 
@@ -81,15 +84,15 @@ def clock() -> FakeClock:
 @pytest.fixture
 def engine(alembic_config: Config, test_database_url: str) -> Iterator[Engine]:
     """Base de pruebas migrada y vacía."""
-    command.upgrade(alembic_config, "head")
     engine = build_engine(test_database_url)
+    with engine.connect() as connection:
+        current = MigrationContext.configure(connection).get_current_heads()
+    if current != SCHEMA_HEADS:
+        command.upgrade(alembic_config, "head")
     with engine.begin() as connection:
-        connection.execute(
-            text(
-                "TRUNCATE company_settings, brand_assets, users, sessions,"
-                " calendars, resources, calendar_resources, availability_rules"
-            )
-        )
+        # Con pocas filas, borrar es mucho más rápido que TRUNCATE.
+        for table in reversed(Base.metadata.sorted_tables):
+            connection.execute(table.delete())
     yield engine
     engine.dispose()
 

@@ -1,0 +1,61 @@
+{
+  "key": "beauty",
+  "category": "services",
+  "title": "Peluquería, barbería o estética",
+  "summary": "Servicios personales con distinta duración según el tratamiento.",
+  "calendar": {
+    "name": "Hora de atención",
+    "subject_label": "Cliente",
+    "color": "pink",
+    "block_minutes": 30,
+    "slot_step_minutes": 30,
+    "buffer_minutes": 0,
+    "max_blocks": 6,
+    "change_window_minutes": 240
+  },
+  "fields": [
+    {
+      "label": "Servicio",
+      "type": "select",
+      "options": [
+        "Corte",
+        "Color",
+        "Peinado",
+        "Barba",
+        "Manicure",
+        "Tratamiento",
+        "Otro"
+      ],
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "label": "Teléfono de contacto",
+      "type": "text",
+      "required": true
+    }
+  ],
+  "resources": [
+    "Profesional 1",
+    "Profesional 2"
+  ],
+  "schedule": [
+    {
+      "weekdays": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "start_minute": 600,
+      "end_minute": 1140
+    },
+    {
+      "weekdays": [
+        6
+      ],
+      "start_minute": 600,
+      "end_minute": 1020
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "key": "meeting_room",
+  "category": "spaces",
+  "title": "Salas de reuniones y coworking",
+  "summary": "Salas compartidas, auditorios y estudios.",
+  "calendar": {
+    "name": "Reserva de sala",
+    "subject_label": "Motivo de la reunión",
+    "color": "blue",
+    "block_minutes": 30,
+    "slot_step_minutes": 30,
+    "buffer_minutes": 0,
+    "max_blocks": 12,
+    "change_window_minutes": 0,
+    "allow_no_show": false,
+    "day_flow_enabled": false
+  },
+  "fields": [
+    {
+      "label": "Área o empresa",
+      "type": "text",
+      "show_in_summary": true
+    },
+    {
+      "label": "Cantidad de personas",
+      "type": "number",
+      "required": true
+    },
+    {
+      "label": "Necesita proyector o videollamada",
+      "type": "boolean"
+    }
+  ],
+  "resources": [
+    "Sala 1",
+    "Sala 2"
+  ],
+  "schedule": [
+    {
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "start_minute": 480,
+      "end_minute": 1200
+    }
+  ]
+}

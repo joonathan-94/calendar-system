@@ -1,0 +1,85 @@
+{
+  "key": "veterinary",
+  "category": "health",
+  "title": "Clínica veterinaria",
+  "summary": "Consultas, vacunas y controles de mascotas.",
+  "calendar": {
+    "name": "Consulta veterinaria",
+    "subject_label": "Mascota y tutor",
+    "color": "green",
+    "block_minutes": 30,
+    "slot_step_minutes": 30,
+    "buffer_minutes": 0,
+    "max_blocks": 2,
+    "change_window_minutes": 720
+  },
+  "fields": [
+    {
+      "label": "Especie",
+      "type": "select",
+      "options": [
+        "Perro",
+        "Gato",
+        "Otra"
+      ],
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "label": "Motivo",
+      "type": "select",
+      "options": [
+        "Consulta",
+        "Vacuna",
+        "Control",
+        "Procedimiento"
+      ],
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "label": "Teléfono de contacto",
+      "type": "text",
+      "required": true
+    },
+    {
+      "label": "Primera visita",
+      "type": "boolean"
+    }
+  ],
+  "resources": [
+    "Box 1",
+    "Box 2"
+  ],
+  "schedule": [
+    {
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "start_minute": 540,
+      "end_minute": 780
+    },
+    {
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "start_minute": 840,
+      "end_minute": 1080
+    },
+    {
+      "weekdays": [
+        6
+      ],
+      "start_minute": 540,
+      "end_minute": 780
+    }
+  ]
+}

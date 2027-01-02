@@ -22,6 +22,10 @@ ENDPOINTS = [
     (Permission.CATALOG_MANAGE, "POST", CALENDARS, {}),
     (Permission.CATALOG_MANAGE, "PATCH", f"{CALENDARS}/{MISSING}", {}),
     (Permission.CATALOG_MANAGE, "PUT", f"{CALENDARS}/{MISSING}/resources", {"resource_ids": []}),
+    (Permission.CATALOG_READ, "GET", f"{CALENDARS}/{MISSING}/fields", None),
+    (Permission.CATALOG_MANAGE, "PUT", f"{CALENDARS}/{MISSING}/fields", {"fields": []}),
+    (Permission.CATALOG_MANAGE, "GET", "/api/v1/calendar-templates", None),
+    (Permission.CATALOG_MANAGE, "POST", f"{CALENDARS}/from-template", {}),
     (Permission.CATALOG_READ, "GET", RESOURCES, None),
     (Permission.CATALOG_MANAGE, "POST", RESOURCES, {}),
     (Permission.CATALOG_MANAGE, "PATCH", f"{RESOURCES}/{MISSING}", {}),
@@ -69,6 +73,7 @@ def test_calendar_defaults_and_partial_update(admin: TestClient) -> None:
         **CALENDAR,
         "id": calendar["id"],
         "description": None,
+        "subject_label": None,
         "slot_step_minutes": 30,
         "buffer_minutes": 0,
         "max_blocks": 1,
@@ -81,7 +86,12 @@ def test_calendar_defaults_and_partial_update(admin: TestClient) -> None:
         "is_active": True,
         "resource_ids": [],
     }
-    changes = {"description": "Control", "buffer_minutes": 15, "is_active": False}
+    changes = {
+        "description": "Control",
+        "subject_label": "Paciente",
+        "buffer_minutes": 15,
+        "is_active": False,
+    }
     updated = admin.patch(f"{CALENDARS}/{calendar['id']}", json=changes)
     assert updated.json() == {**calendar, **changes}
     assert admin.get(CALENDARS).json() == {"items": [updated.json()], "total": 1}
