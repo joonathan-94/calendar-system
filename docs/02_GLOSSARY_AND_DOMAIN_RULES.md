@@ -72,7 +72,7 @@ Los identificadores son estables: no se renumeran.
 - **DR-13 (Pausas):** las pausas son los huecos entre ventanas de un mismo día. Las ventanas de un recurso no se superponen ni se tocan; dos tramos contiguos se registran como uno.
 - **DR-14 (Duración):** `end_at = start_at + bloques × duración de bloque`, en tiempo real transcurrido. `1 ≤ bloques ≤ máximo del calendario`.
 - **DR-15 (Cupo válido):** al crear o reprogramar, el inicio coincide con la grilla (inicio de ventana más múltiplos del paso), el intervalo completo cabe en una sola ventana y no toca un bloqueo. Una reserva no cruza la medianoche local.
-- **DR-35 (Bloqueos):** un bloqueo cubre un rango de fechas locales, inclusive, para un recurso o para toda la empresa. Abarca días completos o una misma franja horaria en cada día del rango.
+- **DR-35 (Bloqueos):** un bloqueo cubre un rango de fechas locales, inclusive, para un recurso o para toda la empresa. Abarca días completos o una misma franja horaria en cada día del rango. Al crearlo se pueden elegir varios recursos: queda un bloqueo independiente por cada uno.
 - **DR-44 (Margen):** al crear o reprogramar se guarda `occupied_until = end_at + margen`. El margen impide otra reserva del recurso, puede extenderse más allá de la ventana o de un bloqueo y no se muestra como parte de la cita.
 - **DR-36 (Sin cancelación automática):** crear un bloqueo, cambiar un horario o desactivar un recurso no cancela reservas. El sistema informa las afectadas para gestionarlas manualmente.
 
@@ -92,7 +92,7 @@ Los identificadores son estables: no se renumeran.
 - **DR-37 (Reprogramación):** se modifica la misma reserva (inicio, bloques o recurso del mismo calendario) de forma atómica y se audita. Cambiar de calendario requiere cancelar y crear.
 - **DR-49 (Edición sin mover):** mientras la reserva esté `confirmed`, quien puede cambiarla puede editar el cliente o asunto y los campos extra. No cambia el cupo, por lo que no aplica la ventana de cambio. Exige versión (DR-39) y queda auditada. Una reserva en estado terminal no se edita.
 - **DR-45 (Flujo del día):** en calendarios que lo activan, una reserva `confirmed` puede marcar llegada (el día local de la reserva) y luego inicio de atención; iniciar sin llegada registra ambas. Las marcas no cambian el estado, se pueden deshacer mientras siga `confirmed` y quedan auditadas. Con la atención iniciada no se reprograma ni cancela; reprogramar borra la llegada.
-- **DR-38 (Anticipación):** no se crean ni mueven reservas al pasado. Excepción: `admin`, `supervisor` y `operator` pueden tomar el cupo en curso mientras no termine su primer bloque. La anticipación mínima y el horizonte máximo del calendario aplican a `operator` y `requester`.
+- **DR-38 (Anticipación):** no se crean ni mueven reservas al pasado. Excepción: `admin`, `supervisor` y `operator` pueden tomar el cupo en curso mientras no termine su primer bloque. La anticipación mínima y el horizonte máximo del calendario aplican a `operator` y `requester`. El horizonte se cuenta en días locales del recurso e incluye el último.
 
 ### 3.6 Cancelación y reprogramación
 

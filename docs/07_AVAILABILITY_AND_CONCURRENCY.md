@@ -25,7 +25,7 @@ Con bloque de 60 minutos y margen de 15, una grilla cada 60 deja huecos inútile
 
 ### Próximo cupo disponible
 
-Usa el mismo motor: avanza por tramos de hasta 31 días desde la fecha pedida, dentro del horizonte del calendario, y devuelve los 5 primeros cupos entre los recursos activos. Si coinciden en hora, ordena por nombre del recurso.
+Usa el mismo motor: calcula los cupos de cada recurso a medida que se necesitan, desde la fecha pedida y dentro del horizonte del calendario, los mezcla por hora y se detiene en los 5 primeros. El horizonte acota la búsqueda también para `admin` y `supervisor`. Si coinciden en hora, ordena por nombre del recurso.
 
 ### Conversión de límites
 

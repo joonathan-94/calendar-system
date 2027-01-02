@@ -31,7 +31,7 @@
 | `GET /calendars/{id}/fields` | `catalog.read` |
 | `PUT /calendars/{id}/fields` | `catalog.manage` |
 | `GET, PUT /resources/{id}/availability` | `catalog.read` / `availability.manage` |
-| `GET /availability-blocks` | `bookings.read_all` |
+| `GET /availability-blocks?from&to` | `bookings.read_all` |
 | `POST /availability-blocks`, `DELETE /availability-blocks/{id}` | `availability.manage` |
 | `GET /calendars/{id}/slots?from&to&blocks&resource_id` | `slots.read` |
 | `GET /calendars/{id}/next-slots?from&blocks&resource_id` | `slots.read` |
@@ -61,6 +61,10 @@ Con una contraseña temporal solo se permiten `GET /auth/me`, `POST /auth/passwo
 `PUT /calendars/{id}/resources` recibe la lista completa de recursos del calendario: agrega los que falten y desactiva los que ya no estén.
 
 `PUT /resources/{id}/availability` reemplaza la semana completa. Cada tramo lleva `weekday` (1 es lunes), `start_minute` y `end_minute`, en minutos de la hora local; 1440 es la medianoche final.
+
+`GET /availability-blocks` devuelve los bloqueos que tocan el rango `from`–`to`; ambos son opcionales. `POST` recibe `resource_ids` (nulo: toda la empresa) y crea un bloqueo por recurso en una transacción. Las horas van en minutos locales, o ambas nulas para días completos.
+
+`GET /calendars/{id}/slots` y `/next-slots` devuelven `{items}` con `resource_id`, `timezone`, `start_at` y `end_at`, en orden de hora y luego de nombre del recurso. Los instantes llevan el offset del recurso. `from` y `to` son fechas locales inclusive, con un máximo de 31 días. Un calendario inactivo, o un recurso que no lo atiende, responde `NOT_FOUND`.
 
 `POST /calendars/from-template` recibe la plantilla, el nombre del calendario, los recursos existentes que se usarán (`resource_ids`), los nombres de los nuevos (`new_resources`) y su ubicación. Exige al menos un recurso y crea todo en una transacción.
 
