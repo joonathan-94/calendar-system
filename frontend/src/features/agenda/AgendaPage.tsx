@@ -217,8 +217,8 @@ export function AgendaPage({ me }: { me: Me }) {
             </Button>
             <IconButton icon="right" label={t.next[view]} onClick={() => go(addDays(day, jump))} />
           </div>
-          <div className="grid min-w-0 flex-1 basis-72 grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="col-span-2 sm:col-span-1">
+          <div className="grid min-w-0 flex-1 basis-[34rem] grid-cols-[repeat(auto-fit,minmax(min(8.5rem,100%),1fr))] gap-3">
+            <div className="col-span-full sm:col-span-1">
               <Field
                 id="day"
                 type="date"

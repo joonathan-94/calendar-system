@@ -13,6 +13,7 @@ import { useMediaQuery } from '../shared/ui/media'
 import { Toaster } from '../shared/ui/toast'
 import { ErrorBoundary } from './ErrorBoundary'
 import { HelpPanel } from './pages'
+import { ReadingMenu } from './ReadingMenu'
 import { Brand, Drawer, HelpButton, Sidebar } from './Sidebar'
 import { UserMenu } from './UserMenu'
 
@@ -113,6 +114,13 @@ export function Layout({
     />
   )
 
+  const reading = (
+    <ReadingMenu
+      placement="top-full right-2 mt-2 origin-top-right sm:right-0"
+      className="pressable hover:bg-hover focus-visible:outline-accent inline-flex size-11 shrink-0 items-center justify-center rounded-[10px] focus-visible:outline-2 pointer-fine:size-10"
+    />
+  )
+
   return (
     <>
       <a
@@ -144,16 +152,17 @@ export function Layout({
                 aria-expanded={menuOpen}
                 onClick={() => setMenuOpen(true)}
               />
-              <div className="min-w-0 flex-1">
+              <div className="@container min-w-0 flex-1">
                 <Brand me={me} />
               </div>
+              {reading}
               {helpIcon}
               <UserMenu me={me} compact placement="top-full right-0 mt-2 origin-top-right" />
             </header>
           )}
           {!me && (
             <header
-              className={`flex items-center justify-between gap-3 p-4 print:hidden ${bare ? 'absolute inset-x-0 top-0 z-10' : ''}`}
+              className={`flex items-center justify-between gap-3 p-4 print:hidden ${bare ? 'absolute inset-x-0 top-0 z-10' : 'relative'}`}
             >
               {bare ? (
                 <span />
@@ -167,7 +176,8 @@ export function Layout({
                 </Link>
               )}
               {me === null && (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1 sm:gap-2">
+                  {reading}
                   {helpIcon}
                   <ThemeSelector compact />
                 </div>

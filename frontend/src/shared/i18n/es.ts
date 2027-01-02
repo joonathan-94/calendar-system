@@ -7,6 +7,13 @@ export const texts = {
     dark: 'Oscuro',
     system: 'Sistema',
   },
+  reading: {
+    title: 'Lectura y colores',
+    hint: 'Se recuerda en este navegador.',
+    size: { label: 'Tamaño de letra', normal: 'Normal', large: 'Grande', xlarge: 'Muy grande' },
+    tone: { label: 'Colores', normal: 'Estándar', warm: 'Cálidos' },
+    contrast: { label: 'Contraste', normal: 'Normal', high: 'Alto' },
+  },
   loading: 'Cargando…',
   colors: {
     blue: 'Azul',

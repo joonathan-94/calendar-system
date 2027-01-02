@@ -3,6 +3,7 @@ import { useLocation } from 'react-router'
 
 import type { Me } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
+import { ReadingSettings } from '../../shared/theme/ReadingSettings'
 import { ThemeSelector } from '../../shared/theme/ThemeSelector'
 import { Avatar, Page, Section } from '../../shared/ui/layout'
 import { PasswordForm } from './PasswordForm'
@@ -47,6 +48,11 @@ export function AccountPage({ me }: { me: Me }) {
       <Section title={texts.theme.label} hint={texts.theme.hint}>
         <div className="max-w-xs">
           <ThemeSelector />
+        </div>
+      </Section>
+      <Section title={texts.reading.title}>
+        <div className="max-w-sm">
+          <ReadingSettings />
         </div>
       </Section>
     </Page>

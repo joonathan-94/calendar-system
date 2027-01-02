@@ -6,9 +6,11 @@ import { BrowserRouter } from 'react-router'
 import { App } from './app/App'
 import { createQueryClient } from './app/queryClient'
 import './index.css'
+import { loadReading } from './shared/theme/reading'
 import { loadTheme } from './shared/theme/theme'
 
 loadTheme()
+loadReading()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

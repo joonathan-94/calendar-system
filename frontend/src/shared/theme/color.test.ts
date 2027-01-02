@@ -52,6 +52,23 @@ describe('TC-BRAND: color legible', () => {
     }
   })
 
+  it.each([
+    [":root[data-tone='warm'][data-theme='light']", ['#f0eadc', '#f9f5ea']],
+    [":root[data-tone='warm'][data-theme='dark']", ['#16130f', '#28231b']],
+    [':root,\n[data-theme', ['#eef1f6', '#fbfcfe']],
+    ["  [data-theme='dark'] {", ['#0e131d', '#1e2534']],
+  ])('el texto de %s se lee sobre sus fondos', (selector, surfaces) => {
+    const start = css.indexOf(selector)
+    const block = css.slice(start, css.indexOf('}', start))
+    for (const name of ['text', 'muted']) {
+      const color = new RegExp(`--${name}: (#\\w{6});`).exec(block)![1]!
+      for (const surface of surfaces) {
+        expect(block).toContain(surface)
+        expect(contrast(color, surface)).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+
   it('no permite que la marca cambie los colores de estado', () => {
     for (const name of ['ok', 'danger']) {
       for (const [, value] of css.matchAll(new RegExp(`--${name}: (.+);`, 'g'))) {

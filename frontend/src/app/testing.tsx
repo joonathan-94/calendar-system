@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { vi } from 'vitest'
 
 import type { Branding, Me } from '../shared/api/client'
+import { loadReading } from '../shared/theme/reading'
 import { loadTheme } from '../shared/theme/theme'
 import { App } from './App'
 import { createQueryClient } from './queryClient'
@@ -51,6 +52,7 @@ export function renderApp(path = '/') {
 export function startApp() {
   localStorage.clear()
   loadTheme()
+  loadReading()
   delete document.documentElement.dataset.theme
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query.includes('reduce'),

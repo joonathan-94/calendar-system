@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import { useLogout } from '../features/session/session'
@@ -8,6 +7,7 @@ import { ThemeSelector } from '../shared/theme/ThemeSelector'
 import { RequestError } from '../shared/ui/controls'
 import { Icon } from '../shared/ui/Icon'
 import { Avatar } from '../shared/ui/layout'
+import { usePopover } from '../shared/ui/popover'
 
 const t = texts.nav
 const ITEM =
@@ -25,29 +25,7 @@ export function UserMenu({
   placement: string
 }) {
   const logout = useLogout(me.csrf_token)
-  const [open, setOpen] = useState(false)
-  const root = useRef<HTMLDivElement>(null)
-  const button = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const closeOutside = ({ target }: Event) => {
-      if (!root.current?.contains(target as Node)) setOpen(false)
-    }
-    const closeOnEscape = ({ key }: KeyboardEvent) => {
-      if (key !== 'Escape') return
-      setOpen(false)
-      button.current?.focus()
-    }
-    document.addEventListener('pointerdown', closeOutside)
-    document.addEventListener('focusin', closeOutside)
-    document.addEventListener('keydown', closeOnEscape)
-    return () => {
-      document.removeEventListener('pointerdown', closeOutside)
-      document.removeEventListener('focusin', closeOutside)
-      document.removeEventListener('keydown', closeOnEscape)
-    }
-  }, [open])
+  const { open, setOpen, root, button } = usePopover()
 
   const close = () => setOpen(false)
   const role = texts.roles[me.user.role]
