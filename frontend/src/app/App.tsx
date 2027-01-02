@@ -4,6 +4,7 @@ import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-route
 
 import { AccountPage } from '../features/account/AccountPage'
 import { PasswordForm } from '../features/account/PasswordForm'
+import { AgendaPage } from '../features/agenda/AgendaPage'
 import { AffectedPage } from '../features/bookings/AffectedPage'
 import { BookingPage } from '../features/bookings/BookingPage'
 import { BookingsPage } from '../features/bookings/BookingsPage'
@@ -50,6 +51,7 @@ function UserMenu({ me }: { me: Me }) {
     <nav aria-label={texts.nav.main} className="flex flex-wrap items-center gap-3">
       {!me.user.must_change_password && (
         <>
+          {can('bookings.read_all') && link('/agenda', texts.nav.agenda)}
           {can('bookings.read_own') && link('/reservas', texts.nav.bookings)}
           {can('catalog.manage') && link('/admin/calendarios', texts.nav.calendars)}
           {can('availability.manage') && link('/admin/recursos', texts.nav.resources)}
@@ -81,7 +83,7 @@ function Layout({ me, children }: { me?: Me | null; children: ReactNode }) {
   return (
     <>
       <header className="border-line bg-surface border-b print:hidden">
-        <div className="mx-auto max-w-3xl space-y-3 p-4">
+        <div className={`space-y-3 p-4 ${me ? '' : 'mx-auto max-w-3xl'}`}>
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <BrandName company={me?.company.name} />
@@ -105,7 +107,12 @@ function Layout({ me, children }: { me?: Me | null; children: ReactNode }) {
         </div>
       </header>
       <div className="lg:flex">
-        <main className="mx-auto w-full max-w-3xl min-w-0 p-4">{children}</main>
+        <main
+          // La agenda aprovecha todo el ancho para sus columnas.
+          className={`mx-auto w-full min-w-0 p-4 ${pathname === '/agenda' ? '' : 'max-w-3xl'}`}
+        >
+          {children}
+        </main>
         {helpOpen && <HelpPanel me={me ?? null} screen={pathname} onClose={closeHelp} />}
       </div>
     </>
@@ -166,11 +173,14 @@ function SessionRoutes() {
       </Layout>
     )
   }
-  const home = me.permissions.includes('bookings.read_own') ? '/reservas' : '/cuenta'
+  const home = me.permissions.includes('bookings.read_all')
+    ? '/agenda'
+    : me.permissions.includes('bookings.read_own')
+      ? '/reservas'
+      : '/cuenta'
   return (
     <Layout me={me}>
       <Routes>
-        {/* Hasta que exista la agenda, las reservas son la página de inicio. */}
         {['/', '/login'].map((path) => (
           <Route key={path} path={path} element={<Navigate to={home} replace />} />
         ))}
@@ -182,7 +192,10 @@ function SessionRoutes() {
           </>
         )}
         {me.permissions.includes('bookings.read_all') && (
-          <Route path="/reservas/afectadas" element={<AffectedPage />} />
+          <>
+            <Route path="/agenda" element={<AgendaPage me={me} />} />
+            <Route path="/reservas/afectadas" element={<AffectedPage />} />
+          </>
         )}
         {me.permissions.includes('bookings.create') && (
           <Route path="/reservas/nueva" element={<NewBookingPage me={me} />} />

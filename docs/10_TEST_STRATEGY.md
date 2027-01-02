@@ -42,6 +42,7 @@ La prueba verifica primero que la versión en uso de `tzdata` tenga esas transic
 - Un `requester` que usa identificadores de reservas ajenas recibe `404`.
 - Un cambio de rol o una desactivación cierra las sesiones.
 - Matriz de `04` recorrida de forma parametrizada: en F2, cada rol contra cada permiso; después, cada fase agrega sus endpoints.
+- La búsqueda y la agenda respetan lo que cada persona puede ver.
 - `viewer` nunca recibe campos no marcados; `requester` no ve detalles ajenos.
 - CSRF, sesión expirada o revocada, bloqueo por intentos.
 - DR-42: no se desactiva al último `admin`, tampoco con dos desactivaciones simultáneas.
@@ -81,9 +82,10 @@ La prueba verifica primero que la versión en uso de `tzdata` tenga esas transic
 - Con movimiento reducido no hay desplazamientos ni revelados.
 - Sin soporte de View Transitions, el tema cambia igualmente.
 - El contraste AA se verifica en ambos temas.
+- Agenda: cada reserva aparece en el día local de su recurso, y un recurso compartido no parece libre al filtrar por calendario.
 
 ### E2E
-Ingreso, crear, reprogramar, cancelar, flujo del día y vista de sala en Chromium, Firefox y WebKit, con tamaños de escritorio y teléfono. El tamaño de teléfono se emula. **Limitación conocida:** WebKit aproxima Safari pero no lo reemplaza, y por ahora no se prueba en dispositivos reales.
+Ingreso, crear, reprogramar, cancelar, agenda, flujo del día y vista de sala en Chromium, Firefox y WebKit, con tamaños de escritorio y teléfono. El tamaño de teléfono se emula. **Limitación conocida:** WebKit aproxima Safari pero no lo reemplaza, y por ahora no se prueba en dispositivos reales.
 
 ## 3. Criterio de aceptación
 

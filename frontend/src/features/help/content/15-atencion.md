@@ -4,7 +4,7 @@ permiso: bookings.close
 pantallas: /reservas/:id
 ---
 
-Al abrir una reserva, el botón destacado es el siguiente paso. Así todo el equipo sabe quién llegó y a quién se está atendiendo.
+Al abrir una reserva, el botón destacado es el siguiente paso. Así todo el equipo sabe quién llegó y a quién se está atendiendo. Los mismos pasos están en la [agenda](agenda).
 
 ## El día de la reserva
 

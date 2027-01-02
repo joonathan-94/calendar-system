@@ -31,6 +31,7 @@ from app.modules.bookings.infrastructure import (
     Booking,
     BookingEvent,
     get_visible,
+    mentions,
     require_visible,
     visible_bookings,
 )
@@ -40,6 +41,8 @@ from app.modules.identity.domain import Actor, Permission
 from app.modules.settings.infrastructure import CompanySettings
 
 MAX_LIST_DAYS = 62
+# Buscar por texto devuelve pocas: se permite un rango más amplio.
+MAX_SEARCH_DAYS = 366
 SentForm = Mapping[str, FieldValue | None]
 
 
@@ -51,6 +54,7 @@ class BookingFilter:
     status: BookingStatus | None
     limit: int
     offset: int
+    text: str | None = None
 
 
 @dataclass(frozen=True)
@@ -81,8 +85,10 @@ class BookingService:
     clock: Clock
 
     def list(self, actor: Actor, search: BookingFilter) -> tuple[Sequence[Booking], int]:
-        if not 0 <= (search.last - search.first).days < MAX_LIST_DAYS:
-            raise AppError(422, "VALIDATION_ERROR", f"Pida de 1 a {MAX_LIST_DAYS} días")
+        words = (search.text or "").split()
+        limit = MAX_SEARCH_DAYS if words else MAX_LIST_DAYS
+        if not 0 <= (search.last - search.first).days < limit:
+            raise AppError(422, "VALIDATION_ERROR", f"Pida de 1 a {limit} días")
         with self.sessions() as db:
             timezone = ZoneInfo(db.get_one(CompanySettings, 1).timezone)
             query = visible_bookings(actor).where(
@@ -91,6 +97,7 @@ class BookingService:
             )
             if search.status is not None:
                 query = query.where(Booking.status == search.status)
+            query = query.where(*(mentions(word) for word in words))
             ids = query.with_only_columns(Booking.id).subquery()
             total = db.scalar(select(func.count()).select_from(ids)) or 0
             page = query.order_by(Booking.start_at, Booking.id)

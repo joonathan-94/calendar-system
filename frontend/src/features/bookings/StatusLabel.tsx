@@ -9,26 +9,31 @@ const LOOK: Record<BookingStatus, [icon: string, color: string]> = {
   cancelled: ['×', 'var(--cal-gray)'],
 }
 
-/** Estado y, mientras siga confirmada, su avance del día. */
-export function StatusLabel({
-  booking: { status, arrived_at, service_started_at },
-}: {
-  booking: Pick<Booking, 'status' | 'arrived_at' | 'service_started_at'>
-}) {
-  const [icon, color] = LOOK[status]
-  const progress =
-    status === 'confirmed' &&
-    (service_started_at ? texts.attention.inService : arrived_at && texts.attention.arrived)
+type Progress = Pick<Booking, 'status' | 'arrived_at' | 'service_started_at'>
+
+export const statusLook = ({ status }: Progress) => LOOK[status]
+
+/** El avance del día, mientras siga confirmada. */
+export function progressOf({ status, arrived_at, service_started_at }: Progress) {
+  if (status !== 'confirmed') return null
+  // El selector U+FE0E evita que se dibuje como emoji.
+  if (service_started_at) return { icon: '▶\uFE0E', text: texts.attention.inService }
+  return arrived_at ? { icon: '→', text: texts.attention.arrived } : null
+}
+
+export function StatusLabel({ booking }: { booking: Progress }) {
+  const [icon, color] = statusLook(booking)
+  const progress = progressOf(booking)
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex flex-wrap items-center gap-x-1.5">
       <span aria-hidden="true" className="font-bold" style={{ color }}>
         {icon}
       </span>
-      {texts.bookings.statuses[status]}
+      {texts.bookings.statuses[booking.status]}
       {progress && (
         <span className="font-medium">
-          <span aria-hidden="true">{service_started_at ? '▶' : '→'} </span>
-          {progress}
+          <span aria-hidden="true">{progress.icon} </span>
+          {progress.text}
         </span>
       )}
     </span>

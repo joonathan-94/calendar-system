@@ -29,6 +29,8 @@ F4 agregó la pantalla `/cupos` para consultar disponibilidad. F5 la reemplaza p
 
 F5 se entrega en dos PR: **reservas** (RF-11, RF-13, RF-14, RF-16) y **flujo del día, cierre, confirmación y reservas afectadas** (RF-15, RF-24, RF-27 y lo pendiente de RF-04 y RF-06 a RF-08). Los botones del flujo del día están en el detalle de la reserva; F6 los lleva a la agenda.
 
+F6 se entrega en dos PR: **agenda y búsqueda** (RF-12, RF-18) y **vista de sala, animaciones y accesibilidad** (RF-17, RNF-01, RNF-02, RNF-03, RNF-11).
+
 ### Requisitos por fase
 
 | Fase | Funcionales | No funcionales |
@@ -49,8 +51,6 @@ Partes que se completan en F5, porque necesitan reservas:
 - Descontar reservas de los cupos (RF-10, RF-26). El motor ya las recibe y se prueba con ellas en F4.
 - Validar los valores de los campos extra (TC-FORM).
 - Comprobar que cada plantilla permite reservar (TC-CAT).
-
-**Por resolver al iniciar F6:** una semana con 20 recursos puede superar el máximo de 100 elementos por página de `GET /bookings`. Hay que definir cómo obtiene la agenda el rango completo.
 
 ## 2. Después del MVP (sin compromiso)
 

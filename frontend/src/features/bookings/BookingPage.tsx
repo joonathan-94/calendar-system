@@ -13,6 +13,7 @@ import { History } from './History'
 import { Share } from './Share'
 import { StatusLabel } from './StatusLabel'
 import {
+  formatAnswer,
   isOutdated,
   needsOtherSlot,
   toExtraData,
@@ -43,10 +44,8 @@ function confirmation(me: Me, booking: Booking): string {
 }
 
 function answer({ type, options }: CalendarField, value: unknown): string {
-  if (type === 'boolean') return value === true ? t.yes : t.no
-  if (type === 'date') return formatDay(String(value))
   const option = options?.find((item) => item.value === value)
-  return option?.label ?? String(value)
+  return option?.label ?? formatAnswer(type, value)
 }
 
 function Actions({ children }: { children: ReactNode }) {
@@ -384,6 +383,14 @@ function Details({
             <Button variant="secondary" onClick={() => void navigate('/reservas')}>
               {t.toList}
             </Button>
+            {me.permissions.includes('bookings.read_all') && (
+              <Button
+                variant="secondary"
+                onClick={() => void navigate(`/agenda?dia=${booking.start_at.slice(0, 10)}`)}
+              >
+                {t.toAgenda}
+              </Button>
+            )}
           </Actions>
         </div>
       </Card>

@@ -600,10 +600,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Agenda
+         * @description Con `calendar_id`, incluye también lo que otros calendarios ocupan en sus recursos.
+         */
+        get: operations["read_agenda_api_v1_agenda_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AgendaBookingOut
+         * @description Los instantes llevan el offset de la zona del recurso.
+         */
+        AgendaBookingOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Calendar Id
+             * Format: uuid
+             */
+            calendar_id: string;
+            /** Calendar Name */
+            calendar_name: string;
+            /** Calendar Color */
+            calendar_color: string;
+            /**
+             * Resource Id
+             * Format: uuid
+             */
+            resource_id: string;
+            /** Subject */
+            subject: string;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            status: components["schemas"]["BookingStatus"];
+            /** Version */
+            version: number;
+            /** Arrived At */
+            arrived_at: string | null;
+            /** Service Started At */
+            service_started_at: string | null;
+            /** Steps */
+            steps: components["schemas"]["Step"][];
+            /**
+             * Summary
+             * @description Campos marcados para la tarjeta
+             */
+            summary: components["schemas"]["SummaryOut"][];
+            /**
+             * Affected
+             * @description Quedó fuera del horario o en un bloqueo (DR-36)
+             */
+            affected: boolean;
+        };
+        /**
+         * AgendaOut
+         * @description Sin las canceladas. Los recursos van por ubicación y nombre; las reservas, por hora.
+         */
+        AgendaOut: {
+            /** Resources */
+            resources: components["schemas"]["AgendaResourceOut"][];
+            /** Blocks */
+            blocks: components["schemas"]["BlockOut"][];
+            /** Bookings */
+            bookings: components["schemas"]["AgendaBookingOut"][];
+        };
+        /**
+         * AgendaResourceOut
+         * @description Con su horario semanal, para dibujar lo que está abierto.
+         */
+        AgendaResourceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Location */
+            location: string | null;
+            /** Timezone */
+            timezone: string;
+            /** Windows */
+            windows: components["schemas"]["WindowOut"][];
+        };
         /**
          * AssetKind
          * @enum {string}
@@ -1443,6 +1550,14 @@ export interface components {
              * @description La versión que la persona vio (DR-39)
              */
             version: number;
+        };
+        /** SummaryOut */
+        SummaryOut: {
+            /** Label */
+            label: string;
+            type: components["schemas"]["FieldType"];
+            /** Value */
+            value: string | number | boolean;
         };
         /** Template */
         Template: {
@@ -2707,6 +2822,8 @@ export interface operations {
                 /** @description Inclusive; hasta 62 días */
                 to: string;
                 status?: components["schemas"]["BookingStatus"] | null;
+                /** @description Cliente o asunto y formulario; permite hasta 366 días */
+                q?: string | null;
                 limit?: number;
                 offset?: number;
             };
@@ -2987,6 +3104,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_agenda_api_v1_agenda_get: {
+        parameters: {
+            query: {
+                /** @description Fecha local de cada recurso */
+                from: string;
+                /** @description Inclusive; hasta 7 días */
+                to: string;
+                calendar_id?: string | null;
+                resource_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgendaOut"];
                 };
             };
             /** @description Validation Error */

@@ -8,9 +8,10 @@ En **Reservas** están las próximas reservas. Quien solicita ve solo las suyas;
 
 ## Encontrar una reserva
 
-1. Cambie las fechas en **Desde** y **Hasta**, hasta 62 días.
-2. Si quiere, elija un **Estado**.
-3. Presione el nombre para abrirla.
+1. En **Buscar**, escriba un nombre, un asunto o un dato del formulario, como una patente. No importan las tildes ni las mayúsculas.
+2. Cambie las fechas en **Desde** y **Hasta**: hasta 62 días, o hasta un año si escribió algo en **Buscar**.
+3. Si quiere, elija un **Estado**.
+4. Presione el nombre para abrirla.
 
 ## Enviar la confirmación
 
@@ -39,6 +40,7 @@ El horario queda libre de inmediato. Una reserva cancelada no se puede recuperar
 
 ## Problemas frecuentes
 
+- No encuentra una reserva: la búsqueda solo mira las fechas elegidas. Amplíelas, o escriba menos palabras.
 - No aparecen los botones para cambiar o cancelar: la atención ya comenzó, o venció el plazo de ese calendario. Vencido el plazo, un supervisor o un administrador puede hacerlo. Los datos sí se pueden editar.
 - «Otra persona cambió esta reserva»: ya se muestran los datos actuales. Revíselos y repita su cambio si aún hace falta.
 - Necesita otro calendario: cancele y cree una reserva nueva.

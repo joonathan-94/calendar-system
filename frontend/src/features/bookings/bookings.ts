@@ -10,25 +10,32 @@ import {
   type BookingStatus,
   type BookingStep,
   type CalendarField,
+  type FieldType,
   type Me,
 } from '../../shared/api/client'
+import { formatDay } from '../../shared/dates'
+import { texts } from '../../shared/i18n/es'
 
 export const BOOKINGS_KEY = ['bookings']
 const itemKey = (id: string) => [...BOOKINGS_KEY, 'item', id]
 export const PAGE_SIZE = 50
 /** El servidor admite hasta 62 días por consulta. */
 export const MAX_DAYS = 62
+/** Con texto devuelve pocas, y admite un año. */
+export const MAX_SEARCH_DAYS = 366
 
 export type BookingSearch = {
   from: string
   to: string
   status: BookingStatus | ''
+  text: string
   offset: number
 }
 
-export function useBookings({ from, to, status, offset }: BookingSearch, enabled: boolean) {
+export function useBookings({ from, to, status, text, offset }: BookingSearch, enabled: boolean) {
   const query = new URLSearchParams({ from, to, limit: String(PAGE_SIZE), offset: String(offset) })
   if (status) query.set('status', status)
+  if (text) query.set('q', text)
   const path = `/bookings?${query}`
   return useQuery({
     queryKey: [...BOOKINGS_KEY, path],
@@ -90,7 +97,7 @@ export type BookingAction =
   | { kind: 'step'; step: BookingStep }
 
 /** Cambia, atiende o cancela la versión que se está viendo (DR-39). */
-export function useBookingAction(me: Me, { id, version }: Booking) {
+export function useBookingAction(me: Me, { id, version }: Pick<Booking, 'id' | 'version'>) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (action: BookingAction) => {
@@ -137,6 +144,12 @@ export const isOutdated = (error: Error | null) =>
     'BOOKING_INVALID_TRANSITION',
     'BOOKING_CHANGE_WINDOW_CLOSED',
   )
+
+/** Un dato del formulario como se lee; las listas ya traen su etiqueta. */
+export function formatAnswer(type: FieldType, value: unknown): string {
+  if (type === 'boolean') return value === true ? texts.bookings.yes : texts.bookings.no
+  return type === 'date' ? formatDay(String(value)) : String(value)
+}
 
 /** Lo escrito en el formulario, antes de convertirlo. */
 export type FormValues = { subject: string; extra: Record<string, string | boolean> }

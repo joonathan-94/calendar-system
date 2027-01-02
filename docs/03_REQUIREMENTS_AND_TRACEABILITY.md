@@ -69,7 +69,8 @@ Las cifras de RNF-06 son objetivos de diseño, no mediciones.
 | RF-09 | DR-27 a DR-30 | `/calendars/{id}/fields` | `calendar_fields` | TC-FORM |
 | RF-10 | DR-08, DR-09, DR-15, DR-35, DR-38, DR-44 | `/calendars/{id}/slots` | — (derivado) | TC-AVL, TC-DST |
 | RF-11 | DR-11 a DR-20, DR-26, DR-38, DR-44 | `POST /bookings` | `bookings`, `booking_events` | TC-BOOK, TC-CONC |
-| RF-12, RF-18 | DR-40 | `GET /bookings` | `bookings` | TC-SEC |
+| RF-12 | DR-36, DR-40, DR-41 | `GET /agenda` | `bookings` | TC-SEC, TC-UI |
+| RF-18 | DR-40 | `GET /bookings` | `bookings` | TC-SEC |
 | RF-13 | DR-23, DR-24, DR-37, DR-39, DR-49 | `PATCH /bookings/{id}` | `bookings`, `booking_events` | TC-BOOK, TC-CONC |
 | RF-14, RF-15 | DR-18, DR-21, DR-23, DR-24, DR-39, DR-45 | `/bookings/{id}/cancel`, `/complete`, `/no-show` | `bookings`, `booking_events` | TC-BOOK |
 | RF-16 | DR-22 | `/bookings/{id}/events` | `booking_events` | TC-BOOK |

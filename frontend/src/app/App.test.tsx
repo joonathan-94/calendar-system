@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type {
+  Agenda,
   AvailabilityBlock,
   Booking,
   Branding,
@@ -1003,6 +1004,157 @@ describe('catálogo', () => {
       // La ayuda es la de esta pantalla, no la de una reserva.
       await userEvent.click(screen.getByRole('button', { name: texts.help.title }))
       expect(screen.getByText('Reservas afectadas por un cambio')).toBeInTheDocument()
+    })
+
+    it('busca por texto al dejar de escribir', async () => {
+      const searches: URLSearchParams[] = []
+      const answer = vi.mocked(fetch).getMockImplementation()!
+      vi.mocked(fetch).mockImplementation((target, init) => {
+        const [path, query] = String(target).split('?')
+        if (path !== '/api/v1/bookings') return answer(target, init)
+        searches.push(new URLSearchParams(query))
+        return Promise.resolve(Response.json({ items: [], total: 0 }))
+      })
+      renderApp('/reservas')
+      expect(await screen.findByText(t.empty)).toBeInTheDocument()
+      await userEvent.type(screen.getByLabelText(new RegExp(`^${t.search}`)), ' muñoz ')
+      expect(await screen.findByText(t.notFound)).toBeInTheDocument()
+      expect(searches.map((query) => query.get('q'))).toEqual([null, 'muñoz'])
+
+      // Un rango de un año solo se admite con texto.
+      const from = screen.getByLabelText(t.from)
+      fireEvent.change(from, { target: { value: '2026-01-01' } })
+      fireEvent.change(screen.getByLabelText(t.to), { target: { value: '2026-12-31' } })
+      expect(screen.queryByText(t.range(366))).not.toBeInTheDocument()
+      await userEvent.clear(screen.getByLabelText(new RegExp(`^${t.search}`)))
+      expect(await screen.findByText(t.range(62))).toBeInTheDocument()
+    })
+
+    describe('agenda', () => {
+      const g = texts.agenda
+      const a = texts.attention
+      const shown: Agenda = {
+        resources: [
+          {
+            id: box.id,
+            name: 'Box 1',
+            location: null,
+            timezone: 'America/Santiago',
+            windows: [{ weekday: 4, start_minute: 540, end_minute: 780 }],
+          },
+        ],
+        blocks: [
+          {
+            id: '00000000-0000-0000-0000-0000000000b2',
+            resource_id: null,
+            starts_on: '2090-05-11',
+            ends_on: '2090-05-11',
+            start_minute: 720,
+            end_minute: 780,
+            reason: 'Inventario',
+          },
+        ],
+        bookings: [
+          {
+            ...booking,
+            steps: ['arrive', 'start'],
+            summary: [{ label: 'Urgente', type: 'boolean', value: true }],
+            affected: true,
+          },
+          {
+            ...booking,
+            id: '00000000-0000-0000-0000-0000000000d2',
+            calendar_id: '00000000-0000-0000-0000-0000000000c2',
+            calendar_name: 'Peluquería',
+            subject: 'Sol',
+            start_at: '2090-05-11T10:00:00-04:00',
+            end_at: '2090-05-11T10:30:00-04:00',
+            steps: [],
+            summary: [],
+            affected: false,
+          },
+        ],
+      }
+      const day = 'GET /api/v1/agenda?from=2090-05-11&to=2090-05-11'
+
+      beforeEach(() => {
+        permissions = [...permissions, 'bookings.read_all', 'bookings.close']
+        routes[day] = () => Response.json(shown)
+        routes[`${day}&calendar_id=${calendar.id}`] = routes[day]
+      })
+
+      it('registra el siguiente paso desde la lista y lo deshace', async () => {
+        record(`POST ${url}/arrive`, () =>
+          Response.json({ ...booking, version: 4, steps: ['start', 'undo-step'] }),
+        )
+        record(`POST ${url}/undo-step`, () =>
+          Response.json({ ...booking, version: 5, steps: ['arrive', 'start'] }),
+        )
+        renderApp('/agenda?dia=2090-05-11')
+        expect(
+          await screen.findByText(`${g.blocked('Inventario')}`, { exact: false }),
+        ).toBeVisible()
+        expect(screen.getByText(g.affected)).toBeInTheDocument()
+        expect(screen.getByText('Urgente:').parentElement).toHaveTextContent('Urgente: Sí')
+        // Solo el paso natural: lo demás se hace en el detalle.
+        expect(screen.queryByRole('button', { name: /^Iniciar atención/ })).not.toBeInTheDocument()
+        await userEvent.click(screen.getByRole('button', { name: `${a.steps.arrive}: Luna` }))
+        expect(await screen.findByText(a.done.arrive)).toBeInTheDocument()
+        await userEvent.click(screen.getByRole('button', { name: a.steps['undo-step'] }))
+        expect(await screen.findByText(a.done['undo-step'])).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: a.steps['undo-step'] })).not.toBeInTheDocument()
+        expect(sent.map(([, body]) => body)).toEqual([{ version: 3 }, { version: 4 }])
+      })
+
+      it('en la lista de un calendario omite las de otros', async () => {
+        renderApp(`/agenda?dia=2090-05-11&calendario=${calendar.id}`)
+        expect(await screen.findByRole('link', { name: 'Luna' })).toBeInTheDocument()
+        expect(screen.queryByRole('link', { name: 'Sol' })).not.toBeInTheDocument()
+      })
+
+      it('en pantalla ancha abre la reserva desde su columna y confirma el término', async () => {
+        vi.stubGlobal('matchMedia', (query: string) => ({
+          matches: /reduce|min-width/.test(query),
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }))
+        shown.bookings[0]!.steps = ['complete', 'undo-step']
+        record(`POST ${url}/complete`, () =>
+          Response.json({ ...booking, status: 'completed', version: 4, steps: [] }),
+        )
+        renderApp(`/agenda?dia=2090-05-11&calendario=${calendar.id}`)
+        const column = within(await screen.findByRole('region', { name: 'Box 1' }))
+        // El recurso compartido no parece libre.
+        expect(
+          column.getByRole('button', { name: /^10:00 – 10:30.*Sol.*Peluquería/ }),
+        ).toBeVisible()
+        await userEvent.click(column.getByRole('button', { name: /^09:00 – 09:30.*Luna/ }))
+        const dialog = within(screen.getByRole('dialog', { name: 'Luna' }))
+        await userEvent.click(dialog.getByRole('button', { name: /^Terminar/ }))
+        expect(sent).toEqual([])
+        await userEvent.click(dialog.getByRole('button', { name: a.confirmSubmit.complete }))
+        expect(await screen.findByText(a.done.complete)).toBeInTheDocument()
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      })
+
+      it('es la página de inicio y precarga la nueva reserva', async () => {
+        vi.mocked(fetch).mockImplementation(
+          ((answer) => (target: RequestInfo | URL, init?: RequestInit) =>
+            String(target).startsWith('/api/v1/agenda')
+              ? Promise.resolve(Response.json({ ...shown, bookings: [] }))
+              : answer(target, init))(vi.mocked(fetch).getMockImplementation()!),
+        )
+        renderApp('/')
+        expect(await screen.findByRole('heading', { name: g.title })).toBeInTheDocument()
+        fireEvent.change(screen.getByLabelText(texts.slots.date), {
+          target: { value: '2090-05-11' },
+        })
+        await userEvent.selectOptions(await screen.findByLabelText(texts.slots.resource), 'Box 1')
+        await userEvent.click(screen.getByRole('button', { name: t.create }))
+        expect(await screen.findByLabelText(texts.slots.date)).toHaveValue('2090-05-11')
+        await vi.waitFor(() => expect(asked.length).toBeGreaterThan(0))
+        expect(asked[0]!.get('resource_id')).toBe(box.id)
+      })
     })
 
     it.each([

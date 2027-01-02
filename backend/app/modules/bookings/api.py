@@ -41,6 +41,9 @@ Subject = Annotated[
 Reason = Annotated[
     str, StringConstraints(strip_whitespace=True, max_length=160, pattern=NO_CONTROL)
 ]
+SearchText = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=120, pattern=NO_CONTROL)
+]
 # Acota los instantes para que la aritmética nunca se salga del calendario.
 Instant = Annotated[
     AwareDatetime,
@@ -181,10 +184,14 @@ def list_bookings(
     first: Annotated[Day, Query(alias="from", description="Fecha en la zona de la empresa")],
     last: Annotated[Day, Query(alias="to", description="Inclusive; hasta 62 días")],
     status: BookingStatus | None = None,
+    text: Annotated[
+        SearchText | None,
+        Query(alias="q", description="Cliente o asunto y formulario; permite hasta 366 días"),
+    ] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> BookingListOut:
-    items, total = service.list(actor, BookingFilter(first, last, status, limit, offset))
+    items, total = service.list(actor, BookingFilter(first, last, status, limit, offset, text))
     return BookingListOut(items=[_output(item, session, service) for item in items], total=total)
 
 

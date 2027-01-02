@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { matchPath } from 'react-router'
 
 import type { Me } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
 import { Button } from '../../shared/ui/controls'
+import { useMediaQuery } from '../../shared/ui/media'
 import { ArticleBody, type LinkTo } from './ArticleBody'
 import { ArticleIndex } from './ArticleIndex'
 import { readableArticles } from './articles'
@@ -12,17 +13,6 @@ import { readableArticles } from './articles'
 const WIDE = '(min-width: 64rem)'
 const LINK =
   'text-accent focus-visible:outline-accent inline-flex min-h-11 items-center text-left underline focus-visible:outline-2'
-
-function useWideScreen(): boolean {
-  return useSyncExternalStore(
-    (listener) => {
-      const media = window.matchMedia(WIDE)
-      media.addEventListener('change', listener)
-      return () => media.removeEventListener('change', listener)
-    },
-    () => window.matchMedia(WIDE).matches,
-  )
-}
 
 /**
  * Ayuda de la pantalla actual. En pantallas anchas es un panel al costado que deja
@@ -47,7 +37,7 @@ export function HelpPanel({
       )?.slug,
   )
   const article = readable.find((candidate) => candidate.slug === slug)
-  const wide = useWideScreen()
+  const wide = useMediaQuery(WIDE)
   const dialog = useRef<HTMLDialogElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
 

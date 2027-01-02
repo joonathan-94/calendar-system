@@ -1699,6 +1699,26 @@
             }
           },
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cliente o asunto y formulario; permite hasta 366 días",
+              "title": "Q"
+            },
+            "description": "Cliente o asunto y formulario; permite hasta 366 días"
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -2132,10 +2152,292 @@
           }
         }
       }
+    },
+    "/api/v1/agenda": {
+      "get": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Read Agenda",
+        "description": "Con `calendar_id`, incluye también lo que otros calendarios ocupan en sus recursos.",
+        "operationId": "read_agenda_api_v1_agenda_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha local de cada recurso",
+              "title": "From"
+            },
+            "description": "Fecha local de cada recurso"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Inclusive; hasta 7 días",
+              "title": "To"
+            },
+            "description": "Inclusive; hasta 7 días"
+          },
+          {
+            "name": "calendar_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Calendar Id"
+            }
+          },
+          {
+            "name": "resource_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AgendaBookingOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "calendar_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Calendar Id"
+          },
+          "calendar_name": {
+            "type": "string",
+            "title": "Calendar Name"
+          },
+          "calendar_color": {
+            "type": "string",
+            "title": "Calendar Color"
+          },
+          "resource_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Resource Id"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start At"
+          },
+          "end_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BookingStatus"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "arrived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrived At"
+          },
+          "service_started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Started At"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "summary": {
+            "items": {
+              "$ref": "#/components/schemas/SummaryOut"
+            },
+            "type": "array",
+            "title": "Summary",
+            "description": "Campos marcados para la tarjeta"
+          },
+          "affected": {
+            "type": "boolean",
+            "title": "Affected",
+            "description": "Quedó fuera del horario o en un bloqueo (DR-36)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "calendar_id",
+          "calendar_name",
+          "calendar_color",
+          "resource_id",
+          "subject",
+          "start_at",
+          "end_at",
+          "status",
+          "version",
+          "arrived_at",
+          "service_started_at",
+          "steps",
+          "summary",
+          "affected"
+        ],
+        "title": "AgendaBookingOut",
+        "description": "Los instantes llevan el offset de la zona del recurso."
+      },
+      "AgendaOut": {
+        "properties": {
+          "resources": {
+            "items": {
+              "$ref": "#/components/schemas/AgendaResourceOut"
+            },
+            "type": "array",
+            "title": "Resources"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/BlockOut"
+            },
+            "type": "array",
+            "title": "Blocks"
+          },
+          "bookings": {
+            "items": {
+              "$ref": "#/components/schemas/AgendaBookingOut"
+            },
+            "type": "array",
+            "title": "Bookings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resources",
+          "blocks",
+          "bookings"
+        ],
+        "title": "AgendaOut",
+        "description": "Sin las canceladas. Los recursos van por ubicación y nombre; las reservas, por hora."
+      },
+      "AgendaResourceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/WindowOut"
+            },
+            "type": "array",
+            "title": "Windows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "location",
+          "timezone",
+          "windows"
+        ],
+        "title": "AgendaResourceOut",
+        "description": "Con su horario semanal, para dibujar lo que está abierto."
+      },
       "AssetKind": {
         "type": "string",
         "enum": [
@@ -4286,6 +4588,41 @@
           "version"
         ],
         "title": "StepIn"
+      },
+      "SummaryOut": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "type": {
+            "$ref": "#/components/schemas/FieldType"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "type",
+          "value"
+        ],
+        "title": "SummaryOut"
       },
       "Template": {
         "properties": {
