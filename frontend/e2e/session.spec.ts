@@ -21,9 +21,11 @@ async function mockSession(page: Page) {
     company: { name: 'Empresa Ficticia de Nombre Extenso', timezone: 'America/Santiago' },
     version: '0.1.0',
     csrf_token: 'x',
+    password_min_length: 12,
   })
   const unauthorized = (code: string) => ({ status: 401, json: { status: 401, code, title: '' } })
   await page.route('**/api/v1/branding', (route) => route.fulfill({ json: baseBranding }))
+  await page.route('**/api/v1/auth/sessions', (route) => route.fulfill({ json: { items: [] } }))
   await page.route('**/api/v1/auth/*', async (route) => {
     const action = route.request().url().split('/').pop()
     if (action === 'login') {

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { expectAccessible } from './accessibility'
 import { baseBranding } from './branding'
+import { calendarDefaults } from './defaults'
 import { goTo } from './menu'
 
 const RESOURCE = '00000000-0000-0000-0000-00000000000a'
@@ -65,6 +66,7 @@ async function mockCatalog(page: Page, calendars: Item[] = []) {
         company: { name: 'Empresa Ficticia', timezone: 'America/Santiago' },
         version: '0.1.0',
         csrf_token: 'x',
+        password_min_length: 12,
       })
     }
     if (path.endsWith('/availability')) {
@@ -72,6 +74,7 @@ async function mockCatalog(page: Page, calendars: Item[] = []) {
       if (resources[0]) resources[0].has_schedule = windows.length > 0
       return json({ windows })
     }
+    if (path === '/calendar-defaults') return json(calendarDefaults)
     if (path === '/calendar-templates') return json({ items: [template] })
     if (path.endsWith('/fields')) {
       if (method === 'PUT') {
