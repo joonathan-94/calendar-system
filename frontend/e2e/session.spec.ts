@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { expectAccessible } from './accessibility'
+import { baseBranding } from './branding'
 
 const PASSWORD = 'correcto caballo 42'
 
@@ -22,6 +23,7 @@ async function mockSession(page: Page) {
     csrf_token: 'x',
   })
   const unauthorized = (code: string) => ({ status: 401, json: { status: 401, code, title: '' } })
+  await page.route('**/api/v1/branding', (route) => route.fulfill({ json: baseBranding }))
   await page.route('**/api/v1/auth/*', async (route) => {
     const action = route.request().url().split('/').pop()
     if (action === 'login') {

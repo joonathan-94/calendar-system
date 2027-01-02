@@ -4,6 +4,8 @@ import type { FormEvent } from 'react'
 import { api, type Company, type Me } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
 import { Button, Card, Field, RequestError, Select } from '../../shared/ui/controls'
+import { AppearanceCard } from '../branding/AppearanceCard'
+import { BRANDING_KEY } from '../branding/branding'
 import { SESSION_KEY } from '../session/session'
 
 export function CompanyPage({ me }: { me: Me }) {
@@ -11,7 +13,10 @@ export function CompanyPage({ me }: { me: Me }) {
   const save = useMutation({
     mutationFn: (body: Company) =>
       api<Company>('PATCH', '/settings', { body, csrf: me.csrf_token }),
-    onSuccess: (company) => client.setQueryData<Me>(SESSION_KEY, { ...me, company }),
+    onSuccess: (company) => {
+      client.setQueryData<Me>(SESSION_KEY, { ...me, company })
+      void client.invalidateQueries({ queryKey: BRANDING_KEY })
+    },
   })
   const timezones = [
     ...new Set([me.company.timezone, ...Intl.supportedValuesOf('timeZone')]),
@@ -25,34 +30,37 @@ export function CompanyPage({ me }: { me: Me }) {
   }
 
   return (
-    <Card title={texts.company.title}>
-      <form onSubmit={submit} className="max-w-sm space-y-4">
-        <Field
-          id="name"
-          name="name"
-          label={texts.company.name}
-          defaultValue={me.company.name}
-          maxLength={120}
-        />
-        <Select
-          id="timezone"
-          name="timezone"
-          label={texts.company.timezone}
-          hint={texts.company.timezoneHint}
-          defaultValue={me.company.timezone}
-        >
-          {timezones.map((timezone) => (
-            <option key={timezone}>{timezone}</option>
-          ))}
-        </Select>
-        <RequestError error={save.error} />
-        <p role="status" className="text-ok">
-          {save.isSuccess ? texts.common.saved : ''}
-        </p>
-        <Button type="submit" aria-disabled={save.isPending}>
-          {save.isPending ? texts.common.saving : texts.common.save}
-        </Button>
-      </form>
-    </Card>
+    <div className="space-y-4">
+      <Card title={texts.company.title}>
+        <form onSubmit={submit} className="max-w-sm space-y-4">
+          <Field
+            id="name"
+            name="name"
+            label={texts.company.name}
+            defaultValue={me.company.name}
+            maxLength={120}
+          />
+          <Select
+            id="timezone"
+            name="timezone"
+            label={texts.company.timezone}
+            hint={texts.company.timezoneHint}
+            defaultValue={me.company.timezone}
+          >
+            {timezones.map((timezone) => (
+              <option key={timezone}>{timezone}</option>
+            ))}
+          </Select>
+          <RequestError error={save.error} />
+          <p role="status" className="text-ok">
+            {save.isSuccess ? texts.common.saved : ''}
+          </p>
+          <Button type="submit" aria-disabled={save.isPending}>
+            {save.isPending ? texts.common.saving : texts.common.save}
+          </Button>
+        </form>
+      </Card>
+      <AppearanceCard me={me} />
+    </div>
   )
 }

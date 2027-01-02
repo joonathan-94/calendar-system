@@ -2,10 +2,12 @@ import type { FormEvent } from 'react'
 
 import { texts } from '../../shared/i18n/es'
 import { Button, Card, RequestError, Field } from '../../shared/ui/controls'
+import { useBranding } from '../branding/branding'
 import { useLogin } from './session'
 
 export function LoginPage() {
   const login = useLogin()
+  const message = useBranding()?.login_message
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -17,6 +19,7 @@ export function LoginPage() {
   return (
     <div className="mx-auto max-w-sm">
       <Card title={texts.login.title}>
+        {message && <p className="mb-4 break-words whitespace-pre-line">{message}</p>}
         <form onSubmit={submit} className="space-y-4">
           <Field
             id="username"

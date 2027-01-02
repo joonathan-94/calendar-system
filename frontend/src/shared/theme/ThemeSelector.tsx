@@ -1,29 +1,12 @@
-import { useEffect, useState } from 'react'
-
 import { texts } from '../i18n/es'
-import {
-  THEME_CHOICES,
-  applyThemeWithTransition,
-  applyTheme,
-  readChoice,
-  saveChoice,
-  watchSystemTheme,
-  type ThemeChoice,
-} from './theme'
+import { THEME_CHOICES, chooseTheme, useThemeChoice, type ThemeChoice } from './theme'
 
 export function ThemeSelector() {
-  const [choice, setChoice] = useState<ThemeChoice>(readChoice)
-
-  useEffect(() => {
-    if (choice !== 'system') return
-    return watchSystemTheme(() => applyTheme('system'))
-  }, [choice])
+  const choice = useThemeChoice()
 
   function select(next: ThemeChoice, control: HTMLElement) {
     const box = control.parentElement!.getBoundingClientRect()
-    setChoice(next)
-    saveChoice(next)
-    applyThemeWithTransition(next, box.left + box.width / 2, box.top + box.height / 2)
+    chooseTheme(next, box.left + box.width / 2, box.top + box.height / 2)
   }
 
   return (

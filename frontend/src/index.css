@@ -1,7 +1,10 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 /* Variables semánticas: los componentes no usan colores fijos. */
-:root {
+:root,
+[data-theme='light'] {
   color-scheme: light;
   --bg: #f4f5f7;
   --surface: #ffffff;
@@ -10,24 +13,28 @@
   --control: #767f8e;
   --text: #1a1d23;
   --muted: #525a68;
-  --accent: #1d4ed8;
+  /* La marca define --brand-*; sin marca se usa el color base. */
+  --accent: var(--brand-light, #1d4ed8);
   --on-accent: #ffffff;
   --ok: #166534;
   --danger: #b91c1c;
 }
 
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --bg: #12161f;
-  --surface: #1c2230;
-  --line: rgb(255 255 255 / 0.14);
-  --control: #7f8a9c;
-  --text: #e4e7ec;
-  --muted: #a7b0bf;
-  --accent: #93b4f8;
-  --on-accent: #0d1526;
-  --ok: #86d6a0;
-  --danger: #f4a3a3;
+/* Al imprimir se usa siempre el tema claro. */
+@media not print {
+  [data-theme='dark'] {
+    color-scheme: dark;
+    --bg: #12161f;
+    --surface: #1c2230;
+    --line: rgb(255 255 255 / 0.14);
+    --control: #7f8a9c;
+    --text: #e4e7ec;
+    --muted: #a7b0bf;
+    --accent: var(--brand-dark, #93b4f8);
+    --on-accent: #0d1526;
+    --ok: #86d6a0;
+    --danger: #f4a3a3;
+  }
 }
 
 @theme inline {
@@ -38,6 +45,7 @@
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-accent-soft: color-mix(in srgb, var(--accent) 12%, var(--surface));
   --color-on-accent: var(--on-accent);
   --color-ok: var(--ok);
   --color-danger: var(--danger);

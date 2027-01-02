@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { expectAccessible } from './accessibility'
+import { baseBranding } from './branding'
 
 // La API se simula: estas pruebas verifican la interfaz.
 test.beforeEach(async ({ page }) => {
+  await page.route('**/api/v1/branding', (route) => route.fulfill({ json: baseBranding }))
   await page.route('**/health/ready', (route) => route.fulfill({ json: { status: 'ok' } }))
 })
 

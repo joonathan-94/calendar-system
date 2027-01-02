@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { expectAccessible } from './accessibility'
+import { baseBranding } from './branding'
 
 const user = (id: number, full_name: string, role: string, is_active = true) => ({
   id: `00000000-0000-0000-0000-00000000000${id}`,
@@ -11,6 +12,8 @@ const user = (id: number, full_name: string, role: string, is_active = true) => 
   must_change_password: false,
   created_at: '2026-05-11T12:00:00Z',
 })
+
+const branding = { ...baseBranding, show_logo_on_display: true }
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`administra usuarios y empresa (${scheme})`, async ({ page }) => {
@@ -31,6 +34,7 @@ for (const scheme of ['light', 'dark'] as const) {
           },
         })
       }
+      if (path.includes('/branding')) return route.fulfill({ json: branding })
       if (path === '/settings') return route.fulfill({ json: request.postDataJSON() as object })
       if (request.method() === 'POST') {
         const created = user(3, 'Eva Ficticia', 'viewer')
@@ -64,7 +68,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
     await page.getByRole('link', { name: 'Empresa' }).click()
     await page.getByLabel('Zona horaria').selectOption('America/Punta_Arenas')
-    await page.getByRole('button', { name: 'Guardar' }).click()
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
     await expect(page.getByText('Cambios guardados.')).toBeVisible()
     await expectAccessible(page)
   })

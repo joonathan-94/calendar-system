@@ -1,7 +1,7 @@
 import type { Me } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
 import { ThemeSelector } from '../../shared/theme/ThemeSelector'
-import { Card } from '../../shared/ui/controls'
+import { Card, Section } from '../../shared/ui/controls'
 import { PasswordForm } from './PasswordForm'
 
 export function AccountPage({ me }: { me: Me }) {
@@ -24,16 +24,14 @@ export function AccountPage({ me }: { me: Me }) {
           ))}
         </dl>
       </Card>
-      <section className="border-line bg-surface rounded-xl border p-6 shadow-sm">
-        <h2 className="text-lg font-semibold">{texts.theme.label}</h2>
-        <div className="mt-4 flex">
+      <Section title={texts.theme.label}>
+        <div className="flex">
           <ThemeSelector />
         </div>
-      </section>
-      <section className="border-line bg-surface rounded-xl border p-6 shadow-sm">
-        <h2 className="mb-4 text-lg font-semibold">{texts.password.title}</h2>
+      </Section>
+      <Section title={texts.password.title}>
         <PasswordForm csrf={me.csrf_token} />
-      </section>
+      </Section>
     </div>
   )
 }
