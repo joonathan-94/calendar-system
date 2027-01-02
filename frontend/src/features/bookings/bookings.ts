@@ -1,0 +1,143 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import {
+  api,
+  ApiError,
+  type Booking,
+  type BookingChanges,
+  type BookingEvent,
+  type BookingInput,
+  type BookingStatus,
+  type CalendarField,
+  type Me,
+} from '../../shared/api/client'
+
+const BOOKINGS_KEY = ['bookings']
+const itemKey = (id: string) => [...BOOKINGS_KEY, 'item', id]
+export const PAGE_SIZE = 50
+/** El servidor admite hasta 62 días por consulta. */
+export const MAX_DAYS = 62
+
+export type BookingSearch = {
+  from: string
+  to: string
+  status: BookingStatus | ''
+  offset: number
+}
+
+export function useBookings({ from, to, status, offset }: BookingSearch, enabled: boolean) {
+  const query = new URLSearchParams({ from, to, limit: String(PAGE_SIZE), offset: String(offset) })
+  if (status) query.set('status', status)
+  const path = `/bookings?${query}`
+  return useQuery({
+    queryKey: [...BOOKINGS_KEY, path],
+    queryFn: () => api<{ items: Booking[]; total: number }>('GET', path),
+    placeholderData: keepPreviousData,
+    enabled,
+  })
+}
+
+export function useBooking(id: string) {
+  return useQuery({
+    queryKey: itemKey(id),
+    queryFn: () => api<Booking>('GET', `/bookings/${id}`),
+    // Recargar a mitad de una edición cambiaría la versión vista y ocultaría un conflicto (DR-39).
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  })
+}
+
+export function useBookingEvents(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...itemKey(id), 'events'],
+    queryFn: async () =>
+      (await api<{ items: BookingEvent[] }>('GET', `/bookings/${id}/events`)).items,
+    enabled,
+  })
+}
+
+export function useCreateBooking(me: Me) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: BookingInput) =>
+      api<Booking>('POST', '/bookings', { body, csrf: me.csrf_token }),
+    onSuccess: (created) => {
+      client.setQueryData(itemKey(created.id), created)
+      return client.invalidateQueries({ queryKey: BOOKINGS_KEY })
+    },
+  })
+}
+
+export type BookingAction =
+  | { kind: 'change'; changes: Omit<BookingChanges, 'version'> }
+  | { kind: 'cancel'; reason: string | null }
+
+/** Cambia o cancela la versión que se está viendo (DR-39). */
+export function useBookingAction(me: Me, { id, version }: Booking) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (action: BookingAction) =>
+      action.kind === 'cancel'
+        ? api<Booking>('POST', `/bookings/${id}/cancel`, {
+            body: { version, reason: action.reason },
+            csrf: me.csrf_token,
+          })
+        : api<Booking>('PATCH', `/bookings/${id}`, {
+            body: { ...action.changes, version },
+            csrf: me.csrf_token,
+          }),
+    onSuccess: (saved) => client.setQueryData(itemKey(id), saved),
+    // También si falló: la reserva pudo cambiar mientras se miraba.
+    onSettled: () => client.invalidateQueries({ queryKey: BOOKINGS_KEY }),
+  })
+}
+
+const hasCode = (error: Error | null, ...codes: string[]) =>
+  error instanceof ApiError && codes.includes(error.code)
+
+/** El horario elegido ya no sirve: hay que elegir otro. */
+export const needsOtherSlot = (error: Error | null) =>
+  hasCode(
+    error,
+    'BOOKING_TIME_CONFLICT',
+    'BOOKING_SLOT_UNAVAILABLE',
+    'BOOKING_OUT_OF_RANGE',
+    'CONCURRENCY_CONFLICT',
+  )
+
+/** La reserva ya no está como se veía. */
+export const isOutdated = (error: Error | null) =>
+  hasCode(
+    error,
+    'BOOKING_VERSION_CONFLICT',
+    'BOOKING_INVALID_TRANSITION',
+    'BOOKING_CHANGE_WINDOW_CLOSED',
+  )
+
+/** Lo escrito en el formulario, antes de convertirlo. */
+export type FormValues = { subject: string; extra: Record<string, string | boolean> }
+
+export const emptyValues: FormValues = { subject: '', extra: {} }
+
+export function toFormValues({ subject, extra_data }: Booking): FormValues {
+  const extra = Object.entries(extra_data).map(([key, value]) => [
+    key,
+    typeof value === 'number' ? String(value) : value,
+  ])
+  return { subject, extra: Object.fromEntries(extra) as FormValues['extra'] }
+}
+
+export function toExtraData(
+  fields: CalendarField[],
+  { extra }: FormValues,
+): BookingInput['extra_data'] {
+  return Object.fromEntries(
+    fields
+      .filter((field) => field.is_active)
+      .map(({ key, type }) => {
+        const value = extra[key] ?? (type === 'boolean' ? false : '')
+        if (value === '') return [key, null]
+        return [key, type === 'number' ? Number(value) : value]
+      }),
+  )
+}

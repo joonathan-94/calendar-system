@@ -4,6 +4,9 @@ import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-route
 
 import { AccountPage } from '../features/account/AccountPage'
 import { PasswordForm } from '../features/account/PasswordForm'
+import { BookingPage } from '../features/bookings/BookingPage'
+import { BookingsPage } from '../features/bookings/BookingsPage'
+import { NewBookingPage } from '../features/bookings/NewBookingPage'
 import { BrandName } from '../features/branding/BrandName'
 import { useApplyBranding } from '../features/branding/branding'
 import { BlocksPage } from '../features/blocks/BlocksPage'
@@ -14,7 +17,6 @@ import { HelpPage } from '../features/help/HelpPage'
 import { HelpPanel } from '../features/help/HelpPanel'
 import { LoginPage } from '../features/session/LoginPage'
 import { useLogout, useSession } from '../features/session/session'
-import { SlotsPage } from '../features/slots/SlotsPage'
 import { StatusPage } from '../features/status/StatusPage'
 import { UsersPage } from '../features/users/UsersPage'
 import type { Me } from '../shared/api/client'
@@ -47,7 +49,7 @@ function UserMenu({ me }: { me: Me }) {
     <nav aria-label={texts.nav.main} className="flex flex-wrap items-center gap-3">
       {!me.user.must_change_password && (
         <>
-          {can('slots.read') && link('/cupos', texts.nav.slots)}
+          {can('bookings.read_own') && link('/reservas', texts.nav.bookings)}
           {can('catalog.manage') && link('/admin/calendarios', texts.nav.calendars)}
           {can('availability.manage') && link('/admin/recursos', texts.nav.resources)}
           {can('availability.manage') && link('/admin/bloqueos', texts.nav.blocks)}
@@ -163,16 +165,23 @@ function SessionRoutes() {
       </Layout>
     )
   }
+  const home = me.permissions.includes('bookings.read_own') ? '/reservas' : '/cuenta'
   return (
     <Layout me={me}>
       <Routes>
-        {/* Hasta que exista la agenda, la cuenta es la página de inicio. */}
+        {/* Hasta que exista la agenda, las reservas son la página de inicio. */}
         {['/', '/login'].map((path) => (
-          <Route key={path} path={path} element={<Navigate to="/cuenta" replace />} />
+          <Route key={path} path={path} element={<Navigate to={home} replace />} />
         ))}
         <Route path="/cuenta" element={<AccountPage me={me} />} />
-        {me.permissions.includes('slots.read') && (
-          <Route path="/cupos" element={<SlotsPage me={me} />} />
+        {me.permissions.includes('bookings.read_own') && (
+          <>
+            <Route path="/reservas" element={<BookingsPage me={me} />} />
+            <Route path="/reservas/:id" element={<BookingPage me={me} />} />
+          </>
+        )}
+        {me.permissions.includes('bookings.create') && (
+          <Route path="/reservas/nueva" element={<NewBookingPage me={me} />} />
         )}
         {me.permissions.includes('catalog.manage') && (
           <Route path="/admin/calendarios" element={<CalendarsPage me={me} />} />
