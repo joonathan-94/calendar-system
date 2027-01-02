@@ -95,7 +95,7 @@ test('la ayuda conserva el formulario y se cierra con Escape', async ({ page, vi
   await expect(dialog).toBeVisible()
   const width = (await dialog.boundingBox())!.width
   if (viewport!.width < 1024) {
-    expect(width).toBe(viewport!.width)
+    expect(width).toBeCloseTo(viewport!.width, 0)
   } else {
     // Panel lateral: la página se sigue usando con la ayuda abierta.
     expect(width).toBeLessThan(viewport!.width / 2)

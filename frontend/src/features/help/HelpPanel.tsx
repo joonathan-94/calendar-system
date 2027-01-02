@@ -65,7 +65,7 @@ export function HelpPanel({
       onKeyDown={(event) => event.key === 'Escape' && onClose()}
       // Cierre del navegador, como el gesto de volver; no el cambio entre panel y modal.
       onClose={() => !dialog.current?.open && onClose()}
-      className={`bg-surface text-text border-line overflow-y-auto p-4 print:hidden ${
+      className={`slide-in bg-surface text-text border-line overflow-y-auto p-4 print:hidden ${
         wide
           ? 'sticky top-0 m-0 h-dvh w-96 shrink-0 border-l'
           : 'm-0 h-dvh max-h-none w-screen max-w-none'

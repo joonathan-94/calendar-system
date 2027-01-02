@@ -33,6 +33,7 @@ describe('TC-HELP: artículos', () => {
     ['reservas', withPermissions('bookings.read_own'), [...SESSION, 'reservas']],
     ['atención', withPermissions('bookings.close'), [...SESSION, 'atencion']],
     ['afectadas', withPermissions('bookings.read_all'), [...SESSION, 'afectadas', 'agenda']],
+    ['pantalla', withPermissions('display.read'), [...SESSION, 'pantalla']],
     ['empresa', withPermissions('settings.manage'), [...SESSION, 'empresa']],
   ])('muestra exactamente los que corresponden: %s', (_, me, expected) => {
     expect(slugs(readableArticles(me))).toEqual(expected)

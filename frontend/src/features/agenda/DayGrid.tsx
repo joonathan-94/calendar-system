@@ -23,12 +23,14 @@ function GridCard({
   booking,
   timezone,
   other,
+  highlighted,
   style,
   onOpen,
 }: {
   booking: AgendaBooking
   timezone: string
   other: boolean
+  highlighted: boolean
   style: { top: number; height: number }
   onOpen: () => void
 }) {
@@ -40,7 +42,7 @@ function GridCard({
       type="button"
       onClick={onOpen}
       style={{ ...style, borderLeftColor: `var(--cal-${booking.calendar_color})` }}
-      className={`border-control bg-surface focus-visible:outline-accent absolute inset-x-1 flex flex-col overflow-hidden rounded-md border border-l-[6px] px-2 py-0.5 text-left text-sm focus-visible:z-10 focus-visible:outline-2 ${other ? 'border-dashed' : ''}`}
+      className={`border-control bg-surface focus-visible:outline-accent absolute inset-x-1 flex flex-col overflow-hidden rounded-md border border-l-[6px] px-2 py-0.5 text-left text-sm focus-visible:z-10 focus-visible:outline-2 ${other ? 'border-dashed' : ''} ${highlighted ? 'highlight' : ''}`}
     >
       <span className="flex max-w-full items-center gap-1.5 whitespace-nowrap">
         <span aria-hidden="true" className="font-bold" style={{ color }}>
@@ -81,6 +83,7 @@ export function DayGrid({
   now,
   calendarId,
   companyTimezone,
+  highlight,
   onOpen,
 }: {
   agenda: Agenda
@@ -88,6 +91,8 @@ export function DayGrid({
   now: number
   calendarId: string
   companyTimezone: string
+  /** La reserva de la que se viene, para encontrarla de un vistazo. */
+  highlight?: string
   onOpen: (booking: AgendaBooking) => void
 }) {
   const bookings = agenda.bookings.filter(({ start_at }) => localDay(start_at) === day)
@@ -110,7 +115,8 @@ export function DayGrid({
   const current = Math.max(
     ...agenda.resources.map(({ timezone }) => nowMinute(day, timezone, now) ?? 0),
   )
-  const opening = (current - 60 - start) * pixels
+  const sought = bookings.find(({ id }) => id === highlight)
+  const opening = ((sought ? bookingSpan(sought).start : current) - 60 - start) * pixels
   const initial = useRef(opening)
   useLayoutEffect(() => {
     region.current!.scrollTop = initial.current
@@ -167,6 +173,7 @@ export function DayGrid({
                 key={booking.id}
                 booking={booking}
                 timezone={resource.timezone}
+                highlighted={booking.id === highlight}
                 other={calendarId !== '' && booking.calendar_id !== calendarId}
                 style={place(bookingSpan(booking))}
                 onOpen={() => onOpen(booking)}

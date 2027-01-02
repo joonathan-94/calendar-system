@@ -2,11 +2,12 @@ import type { ComponentProps, ReactNode } from 'react'
 
 import { ApiError } from '../api/client'
 import { errorText, texts } from '../i18n/es'
+import { usePageTitle } from './title'
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
 const buttonLook = (variant: 'primary' | 'secondary') =>
-  `min-h-11 rounded-lg px-4 font-medium ${variant === 'primary' ? 'bg-accent text-on-accent' : 'border border-control bg-surface'} ${focus}`
+  `pressable min-h-11 rounded-lg px-4 font-medium ${variant === 'primary' ? 'bg-accent text-on-accent' : 'border border-control bg-surface'} ${focus}`
 
 export function Button({
   variant = 'primary',
@@ -118,11 +119,24 @@ export function Checkbox({ label, ...props }: ComponentProps<'input'> & { label:
 /** Carga o error de una consulta; nada cuando ya hay datos. */
 export function QueryStatus({
   query,
+  skeleton = false,
 }: {
   query: { data: unknown; error: Error | null; refetch: () => unknown }
+  /** Anticipa la forma de una lista mientras llega. */
+  skeleton?: boolean
 }) {
   if (query.data !== undefined) return null
-  if (!query.error) return <p role="status">{texts.loading}</p>
+  if (!query.error) {
+    return (
+      <div className="space-y-3">
+        <p role="status">{texts.loading}</p>
+        {skeleton &&
+          [0, 1, 2].map((row) => (
+            <div key={row} aria-hidden="true" className="skeleton bg-bg h-24 rounded-lg" />
+          ))}
+      </div>
+    )
+  }
   return (
     <div className="space-y-4">
       <RequestError error={query.error} />
@@ -148,13 +162,17 @@ const focusElement = (element: HTMLElement | null) => element?.focus()
 /** `focusTitle` lleva el foco al título cuando la tarjeta reemplaza a otra vista. */
 export function Card({
   title,
+  pageTitle = title,
   focusTitle = false,
   children,
 }: {
   title: string
+  /** Para la pestaña, si el título muestra datos de una persona. */
+  pageTitle?: string
   focusTitle?: boolean
   children: ReactNode
 }) {
+  usePageTitle(pageTitle)
   return (
     <section className="border-line bg-surface rounded-xl border p-6 shadow-sm">
       <h1
