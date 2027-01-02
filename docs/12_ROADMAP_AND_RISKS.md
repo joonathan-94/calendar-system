@@ -35,7 +35,7 @@ La revisión de accesibilidad de F6 combina el análisis automático (axe) con u
 
 Después de F6 se agregó una **revisión de diseño y reportes**, antes de F7: menú lateral, rediseño de todas las pantallas, panel de inicio (RF-29), reportes con exportación (RF-30) y mejoras de velocidad. Los reportes estaban previstos para después del MVP y se adelantaron porque permiten mostrar el valor del sistema a una empresa.
 
-Antes de F7 se agregó además la mejora de **usuarios y seguridad** (RF-31): roles propios y más control sobre las cuentas. La verificación en dos pasos queda para más adelante.
+Antes de F7 se agregó además la mejora de **usuarios y seguridad** (RF-31): roles propios, más control sobre las cuentas, reglas de seguridad, sesiones, registro de actividad y reglas por defecto (RF-32 a RF-35). La verificación en dos pasos queda para más adelante.
 
 ### Requisitos por fase
 
@@ -47,7 +47,7 @@ Antes de F7 se agregó además la mejora de **usuarios y seguridad** (RF-31): ro
 | F4 | RF-08, RF-10, RF-26 | — |
 | F5 | RF-11, RF-13 a RF-16, RF-24, RF-27 | — |
 | F6 | RF-12, RF-17, RF-18 | RNF-01, RNF-02, RNF-03, RNF-11 |
-| Revisión | RF-29, RF-30, RF-31 | — |
+| Revisión | RF-29 a RF-35 | — |
 | F7 | — | RNF-04, RNF-06, RNF-08, RNF-09 |
 
 Los no funcionales se cuidan desde F1; la tabla indica cuándo se verifican por completo.

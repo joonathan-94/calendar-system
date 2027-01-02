@@ -26,6 +26,12 @@
 | `POST /users/{id}/reset-password` | `users.manage` |
 | `POST /users/{id}/unlock` | `users.manage` |
 | `GET, POST /roles`, `PUT, DELETE /roles/{id}` | `users.manage` |
+| `GET, DELETE /auth/sessions`, `DELETE /auth/sessions/{id}` | sesión |
+| `GET /sessions`, `DELETE /sessions/{id}` | `users.manage` |
+| `GET /activity` | `users.manage` |
+| `GET, PUT /settings/security` | `settings.manage` |
+| `GET /calendar-defaults` | `catalog.manage` |
+| `PUT /calendar-defaults` | `settings.manage` |
 | `GET /calendars`, `GET /resources` | `catalog.read` |
 | `POST, PATCH /calendars`, `/resources` | `catalog.manage` |
 | `GET /calendar-templates`, `POST /calendars/from-template` | `catalog.manage` |
@@ -154,6 +160,7 @@ El frontend decide por `code`, nunca por el texto. No se exponen trazas ni detal
 | 409 | `CONCURRENCY_CONFLICT` | Interbloqueo que persiste tras el reintento |
 | 409 | `LAST_ADMIN` | Dejaría la instancia sin administrador |
 | 409 | `ROLE_IN_USE` | El rol propio tiene usuarios y no se puede eliminar |
+| 429 | `TOO_MANY_ATTEMPTS` | El origen superó los intentos de ingreso permitidos |
 | 413 | `ASSET_TOO_LARGE` | Imagen de más de 512 KB |
 | 422 | `ASSET_INVALID` | Formato no admitido o imagen dañada |
 | 422 | `CURRENT_PASSWORD_INVALID` | La contraseña actual no coincide al cambiarla |

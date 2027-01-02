@@ -55,6 +55,9 @@ Los identificadores son estables: no se renumeran.
 - **DR-42 (Último administrador):** la instancia conserva siempre al menos un `admin` activo.
 - **DR-43 (Revocación):** cambiar el rol, desactivar un usuario o cambiar su contraseña cierra sus sesiones (al cambiar la propia contraseña se conserva la actual).
 - **DR-51 (Roles propios):** además de los cinco roles del sistema, que no se modifican, el `admin` puede crear roles eligiendo permisos. Administrar usuarios y configurar la empresa no se pueden asignar: quedan solo para `admin`, de modo que nadie con un rol propio puede darse más permisos. Cada permiso trae los que necesita para funcionar. Un rol en uso no se elimina, y cambiar sus permisos cierra las sesiones de quienes lo tienen.
+- **DR-52 (Reglas de seguridad):** el `admin` define el largo mínimo de contraseña, los intentos y minutos de bloqueo y la duración de las sesiones, siempre dentro de un mínimo y un máximo fijos (`04` §3). Se aplican de inmediato, también a las sesiones abiertas.
+- **DR-53 (Bloqueo por origen):** los intentos fallidos bloquean la cuenta para el equipo que los hizo, no para todos. Solo si fallan desde muchos orígenes (cuatro veces el límite) se bloquea la cuenta completa. Un origen con 30 fallos en 15 minutos debe esperar.
+- **DR-54 (Registro de actividad):** ingresos, fallos, bloqueos y cambios de usuarios, roles, sesiones y reglas quedan registrados con autor, dirección y momento, y se conservan 180 días. No se guardan contraseñas ni datos de reservas.
 
 ### 3.2 Tiempo y cambios de horario
 

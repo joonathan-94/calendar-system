@@ -30,6 +30,8 @@
 | `/admin/bloqueos` | Feriados y ausencias | admin, supervisor |
 | `/admin/usuarios` | Usuarios: crear, filtrar, desbloquear | admin |
 | `/admin/roles` | Roles propios y sus permisos | admin |
+| `/admin/seguridad` | Reglas de acceso y sesiones abiertas | admin |
+| `/admin/actividad` | Registro de actividad | admin |
 | `/admin/empresa` | Nombre, zona horaria y apariencia (ver §8) | admin |
 | `/pantalla` | Vista de sala | viewer y quienes tengan `display.read` |
 | `/ayuda` | Manual de usuario (ver §6) | todos; antes de ingresar, solo ayuda de acceso |

@@ -122,13 +122,12 @@ Mediciones de referencia en un equipo de desarrollo, con 50.000 reservas en un a
 | `SECRET_KEY` | HMAC de CSRF; mínimo 32 caracteres | obligatoria |
 | `PUBLIC_ORIGIN` | Origen permitido | obligatoria |
 | `SESSION_COOKIE_SECURE` | Cookie solo por HTTPS | `true` |
-| `SESSION_TTL_HOURS` | Duración de sesión | `12` |
-| `SESSION_IDLE_MINUTES` | Inactividad | `120` |
-| `DISPLAY_SESSION_TTL_DAYS` | Sesión de pantalla | `30` |
 | `DEFAULT_TIMEZONE` | Zona inicial | `America/Santiago` |
 | `LOG_LEVEL` | Nivel de registro | `INFO` |
 | `FRONTEND_DIST_DIR` | Carpeta del frontend compilado que sirve la API | sin valor |
 | `TEST_DATABASE_URL` | Base de datos de las pruebas (su nombre termina en `_test`) | solo desarrollo |
+
+La duración de las sesiones y las reglas de acceso no son variables: las define el administrador en la aplicación.
 
 El servidor no inicia con valores inválidos, ni en producción con `SESSION_COOKIE_SECURE=false`. Las opciones de la línea de comandos son `python -m app.cli init` y `python -m app.cli recover-admin`.
 

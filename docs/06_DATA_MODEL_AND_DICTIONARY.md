@@ -9,6 +9,8 @@
 erDiagram
     users ||--o{ sessions : abre
     custom_roles |o--o{ users : define
+    users ||--o{ login_locks : acumula
+    users |o--o{ audit_events : realiza
     calendars ||--o{ calendar_resources : ofrece
     resources ||--o{ calendar_resources : atiende
     calendars ||--o{ calendar_fields : define
@@ -47,6 +49,8 @@ Una sola fila.
 | `login_message` | text | nulo; máximo 160 caracteres, texto plano |
 | `show_logo_on_display` | boolean | por defecto `true` |
 
+Reglas de acceso (DR-52): `password_min_length`, `max_failed_logins`, `lock_minutes`, `session_idle_minutes`, `session_ttl_hours`, `display_session_days`, cada una con sus límites como restricción. `calendar_defaults` (jsonb, opcional) guarda lo que se propone al crear un calendario.
+
 ### `brand_assets`
 | Columna | Tipo | Regla |
 |---|---|---|
@@ -73,6 +77,14 @@ Una sola fila.
 Roles propios (DR-51). `id`, `name` (único sin distinguir mayúsculas), `description` (opcional), `permissions` (arreglo de texto), `created_at`, `updated_at`.
 
 En `users`, `role` vale `custom` cuando `custom_role_id` apunta a uno de estos roles (restricción `ck_users_custom_role`). `last_login_at` guarda el último ingreso.
+
+### `login_locks`
+
+Fallos por cuenta y origen (DR-53): `user_id` y `origin` (dirección del cliente) como clave, `failures`, `locked_until`.
+
+### `audit_events`
+
+Registro de actividad (DR-54): `id`, `at`, `actor_user_id` y `actor` (nulos si no hay sesión), `action`, `target`, `ip_address`. Se borra lo anterior a 180 días.
 
 ### `sessions`
 | Columna | Tipo | Regla |
