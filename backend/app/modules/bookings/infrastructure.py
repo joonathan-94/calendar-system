@@ -119,13 +119,17 @@ def mentions(word: str) -> ColumnElement[bool]:
     return plain(Booking.subject).contains(sought, autoescape=True) | in_form
 
 
-def visible_bookings(actor: Actor) -> Select[Booking]:
-    """Las que la persona puede ver, con los nombres que se muestran (DR-40)."""
-    query = select(Booking).options(
+def bookings_with_names() -> Select[Booking]:
+    """Con su calendario y recurso. No filtra por persona: úsela solo tras acotar qué se entrega."""
+    return select(Booking).options(
         joinedload(Booking.calendar).lazyload(Calendar.links),
         joinedload(Booking.resource).lazyload(Resource.rules),
-        joinedload(Booking.requested_by),
     )
+
+
+def visible_bookings(actor: Actor) -> Select[Booking]:
+    """Las que la persona puede ver, con los nombres que se muestran (DR-40)."""
+    query = bookings_with_names().options(joinedload(Booking.requested_by))
     if not actor.can(Permission.BOOKINGS_READ_ALL):
         query = query.where(Booking.requested_by_user_id == actor.id)
     return query

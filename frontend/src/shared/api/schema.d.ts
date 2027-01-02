@@ -620,6 +620,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/display": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Display
+         * @description Las reservas confirmadas de hoy que siguen pendientes o en atención, por hora.
+         */
+        get: operations["read_display_api_v1_display_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1215,6 +1235,93 @@ export interface components {
             name: string;
             /** Timezone */
             timezone: string;
+        };
+        /** DisplayCalendarOut */
+        DisplayCalendarOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * DisplayEntryOut
+         * @description Sin calendario, versión ni quién la pidió: la pantalla la ve cualquiera (DR-40).
+         */
+        DisplayEntryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Resource Name */
+            resource_name: string;
+            /** Resource Location */
+            resource_location: string | null;
+            /** Timezone */
+            timezone: string;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            progress: components["schemas"]["DisplayProgress"] | null;
+            /**
+             * Subject
+             * @description Nulo si el calendario no permite mostrarlo
+             */
+            subject: string | null;
+            /**
+             * Details
+             * @description Solo los campos marcados para la pantalla
+             */
+            details: components["schemas"]["SummaryOut"][];
+        };
+        /** DisplayOut */
+        DisplayOut: {
+            /**
+             * Now
+             * Format: date-time
+             * @description Hora del servidor: el reloj de un televisor puede fallar
+             */
+            now: string;
+            /**
+             * Version
+             * @description Si cambia, la pantalla se vuelve a cargar
+             */
+            version: string;
+            /** Show Logo */
+            show_logo: boolean;
+            /** Calendars */
+            calendars: components["schemas"]["DisplayCalendarOut"][];
+            /** Resources */
+            resources: components["schemas"]["DisplayResourceOut"][];
+            /** Entries */
+            entries: components["schemas"]["DisplayEntryOut"][];
+        };
+        /**
+         * DisplayProgress
+         * @enum {string}
+         */
+        DisplayProgress: "arrived" | "in_service";
+        /** DisplayResourceOut */
+        DisplayResourceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Location */
+            location: string | null;
         };
         /** EventListOut */
         EventListOut: {
@@ -3140,6 +3247,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgendaOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_display_api_v1_display_get: {
+        parameters: {
+            query?: {
+                calendar_id?: string | null;
+                resource_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisplayOut"];
                 };
             };
             /** @description Validation Error */

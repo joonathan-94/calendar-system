@@ -16,10 +16,11 @@ from app.modules.availability import blocks_api, slots_api
 from app.modules.availability.application import AvailabilityService
 from app.modules.availability.blocks import BlockService
 from app.modules.availability.slot_search import SlotService
-from app.modules.bookings import agenda_api
+from app.modules.bookings import agenda_api, display_api
 from app.modules.bookings import api as bookings_api
 from app.modules.bookings.agenda import AgendaService
 from app.modules.bookings.application import BookingService
+from app.modules.bookings.display import DisplayService
 from app.modules.catalog import api as catalog_api
 from app.modules.catalog.application import CatalogService
 from app.modules.identity import api as identity_api
@@ -65,6 +66,7 @@ def create_app(settings: Settings | None = None, clock: Clock = utc_now) -> Fast
     app.state.blocks = BlockService(sessions, clock)
     app.state.slots = SlotService(sessions, clock)
     app.state.agenda = AgendaService(sessions, clock)
+    app.state.display = DisplayService(sessions, clock)
     app.state.bookings = BookingService(sessions, clock)
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
@@ -82,6 +84,7 @@ def create_app(settings: Settings | None = None, clock: Clock = utc_now) -> Fast
         slots_api.router,
         bookings_api.router,
         agenda_api.router,
+        display_api.router,
     ):
         api.include_router(router)
     app.include_router(api)

@@ -37,6 +37,7 @@ ENDPOINTS = [
     (Permission.BOOKINGS_CHANGE_OWN, "POST", f"/api/v1/bookings/{MISSING}/cancel", {}),
     (Permission.BOOKINGS_READ_ALL, "GET", "/api/v1/bookings/affected", None),
     (Permission.BOOKINGS_READ_ALL, "GET", "/api/v1/agenda", None),
+    (Permission.DISPLAY_READ, "GET", "/api/v1/display", None),
     (Permission.BOOKINGS_READ_OWN, "GET", f"/api/v1/bookings/{MISSING}/calendar.ics", None),
     *(
         (Permission.BOOKINGS_CLOSE, "POST", f"/api/v1/bookings/{MISSING}/{step}", {})
