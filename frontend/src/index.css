@@ -6,6 +6,8 @@
   --bg: #f4f5f7;
   --surface: #ffffff;
   --line: #d9dde3;
+  /* Borde de controles: contraste mínimo 3:1 (WCAG 1.4.11). */
+  --control: #767f8e;
   --text: #1a1d23;
   --muted: #525a68;
   --accent: #1d4ed8;
@@ -19,6 +21,7 @@
   --bg: #12161f;
   --surface: #1c2230;
   --line: rgb(255 255 255 / 0.14);
+  --control: #7f8a9c;
   --text: #e4e7ec;
   --muted: #a7b0bf;
   --accent: #93b4f8;
@@ -31,6 +34,7 @@
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-line: var(--line);
+  --color-control: var(--control);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-accent: var(--accent);

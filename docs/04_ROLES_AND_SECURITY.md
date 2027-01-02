@@ -39,7 +39,7 @@ Base en `ADR/0004`.
 - Duración: 12 horas, con cierre por 2 horas de inactividad.
 - **Sesión de pantalla:** 30 días, sin cierre por inactividad, solo para usuarios `viewer`.
 - Cambiar la contraseña, el rol o desactivar un usuario revoca sus sesiones (DR-43).
-- 5 intentos fallidos bloquean la cuenta 15 minutos. La respuesta es la misma para correo inexistente, contraseña errada o cuenta bloqueada.
+- 5 intentos fallidos bloquean la cuenta 15 minutos. La respuesta es la misma para correo inexistente, contraseña errada o cuenta bloqueada. Los errores al escribir la contraseña actual para cambiarla cuentan como intentos.
 
 ### Alta y recuperación sin correo
 

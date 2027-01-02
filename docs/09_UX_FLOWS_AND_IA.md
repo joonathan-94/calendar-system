@@ -16,6 +16,7 @@
 |---|---|---|
 | `/login` | Ingreso y cambio obligatorio de contraseña | todos |
 | `/cuenta` | Datos propios, cambio voluntario de contraseña y tema | todos |
+| `/estado` | Comprobación del servicio | público |
 | `/agenda` | Vista día y semana con filtros | admin, supervisor, operator |
 | `/reservas` | Lista y búsqueda; para `requester`, "Mis reservas" | todos salvo viewer |
 | `/reservas/nueva` | Asistente de reserva | todos salvo viewer |

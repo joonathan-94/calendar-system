@@ -1,9 +1,11 @@
 from alembic import command
+from alembic.autogenerate import compare_metadata
 from alembic.config import Config
+from alembic.runtime.migration import MigrationContext
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import Engine, text
 
-from app.core.database import build_engine
+from app.core.database import Base, build_engine
 from app.main import create_app
 from tests.conftest import make_settings
 
@@ -37,3 +39,9 @@ def test_ready_depends_on_migrations(alembic_config: Config, test_database_url: 
 
         command.upgrade(alembic_config, "head")
         assert client.get("/health/ready").status_code == 200
+
+
+def test_models_match_migrations(engine: Engine) -> None:
+    with engine.connect() as connection:
+        context = MigrationContext.configure(connection, opts={"compare_type": True})
+        assert compare_metadata(context, Base.metadata) == []

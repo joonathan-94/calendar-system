@@ -112,6 +112,8 @@ El frontend decide por `code`, nunca por el texto. No se exponen trazas ni detal
 | 409 | `LAST_ADMIN` | Dejaría la instancia sin administrador |
 | 413 | `ASSET_TOO_LARGE` | Imagen de más de 512 KB |
 | 422 | `ASSET_INVALID` | Formato no admitido o imagen dañada |
+| 422 | `CURRENT_PASSWORD_INVALID` | La contraseña actual no coincide al cambiarla |
+| 422 | `PASSWORD_REJECTED` | Contraseña nueva corta, muy común o igual a la actual; el motivo va en `title` |
 | 422 | `VALIDATION_ERROR` | Petición mal formada |
 | 422 | `EXTRA_DATA_INVALID` | Campos extra |
 | 422 | `FIELD_LIMIT_REACHED` | Más de 10 campos activos |

@@ -1,20 +1,23 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import APIRouter, FastAPI, HTTPException
 
+from app import __version__
 from app.core import health
 from app.core.config import Settings
-from app.core.database import build_engine
+from app.core.database import Clock, build_engine, build_session_factory, utc_now
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
 from app.core.static import serve_frontend
+from app.modules.identity import api as identity_api
+from app.modules.identity.application import IdentityService, build_session_policy
 
 ALL_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, clock: Clock = utc_now) -> FastAPI:
     settings = settings or Settings()
     configure_logging(settings.log_level)
     engine = build_engine(settings.database_dsn())
@@ -27,15 +30,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     development = settings.app_env == "development"
     app = FastAPI(
         title="Calendar System",
+        version=__version__,
         lifespan=lifespan,
         docs_url="/docs" if development else None,
         redoc_url=None,
         openapi_url="/openapi.json" if development else None,
     )
     app.state.engine = engine
+    app.state.settings = settings
+    app.state.identity = IdentityService(
+        build_session_factory(engine), build_session_policy(settings), clock
+    )
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
     app.include_router(health.router)
+    api = APIRouter(prefix="/api/v1")
+    api.include_router(identity_api.router)
+    app.include_router(api)
 
     @app.api_route("/api/{path:path}", methods=ALL_METHODS, include_in_schema=False)
     def unknown_api_route(path: str) -> None:

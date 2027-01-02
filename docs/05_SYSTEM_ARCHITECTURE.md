@@ -105,7 +105,7 @@ No se crean interfaces, eventos ni adaptadores sin un uso actual.
 |---|---|---|
 | `APP_ENV` | `development` o `production` | `production` |
 | `DATABASE_URL` | Conexión a PostgreSQL | obligatoria |
-| `SECRET_KEY` | HMAC de CSRF | obligatoria |
+| `SECRET_KEY` | HMAC de CSRF; mínimo 32 caracteres | obligatoria |
 | `PUBLIC_ORIGIN` | Origen permitido | obligatoria |
 | `SESSION_COOKIE_SECURE` | Cookie solo por HTTPS | `true` |
 | `SESSION_TTL_HOURS` | Duración de sesión | `12` |
@@ -116,4 +116,6 @@ No se crean interfaces, eventos ni adaptadores sin un uso actual.
 | `FRONTEND_DIST_DIR` | Carpeta del frontend compilado que sirve la API | sin valor |
 | `TEST_DATABASE_URL` | Base de datos de las pruebas (su nombre termina en `_test`) | solo desarrollo |
 
-`SECRET_KEY`, `PUBLIC_ORIGIN` y las variables de sesión se usan desde F2.
+El servidor no inicia con valores inválidos, ni en producción con `SESSION_COOKIE_SECURE=false`. Las opciones de la línea de comandos son `python -m app.cli init` y `python -m app.cli recover-admin`.
+
+Los tipos del frontend se generan desde la API: `python ../scripts/export_openapi.py` en `backend` y luego `npm run api:types` en `frontend`. Una prueba avisa si el contrato exportado quedó atrasado.

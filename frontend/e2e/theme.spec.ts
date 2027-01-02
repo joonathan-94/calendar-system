@@ -11,7 +11,7 @@ const theme = (page: Page) => page.locator('html').getAttribute('data-theme')
 for (const scheme of ['light', 'dark'] as const) {
   test(`tema ${scheme}: sin desbordes y con contraste AA`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
-    await page.goto('/')
+    await page.goto('/estado')
     await expect(page.getByText('El servicio está disponible.')).toBeVisible()
 
     expect(await theme(page)).toBe(scheme)
@@ -26,7 +26,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
 test('el tema elegido está aplicado antes de cargar la aplicación', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
-  await page.goto('/')
+  await page.goto('/estado')
   await page.getByText('Oscuro').click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 
@@ -42,7 +42,7 @@ test('el tema cambia sin View Transitions', async ({ page }) => {
     Reflect.deleteProperty(Document.prototype, 'startViewTransition')
   })
   await page.emulateMedia({ colorScheme: 'light' })
-  await page.goto('/')
+  await page.goto('/estado')
   await page.getByText('Oscuro').click()
 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
