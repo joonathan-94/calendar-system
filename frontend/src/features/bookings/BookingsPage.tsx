@@ -1,14 +1,13 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 
 import type { BookingStatus, Me } from '../../shared/api/client'
-import { addDays, daysBetween, formatDay, formatTimes, today } from '../../shared/dates'
+import { addDays, daysBetween, today } from '../../shared/dates'
 import { texts } from '../../shared/i18n/es'
 import { Button, Card, ErrorMessage, Field, QueryStatus, Select } from '../../shared/ui/controls'
-import { ItemList } from '../catalog/ItemList'
-import { resourceLabel } from '../catalog/catalog'
-import { StatusLabel } from './StatusLabel'
-import { MAX_DAYS, PAGE_SIZE, useBookings, type BookingSearch } from './bookings'
+import { AffectedNotice } from './AffectedNotice'
+import { BookingList } from './BookingList'
+import { MAX_DAYS, useAffected, useBookings, type BookingSearch } from './bookings'
 
 const t = texts.bookings
 const STATUSES = Object.keys(t.statuses) as BookingStatus[]
@@ -26,7 +25,7 @@ export function BookingsPage({ me }: { me: Me }) {
   const seesAll = me.permissions.includes('bookings.read_all')
   const filter = (changes: Partial<BookingSearch>) =>
     setSearch({ ...search, offset: 0, ...changes })
-  const total = bookings.data?.total ?? 0
+  const affected = useAffected(0, seesAll).data?.total ?? 0
 
   return (
     <Card title={seesAll ? t.title : t.mine}>
@@ -34,6 +33,7 @@ export function BookingsPage({ me }: { me: Me }) {
         {me.permissions.includes('bookings.create') && (
           <Button onClick={() => void navigate('/reservas/nueva')}>{t.create}</Button>
         )}
+        {seesAll && <AffectedNotice message={affected > 0 && texts.affected.pending(affected)} />}
         <div className="grid gap-3 sm:grid-cols-3">
           <Field
             id="from"
@@ -66,57 +66,12 @@ export function BookingsPage({ me }: { me: Me }) {
         {days !== null && !valid && <ErrorMessage>{t.range(MAX_DAYS)}</ErrorMessage>}
         {valid && <QueryStatus query={bookings} />}
         {valid && bookings.data && (
-          <ItemList
-            items={bookings.data.items}
+          <BookingList
+            page={bookings.data}
             empty={t.empty}
-            render={(booking) => (
-              <div className="flex min-w-0 gap-3">
-                <span
-                  aria-hidden="true"
-                  className="w-1.5 shrink-0 rounded-full"
-                  style={{ background: `var(--cal-${booking.calendar_color})` }}
-                />
-                <div className="min-w-0">
-                  <p className="text-muted text-sm">
-                    {formatDay(booking.start_at.slice(0, 10))},{' '}
-                    {formatTimes(booking.start_at, booking.end_at, booking.timezone)}
-                  </p>
-                  <Link
-                    to={`/reservas/${booking.id}`}
-                    className={`text-accent focus-visible:outline-accent inline-flex min-h-11 max-w-full items-center font-medium break-words focus-visible:outline-2 ${booking.status === 'cancelled' ? 'line-through' : 'underline'}`}
-                  >
-                    {booking.subject}
-                  </Link>
-                  <p className="text-sm break-words">
-                    <StatusLabel status={booking.status} /> · {booking.calendar_name} ·{' '}
-                    {resourceLabel({
-                      name: booking.resource_name,
-                      location: booking.resource_location,
-                    })}
-                  </p>
-                </div>
-              </div>
-            )}
+            offset={offset}
+            onOffset={(next) => setSearch({ ...search, offset: next })}
           />
-        )}
-        {valid && total > PAGE_SIZE && (
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              variant="secondary"
-              disabled={offset === 0}
-              onClick={() => setSearch({ ...search, offset: offset - PAGE_SIZE })}
-            >
-              {texts.users.previous}
-            </Button>
-            <span>{texts.users.range(offset + 1, Math.min(offset + PAGE_SIZE, total), total)}</span>
-            <Button
-              variant="secondary"
-              disabled={offset + PAGE_SIZE >= total}
-              onClick={() => setSearch({ ...search, offset: offset + PAGE_SIZE })}
-            >
-              {texts.users.next}
-            </Button>
-          </div>
         )}
       </div>
     </Card>

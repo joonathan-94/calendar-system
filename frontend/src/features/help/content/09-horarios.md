@@ -16,6 +16,8 @@ El horario indica qué días y a qué horas atiende cada recurso. Se repite toda
 
 Un día sin tramos queda como **No atiende**. Para atender hasta la medianoche, escriba 00:00 en **Término**; algunos equipos lo muestran como 12:00 AM.
 
+Si el cambio deja reservas confirmadas fuera del horario, un aviso indica cuántas. No se cancelan: presione **Revisar reservas afectadas**.
+
 ## Problemas frecuentes
 
 - «El término debe ser posterior al inicio»: revise que las horas no estén invertidas. Si atiende pasada la medianoche, agregue el resto en el día siguiente.

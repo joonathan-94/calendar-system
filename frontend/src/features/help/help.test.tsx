@@ -31,6 +31,8 @@ describe('TC-HELP: artículos', () => {
     ['horarios', withPermissions('availability.manage'), [...SESSION, 'horarios', 'bloqueos']],
     ['reservar', withPermissions('bookings.create'), [...SESSION, 'reservar']],
     ['reservas', withPermissions('bookings.read_own'), [...SESSION, 'reservas']],
+    ['atención', withPermissions('bookings.close'), [...SESSION, 'atencion']],
+    ['afectadas', withPermissions('bookings.read_all'), [...SESSION, 'afectadas']],
     ['empresa', withPermissions('settings.manage'), [...SESSION, 'empresa']],
   ])('muestra exactamente los que corresponden: %s', (_, me, expected) => {
     expect(slugs(readableArticles(me))).toEqual(expected)

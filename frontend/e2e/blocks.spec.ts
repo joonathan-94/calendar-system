@@ -40,7 +40,7 @@ async function mockBlocks(page: Page) {
     if (request.method() === 'POST') {
       const { resource_ids, ...values } = request.postDataJSON() as { resource_ids: string[] }
       blocks = resource_ids.map((resource_id, index) => ({ ...values, resource_id, id: index }))
-      return json({ items: blocks, total: blocks.length }, 201)
+      return json({ items: blocks, total: blocks.length, affected: 3 }, 201)
     }
     if (request.method() === 'DELETE') {
       blocks.shift()
@@ -68,6 +68,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Crear bloqueo' }).click()
 
     await expect(page.getByText(/14:00 – 18:00/)).toHaveCount(2)
+    await expect(page.getByText(/dejó 3 reservas confirmadas sin atención/)).toBeVisible()
     await page.getByRole('button', { name: /Quitar bloqueo: Andén 1 · Bodega Norte/ }).click()
     await expectAccessible(page)
     await page.getByRole('button', { name: 'Sí, quitar' }).press('Enter')

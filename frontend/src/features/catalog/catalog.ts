@@ -1,9 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 
 import {
   api,
   apiAll,
+  type Affected,
   type Availability,
   type Calendar,
   type CalendarField,
@@ -14,6 +15,14 @@ import {
   type Template,
   type WeeklyWindow,
 } from '../../shared/api/client'
+import { BOOKINGS_KEY } from '../bookings/bookings'
+
+/** Estos cambios pueden dejar reservas fuera de disponibilidad. */
+const refreshResources = (client: QueryClient) =>
+  Promise.all([
+    client.invalidateQueries({ queryKey: RESOURCES_KEY }),
+    client.invalidateQueries({ queryKey: BOOKINGS_KEY }),
+  ])
 
 const CALENDARS_KEY = ['calendars']
 const RESOURCES_KEY = ['resources']
@@ -75,12 +84,12 @@ export function useSaveResource(me: Me, resource?: Resource) {
   return useMutation({
     mutationFn: ({ is_active, ...rest }: ResourceValues) =>
       resource
-        ? api<Resource>('PATCH', `/resources/${resource.id}`, {
+        ? api<Resource & Affected>('PATCH', `/resources/${resource.id}`, {
             body: { ...rest, is_active },
             csrf: me.csrf_token,
           })
         : api<Resource>('POST', '/resources', { body: rest, csrf: me.csrf_token }),
-    onSuccess: () => client.invalidateQueries({ queryKey: RESOURCES_KEY }),
+    onSuccess: () => refreshResources(client),
   })
 }
 
@@ -88,13 +97,13 @@ export function useSaveAvailability(me: Me, resourceId: string) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (windows: WeeklyWindow[]) =>
-      api<Availability>('PUT', `/resources/${resourceId}/availability`, {
+      api<Availability & Affected>('PUT', `/resources/${resourceId}/availability`, {
         body: { windows },
         csrf: me.csrf_token,
       }),
     onSuccess: (saved) => {
       client.setQueryData([...AVAILABILITY_KEY, resourceId], saved)
-      return client.invalidateQueries({ queryKey: RESOURCES_KEY })
+      return refreshResources(client)
     },
   })
 }

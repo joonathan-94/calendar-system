@@ -40,7 +40,11 @@ export function HelpPanel({
   const readable = readableArticles(me)
   const [slug, setSlug] = useState(
     () =>
-      readable.find(({ screens }) => screens.some((pattern) => matchPath(pattern, screen)))?.slug,
+      // Una dirección exacta manda sobre un patrón: `/reservas/afectadas` y `/reservas/:id`.
+      (
+        readable.find(({ screens }) => screens.includes(screen)) ??
+        readable.find(({ screens }) => screens.some((pattern) => matchPath(pattern, screen)))
+      )?.slug,
   )
   const article = readable.find((candidate) => candidate.slug === slug)
   const wide = useWideScreen()

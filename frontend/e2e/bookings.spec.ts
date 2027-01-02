@@ -42,6 +42,18 @@ const fields = [
 
 type Booking = Record<string, unknown> & { version: number }
 
+const STEPS: Record<string, [event: string, changes: object]> = {
+  [`/bookings/${BOOKING}/arrive`]: [
+    'arrived',
+    { arrived_at: '2090-05-11T08:55:00-04:00', steps: ['start', 'undo-step'] },
+  ],
+  [`/bookings/${BOOKING}/start`]: [
+    'started',
+    { service_started_at: '2090-05-11T09:00:00-04:00', steps: ['complete', 'undo-step'] },
+  ],
+  [`/bookings/${BOOKING}/complete`]: ['completed', { status: 'completed', steps: [] }],
+}
+
 async function mockBookings(page: Page) {
   let booking: Booking | null = null
   const events: object[] = []
@@ -75,6 +87,7 @@ async function mockBookings(page: Page) {
           'bookings.read_own',
           'bookings.read_all',
           'bookings.history',
+          'bookings.close',
         ],
         company: { name: 'Empresa Ficticia', timezone: 'America/Santiago' },
         version: '0.1.0',
@@ -95,6 +108,9 @@ async function mockBookings(page: Page) {
       return json({ items })
     }
     if (path.endsWith('/events')) return json({ items: events })
+    if (path === '/bookings/affected') {
+      return json({ items: booking ? [booking] : [], total: booking ? 1 : 0 })
+    }
     if (path === '/bookings' && request.method() === 'GET') {
       return json({ items: booking ? [booking] : [], total: booking ? 1 : 0 })
     }
@@ -103,6 +119,10 @@ async function mockBookings(page: Page) {
       if (path.endsWith('/cancel')) {
         log('cancelled')
         booking = { ...booking!, status: 'cancelled', version: 9 }
+      } else if (path in STEPS) {
+        const [event, changes] = STEPS[path]!
+        log(event)
+        booking = { ...booking!, ...changes, version: booking!.version + 1 }
       } else {
         const before = booking
         log(before ? 'rescheduled' : 'created', before ?? {})
@@ -116,6 +136,9 @@ async function mockBookings(page: Page) {
           timezone: 'America/Santiago',
           status: 'confirmed',
           requested_by: 'Ana Ficticia',
+          arrived_at: null,
+          service_started_at: null,
+          steps: ['arrive', 'start'],
           change_closes_at: '2090-05-10T09:00:00-04:00',
           ...before,
           ...sent,
@@ -172,5 +195,34 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page.getByText('Motivo: Camión en panne')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Cancelar reserva' })).toHaveCount(0)
     await expectAccessible(page)
+  })
+
+  test(`atiende y termina (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+    await mockBookings(page)
+    await page.goto('/reservas/nueva')
+    await page.getByRole('button', { name: /Elegir .*09:00/ }).click()
+    await page.getByLabel('Transportista').fill('Transportes Ficticios')
+    await page.getByLabel('Patente del vehículo').fill('AB12')
+    await page.getByRole('button', { name: 'Reservar', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Copiar confirmación' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Llegó' }).press('Enter')
+    await expect(page.getByText('Llegada registrada.')).toBeVisible()
+    await expectAccessible(page)
+    await page.getByRole('button', { name: 'Ver reservas' }).click()
+    await expect(page.getByText('Hay 1 reserva confirmada en un horario')).toBeVisible()
+    await expectAccessible(page)
+    await page.getByRole('link', { name: 'Revisar reservas afectadas' }).click()
+    await expectAccessible(page)
+    await page.getByRole('link', { name: 'Transportes Ficticios' }).click()
+
+    await page.getByRole('button', { name: 'Iniciar atención' }).click()
+    await expect(page.getByText('En atención')).toBeVisible()
+    await page.getByRole('button', { name: 'Terminar' }).click()
+    await expectAccessible(page)
+    await page.getByRole('button', { name: 'Sí, terminar' }).click()
+    await expect(page.getByText('Reserva completada.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Cambiar horario' })).toHaveCount(0)
   })
 }

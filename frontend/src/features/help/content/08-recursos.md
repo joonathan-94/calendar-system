@@ -22,6 +22,8 @@ Después, marque el recurso en los [calendarios](calendarios) que atiende. Puede
 1. Presione **Editar** junto al recurso.
 2. Desmarque **Recurso activo** y presione **Guardar**. No se borra, para conservar su historial.
 
+Sus próximas reservas siguen confirmadas. Un aviso indica cuántas hay, para que las cambie o cancele.
+
 ## Problemas frecuentes
 
 - «Ese nombre ya está en uso»: ya existe un recurso con ese nombre en la misma ubicación.

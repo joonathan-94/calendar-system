@@ -4,6 +4,7 @@ import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-route
 
 import { AccountPage } from '../features/account/AccountPage'
 import { PasswordForm } from '../features/account/PasswordForm'
+import { AffectedPage } from '../features/bookings/AffectedPage'
 import { BookingPage } from '../features/bookings/BookingPage'
 import { BookingsPage } from '../features/bookings/BookingsPage'
 import { NewBookingPage } from '../features/bookings/NewBookingPage'
@@ -179,6 +180,9 @@ function SessionRoutes() {
             <Route path="/reservas" element={<BookingsPage me={me} />} />
             <Route path="/reservas/:id" element={<BookingPage me={me} />} />
           </>
+        )}
+        {me.permissions.includes('bookings.read_all') && (
+          <Route path="/reservas/afectadas" element={<AffectedPage />} />
         )}
         {me.permissions.includes('bookings.create') && (
           <Route path="/reservas/nueva" element={<NewBookingPage me={me} />} />

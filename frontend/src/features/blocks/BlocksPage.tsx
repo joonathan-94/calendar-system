@@ -12,6 +12,7 @@ import {
   QueryStatus,
   RequestError,
 } from '../../shared/ui/controls'
+import { AffectedNotice } from '../bookings/AffectedNotice'
 import { ItemList } from '../catalog/ItemList'
 import { resourceLabel, useResources } from '../catalog/catalog'
 import { toMinutes, toTime } from '../catalog/schedule'
@@ -28,7 +29,15 @@ function when({ starts_on, ends_on, start_minute, end_minute }: AvailabilityBloc
   return `${days}, ${toTime(start_minute)} – ${toTime(end_minute)}`
 }
 
-function BlockForm({ me, onClose }: { me: Me; onClose: () => void }) {
+function BlockForm({
+  me,
+  onCreated,
+  onClose,
+}: {
+  me: Me
+  onCreated: (affected: number) => void
+  onClose: () => void
+}) {
   const create = useCreateBlock(me)
   const resources = useResources()
   const [company, setCompany] = useState(true)
@@ -63,7 +72,7 @@ function BlockForm({ me, onClose }: { me: Me; onClose: () => void }) {
         end_minute: end,
         reason: String(data.get('reason')).trim() || null,
       },
-      { onSuccess: onClose },
+      { onSuccess: ({ affected }) => onCreated(affected) },
     )
   }
 
@@ -165,7 +174,15 @@ export function BlocksPage({ me }: { me: Me }) {
   const [creating, setCreating] = useState(false)
   const [confirming, setConfirming] = useState<string | null>(null)
 
-  if (creating) return <BlockForm me={me} onClose={() => setCreating(false)} />
+  const [affected, setAffected] = useState(0)
+
+  if (creating) {
+    const created = (count: number) => {
+      setAffected(count)
+      setCreating(false)
+    }
+    return <BlockForm me={me} onCreated={created} onClose={() => setCreating(false)} />
+  }
 
   const target = ({ resource_id }: AvailabilityBlock) => {
     if (resource_id === null) return t.company
@@ -177,6 +194,7 @@ export function BlocksPage({ me }: { me: Me }) {
       <div className="space-y-4">
         <p className="text-muted">{t.intro}</p>
         <Button onClick={() => setCreating(true)}>{t.create}</Button>
+        <AffectedNotice message={affected > 0 && texts.affected.caused(affected)} />
         <RequestError error={remove.error} />
         <QueryStatus query={blocks} />
         {blocks.data && (
@@ -198,6 +216,7 @@ export function BlocksPage({ me }: { me: Me }) {
                       autoFocus
                       onClick={() => {
                         remove.mutate(block.id)
+                        setAffected(0)
                         setConfirming(null)
                       }}
                     >

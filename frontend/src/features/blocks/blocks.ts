@@ -1,13 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
 import {
   api,
+  type Affected,
   apiAll,
   type AvailabilityBlock,
   type BlockInput,
   type Me,
 } from '../../shared/api/client'
 import { today } from '../../shared/dates'
+import { BOOKINGS_KEY } from '../bookings/bookings'
 
 const BLOCKS_KEY = ['availability-blocks']
 
@@ -20,12 +22,19 @@ export function useBlocks(me: Me) {
   })
 }
 
+/** Un bloqueo también cambia qué reservas quedan afectadas. */
+const refresh = (client: QueryClient) =>
+  Promise.all([
+    client.invalidateQueries({ queryKey: BLOCKS_KEY }),
+    client.invalidateQueries({ queryKey: BOOKINGS_KEY }),
+  ])
+
 export function useCreateBlock(me: Me) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (body: BlockInput) =>
-      api('POST', '/availability-blocks', { body, csrf: me.csrf_token }),
-    onSuccess: () => client.invalidateQueries({ queryKey: BLOCKS_KEY }),
+      api<Affected>('POST', '/availability-blocks', { body, csrf: me.csrf_token }),
+    onSuccess: () => refresh(client),
   })
 }
 
@@ -35,6 +44,6 @@ export function useDeleteBlock(me: Me) {
     mutationFn: (id: string) =>
       api('DELETE', `/availability-blocks/${id}`, { csrf: me.csrf_token }),
     // También si falló: otra persona pudo quitarlo antes.
-    onSettled: () => client.invalidateQueries({ queryKey: BLOCKS_KEY }),
+    onSettled: () => refresh(client),
   })
 }

@@ -8,11 +8,12 @@ import {
   type BookingEvent,
   type BookingInput,
   type BookingStatus,
+  type BookingStep,
   type CalendarField,
   type Me,
 } from '../../shared/api/client'
 
-const BOOKINGS_KEY = ['bookings']
+export const BOOKINGS_KEY = ['bookings']
 const itemKey = (id: string) => [...BOOKINGS_KEY, 'item', id]
 export const PAGE_SIZE = 50
 /** El servidor admite hasta 62 días por consulta. */
@@ -37,13 +38,28 @@ export function useBookings({ from, to, status, offset }: BookingSearch, enabled
   })
 }
 
-export function useBooking(id: string) {
+/** Las que un cambio de horario, bloqueo, recurso o zona dejó sin atención. */
+export function useAffected(offset = 0, enabled = true) {
+  const path = `/bookings/affected?limit=${PAGE_SIZE}&offset=${offset}`
+  return useQuery({
+    queryKey: [...BOOKINGS_KEY, path],
+    queryFn: () => api<{ items: Booking[]; total: number }>('GET', path),
+    placeholderData: keepPreviousData,
+    enabled,
+  })
+}
+
+const LIVE_INTERVAL = 60_000
+
+/** `live` mantiene al día lo que se puede hacer según la hora; nunca mientras se edita. */
+export function useBooking(id: string, live: boolean) {
   return useQuery({
     queryKey: itemKey(id),
     queryFn: () => api<Booking>('GET', `/bookings/${id}`),
     // Recargar a mitad de una edición cambiaría la versión vista y ocultaría un conflicto (DR-39).
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
+    refetchInterval: live ? LIVE_INTERVAL : false,
   })
 }
 
@@ -71,21 +87,29 @@ export function useCreateBooking(me: Me) {
 export type BookingAction =
   | { kind: 'change'; changes: Omit<BookingChanges, 'version'> }
   | { kind: 'cancel'; reason: string | null }
+  | { kind: 'step'; step: BookingStep }
 
-/** Cambia o cancela la versión que se está viendo (DR-39). */
+/** Cambia, atiende o cancela la versión que se está viendo (DR-39). */
 export function useBookingAction(me: Me, { id, version }: Booking) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (action: BookingAction) =>
-      action.kind === 'cancel'
-        ? api<Booking>('POST', `/bookings/${id}/cancel`, {
-            body: { version, reason: action.reason },
-            csrf: me.csrf_token,
-          })
-        : api<Booking>('PATCH', `/bookings/${id}`, {
+    mutationFn: (action: BookingAction) => {
+      const csrf = me.csrf_token
+      switch (action.kind) {
+        case 'change':
+          return api<Booking>('PATCH', `/bookings/${id}`, {
             body: { ...action.changes, version },
-            csrf: me.csrf_token,
-          }),
+            csrf,
+          })
+        case 'cancel':
+          return api<Booking>('POST', `/bookings/${id}/cancel`, {
+            body: { version, reason: action.reason },
+            csrf,
+          })
+        case 'step':
+          return api<Booking>('POST', `/bookings/${id}/${action.step}`, { body: { version }, csrf })
+      }
+    },
     onSuccess: (saved) => client.setQueryData(itemKey(id), saved),
     // También si falló: la reserva pudo cambiar mientras se miraba.
     onSettled: () => client.invalidateQueries({ queryKey: BOOKINGS_KEY }),
