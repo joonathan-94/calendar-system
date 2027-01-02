@@ -3,6 +3,7 @@
 import hashlib
 import re
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
@@ -26,6 +27,8 @@ class Role(StrEnum):
     OPERATOR = "operator"
     REQUESTER = "requester"
     VIEWER = "viewer"
+    CUSTOM = "custom"
+    """Un rol creado por la empresa; sus permisos están en la base (DR-51)."""
 
 
 class Permission(StrEnum):
@@ -77,6 +80,45 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.REQUESTER: _REQUESTER,
     Role.VIEWER: frozenset({Permission.DISPLAY_READ}),
 }
+
+
+# Solo el administrador: quien pudiera darlos podría darse cualquier permiso.
+RESERVED_PERMISSIONS = frozenset({Permission.SETTINGS_MANAGE, Permission.USERS_MANAGE})
+ASSIGNABLE_PERMISSIONS = frozenset(Permission) - RESERVED_PERMISSIONS
+
+# Lo que cada permiso necesita para que sus pantallas funcionen.
+PERMISSION_REQUIRES: dict[Permission, frozenset[Permission]] = {
+    permission: frozenset(required)
+    for permission, required in {
+        Permission.CATALOG_MANAGE: {Permission.CATALOG_READ},
+        Permission.AVAILABILITY_MANAGE: {Permission.CATALOG_READ, Permission.BOOKINGS_READ_ALL},
+        Permission.SLOTS_READ: {Permission.CATALOG_READ},
+        Permission.BOOKINGS_CREATE: {Permission.SLOTS_READ, Permission.BOOKINGS_READ_OWN},
+        Permission.BOOKINGS_READ_OWN: {Permission.CATALOG_READ},
+        Permission.BOOKINGS_CHANGE_OWN: {Permission.SLOTS_READ, Permission.BOOKINGS_READ_OWN},
+        Permission.BOOKINGS_READ_ALL: {Permission.BOOKINGS_READ_OWN},
+        Permission.BOOKINGS_CHANGE_ALL: {
+            Permission.BOOKINGS_READ_ALL,
+            Permission.BOOKINGS_CHANGE_OWN,
+        },
+        Permission.BOOKINGS_OVERRIDE_WINDOW: {Permission.BOOKINGS_CHANGE_ALL},
+        Permission.BOOKINGS_CLOSE: {Permission.BOOKINGS_READ_ALL},
+        Permission.BOOKINGS_HISTORY: {Permission.BOOKINGS_READ_ALL},
+        Permission.REPORTS_READ: {Permission.BOOKINGS_READ_ALL},
+    }.items()
+}
+
+
+def with_required(permissions: Iterable[Permission]) -> frozenset[Permission]:
+    """Los permisos pedidos más todos los que necesitan."""
+    result: set[Permission] = set()
+    pending = list(permissions)
+    while pending:
+        permission = pending.pop()
+        if permission not in result:
+            result.add(permission)
+            pending.extend(PERMISSION_REQUIRES.get(permission, ()))
+    return frozenset(result)
 
 
 @dataclass(frozen=True)

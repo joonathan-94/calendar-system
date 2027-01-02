@@ -25,8 +25,9 @@ from app.modules.bookings.display import DisplayService
 from app.modules.catalog import api as catalog_api
 from app.modules.catalog.application import CatalogService
 from app.modules.identity import api as identity_api
-from app.modules.identity import users_api
+from app.modules.identity import roles_api, users_api
 from app.modules.identity.application import IdentityService, build_session_policy
+from app.modules.identity.roles import RoleService
 from app.modules.identity.users import UserService
 from app.modules.reports import api as reports_api
 from app.modules.reports.application import DashboardService, ReportService
@@ -62,6 +63,7 @@ def create_app(settings: Settings | None = None, clock: Clock = utc_now) -> Fast
     sessions = build_session_factory(engine)
     app.state.identity = IdentityService(sessions, build_session_policy(settings), clock)
     app.state.users = UserService(sessions, clock)
+    app.state.roles = RoleService(sessions, clock)
     app.state.company_settings = SettingsService(sessions, clock)
     app.state.branding = BrandingService(sessions)
     app.state.catalog = CatalogService(sessions, clock)
@@ -82,6 +84,7 @@ def create_app(settings: Settings | None = None, clock: Clock = utc_now) -> Fast
     for router in (
         identity_api.router,
         users_api.router,
+        roles_api.router,
         settings_api.router,
         branding_api.public_router,
         branding_api.router,

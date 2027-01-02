@@ -141,6 +141,23 @@ export interface paths {
         patch: operations["update_user_api_v1_users__user_id__patch"];
         trace?: never;
     };
+    "/api/v1/users/{user_id}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unlock User */
+        post: operations["unlock_user_api_v1_users__user_id__unlock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{user_id}/reset-password": {
         parameters: {
             query?: never;
@@ -153,6 +170,42 @@ export interface paths {
         /** Reset Password */
         post: operations["reset_password_api_v1_users__user_id__reset_password_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Roles */
+        get: operations["list_roles_api_v1_roles_get"];
+        put?: never;
+        /** Create Role */
+        post: operations["create_role_api_v1_roles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roles/{role_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Role */
+        put: operations["update_role_api_v1_roles__role_id__put"];
+        post?: never;
+        /** Delete Role */
+        delete: operations["delete_role_api_v1_roles__role_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1371,6 +1424,22 @@ export interface components {
             /** Cancelled */
             cancelled: number;
         };
+        /** CustomRoleOut */
+        CustomRoleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Permissions */
+            permissions: components["schemas"]["Permission"][];
+            /** Users */
+            users: number;
+        };
         /** DashboardOut */
         DashboardOut: {
             /**
@@ -1721,6 +1790,17 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Custom Role Id */
+            custom_role_id: string | null;
+            /** Role Name */
+            role_name: string | null;
+            /** Last Login At */
+            last_login_at: string | null;
+            /**
+             * Locked Until
+             * @description Nulo si no está bloqueada ahora
+             */
+            locked_until: string | null;
         };
         /** MeOut */
         MeOut: {
@@ -1779,6 +1859,12 @@ export interface components {
             resources: components["schemas"]["ResourceUseOut"][];
             /** Hours */
             hours: components["schemas"]["HourOut"][];
+        };
+        /** RequirementOut */
+        RequirementOut: {
+            permission: components["schemas"]["Permission"];
+            /** Requires */
+            requires: components["schemas"]["Permission"][];
         };
         /** ResourceCreateIn */
         ResourceCreateIn: {
@@ -1901,7 +1987,27 @@ export interface components {
          * Role
          * @enum {string}
          */
-        Role: "admin" | "supervisor" | "operator" | "requester" | "viewer";
+        Role: "admin" | "supervisor" | "operator" | "requester" | "viewer" | "custom";
+        /** RoleIn */
+        RoleIn: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /** Permissions */
+            permissions: components["schemas"]["Permission"][];
+        };
+        /** RoleListOut */
+        RoleListOut: {
+            /** System */
+            system: components["schemas"]["SystemRoleOut"][];
+            /** Custom */
+            custom: components["schemas"]["CustomRoleOut"][];
+            /** Assignable */
+            assignable: components["schemas"]["Permission"][];
+            /** Requirements */
+            requirements: components["schemas"]["RequirementOut"][];
+        };
         /** SettingsUpdateIn */
         SettingsUpdateIn: {
             /** Name */
@@ -1958,6 +2064,14 @@ export interface components {
             type: components["schemas"]["FieldType"];
             /** Value */
             value: string | number | boolean;
+        };
+        /** SystemRoleOut */
+        SystemRoleOut: {
+            role: components["schemas"]["Role"];
+            /** Permissions */
+            permissions: components["schemas"]["Permission"][];
+            /** Users */
+            users: number;
         };
         /** Template */
         Template: {
@@ -2047,6 +2161,11 @@ export interface components {
             /** Full Name */
             full_name: string;
             role: components["schemas"]["Role"];
+            /**
+             * Custom Role Id
+             * @description Solo con `role=custom`
+             */
+            custom_role_id?: string | null;
         };
         /** UserCreatedOut */
         UserCreatedOut: {
@@ -2076,9 +2195,16 @@ export interface components {
             /** Full Name */
             full_name: string;
             role: components["schemas"]["Role"];
+            /** Role Name */
+            role_name: string | null;
             /** Must Change Password */
             must_change_password: boolean;
         };
+        /**
+         * UserStatus
+         * @enum {string}
+         */
+        UserStatus: "active" | "inactive" | "locked";
         /** UserUpdateIn */
         UserUpdateIn: {
             /** Username */
@@ -2088,6 +2214,8 @@ export interface components {
             role?: components["schemas"]["Role"] | null;
             /** Is Active */
             is_active?: boolean | null;
+            /** Custom Role Id */
+            custom_role_id?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -2285,6 +2413,9 @@ export interface operations {
                 q?: string;
                 limit?: number;
                 offset?: number;
+                role?: components["schemas"]["Role"] | null;
+                custom_role_id?: string | null;
+                status?: components["schemas"]["UserStatus"] | null;
             };
             header?: never;
             path?: never;
@@ -2380,6 +2511,37 @@ export interface operations {
             };
         };
     };
+    unlock_user_api_v1_users__user_id__unlock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedUserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     reset_password_api_v1_users__user_id__reset_password_post: {
         parameters: {
             query?: never;
@@ -2399,6 +2561,123 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TemporaryPasswordOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_roles_api_v1_roles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleListOut"];
+                };
+            };
+        };
+    };
+    create_role_api_v1_roles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomRoleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_role_api_v1_roles__role_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomRoleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_role_api_v1_roles__role_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

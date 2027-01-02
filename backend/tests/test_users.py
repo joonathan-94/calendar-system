@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
-from app.modules.identity.domain import Role, password_problem
+from app.modules.identity.domain import ROLE_PERMISSIONS, Role, password_problem
 from tests.conftest import ADMIN, AddUser
 from tests.test_auth import NEW_PASSWORD, Api, change_password, login, me
 
@@ -30,7 +30,7 @@ ENDPOINTS = [
 ]
 
 
-@pytest.mark.parametrize("role", list(Role))
+@pytest.mark.parametrize("role", list(ROLE_PERMISSIONS))
 def test_only_admin_manages_users_and_company(api: Api, add_user: AddUser, role: Role) -> None:
     add_user(role=role)
     client = api()

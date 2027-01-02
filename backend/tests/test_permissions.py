@@ -26,7 +26,7 @@ MATRIX = documented_matrix()
 
 
 def test_every_permission_is_documented() -> None:
-    assert set(MATRIX) == {(str(role), str(p)) for role in Role for p in Permission}
+    assert set(MATRIX) == {(str(role), str(p)) for role in ROLE_PERMISSIONS for p in Permission}
 
 
 @pytest.mark.parametrize(("role", "permission"), sorted(MATRIX))
