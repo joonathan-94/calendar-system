@@ -19,9 +19,6 @@ class Settings(BaseSettings):
     secret_key: SecretStr = Field(min_length=32)
     public_origin: str = Field(pattern=r"^https?://[^/]+$")
     session_cookie_secure: bool = True
-    session_ttl_hours: int = Field(default=12, gt=0)
-    session_idle_minutes: int = Field(default=120, gt=0)
-    display_session_ttl_days: int = Field(default=30, gt=0)
     default_timezone: str = "America/Santiago"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     frontend_dist_dir: Path | None = None

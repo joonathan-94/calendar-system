@@ -6,9 +6,18 @@ from datetime import datetime
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from sqlalchemy import CheckConstraint, ForeignKey, Index, LargeBinary, Text, func, text
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    LargeBinary,
+    Text,
+    func,
+    select,
+    text,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, INET
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from app.core.database import Base, TimestampMixin
 from app.modules.identity.domain import ROLE_PERMISSIONS, Permission, Role
@@ -24,6 +33,35 @@ class CustomRole(TimestampMixin, Base):
     name: Mapped[str]
     description: Mapped[str | None]
     permissions: Mapped[list[str]] = mapped_column(ARRAY(Text))
+
+
+class LoginLock(Base):
+    """Fallos de una cuenta desde un mismo origen (DR-53)."""
+
+    __tablename__ = "login_locks"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    origin: Mapped[str] = mapped_column(primary_key=True)
+    failures: Mapped[int] = mapped_column(default=0)
+    locked_until: Mapped[datetime | None]
+
+
+class AuditEvent(Base):
+    """Registro de actividad (DR-54). No guarda contraseñas ni datos de reservas."""
+
+    __tablename__ = "audit_events"
+    __table_args__ = (
+        Index("ix_audit_events_at", "at"),
+        Index("ix_audit_events_ip_address_at", "ip_address", "at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime]
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    actor: Mapped[str | None]
+    action: Mapped[str]
+    target: Mapped[str | None]
+    ip_address: Mapped[str | None] = mapped_column(INET)
 
 
 class User(TimestampMixin, Base):
@@ -46,6 +84,14 @@ class User(TimestampMixin, Base):
     locked_until: Mapped[datetime | None]
     custom_role_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("custom_roles.id"))
     last_login_at: Mapped[datetime | None]
+
+    # El bloqueo más largo entre sus orígenes; llega en la misma consulta que el usuario.
+    origin_locked_until: Mapped[datetime | None] = column_property(
+        select(func.max(LoginLock.locked_until))
+        .where(LoginLock.user_id == id)
+        .correlate_except(LoginLock)
+        .scalar_subquery()
+    )
 
     # Se carga aparte: un JOIN externo impediría bloquear la fila del usuario.
     custom_role: Mapped[CustomRole | None] = relationship(lazy="selectin")

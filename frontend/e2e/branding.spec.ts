@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { expectAccessible } from './accessibility'
+import { calendarDefaults } from './defaults'
 import { baseBranding } from './branding'
 
 const LOGO =
@@ -30,9 +31,11 @@ async function mockCompany(page: Page, accent_color: string | null = null) {
           company: { name: 'Empresa Ficticia', timezone: 'America/Santiago' },
           version: '0.1.0',
           csrf_token: 'x',
+          password_min_length: 12,
         },
       })
     }
+    if (path === '/calendar-defaults') return route.fulfill({ json: calendarDefaults })
     if (path.startsWith('/branding/assets')) {
       return route.fulfill({ contentType: 'image/png', body: Buffer.from(LOGO, 'base64') })
     }
@@ -123,7 +126,7 @@ test('el manual se busca, se lee y se imprime completo', async ({ page }) => {
 
   await page.goto('/ayuda')
   await page.emulateMedia({ media: 'print', colorScheme: 'dark' })
-  await expect(page.getByRole('article')).toHaveCount(7)
+  await expect(page.getByRole('article')).toHaveCount(9)
   await expect(page.getByRole('article').first()).toBeVisible()
   await expect(page.getByRole('button', { name: /^Menú de/ })).toBeHidden()
   await expectAccessible(page)

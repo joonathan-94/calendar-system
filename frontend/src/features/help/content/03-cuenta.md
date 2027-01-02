@@ -10,11 +10,15 @@ Al presionar su nombre se abre un menú con **Mi cuenta**, **Cambiar contraseña
 
 1. Presione su nombre y luego **Cambiar contraseña**.
 2. Escriba la clave que usa hoy en **Contraseña actual**. Si le entregaron una temporal, es esa.
-3. Escriba la nueva en **Contraseña nueva**. Debe tener al menos 12 caracteres; una frase fácil de recordar funciona bien.
+3. Escriba la nueva en **Contraseña nueva**. La pantalla indica cuántos caracteres necesita; una frase fácil de recordar funciona bien.
 4. Escríbala otra vez en **Repita la contraseña nueva**.
 5. Presione **Guardar contraseña**. Se cerrarán sus sesiones en otros equipos.
 
 Cambiarla es opcional, salvo que su contraseña sea temporal.
+
+## Ver dónde está ingresada su cuenta
+
+En **Mi cuenta**, **Sesiones abiertas** muestra cada equipo. Si no reconoce alguno, presione **Cerrar** y cambie su contraseña. **Cerrar las demás sesiones** deja solo la que está usando.
 
 ## Elegir el tema
 
@@ -38,6 +42,6 @@ En un computador, **Achicar menú** deja solo los iconos; al apuntar uno aparece
 ## Problemas frecuentes
 
 - «Contraseña no aceptada»: el mensaje explica el motivo. Evite claves comunes, su nombre y su usuario.
-- «La contraseña actual no es correcta»: escríbala de nuevo. Después de varios intentos debe esperar 15 minutos.
+- «La contraseña actual no es correcta»: escríbala de nuevo. Después de varios intentos debe esperar un rato.
 - Su nombre o su rol tienen un error: solo puede corregirlos el administrador.
 - Usa un equipo compartido: presione **Cerrar sesión** al terminar.

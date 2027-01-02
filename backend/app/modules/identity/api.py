@@ -1,7 +1,6 @@
 import hmac
 import uuid
 from collections.abc import Callable
-from ipaddress import ip_address
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -9,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app import __version__
 from app.core.config import Settings
+from app.core.context import request_context
 from app.core.errors import AppError
 from app.modules.identity.application import CurrentSession, IdentityService
 from app.modules.identity.domain import Actor, Permission, Role
@@ -57,6 +57,7 @@ class MeOut(BaseModel):
     company: CompanyOut
     version: str
     csrf_token: str
+    password_min_length: int
 
 
 def get_settings(request: Request) -> Settings:
@@ -89,6 +90,8 @@ def current_session(request: Request, settings: SettingsDep, service: ServiceDep
     session = service.authenticate(token) if token else None
     if session is None:
         raise AppError(401, "UNAUTHENTICATED", "Debe iniciar sesión")
+    context = request_context()
+    context.actor_id, context.actor = session.user.id, session.user.username
     return session
 
 
@@ -126,14 +129,8 @@ def _me(current: CurrentSession, settings: Settings) -> MeOut:
         company=CompanyOut.model_validate(current.company, from_attributes=True),
         version=__version__,
         csrf_token=csrf_token(settings.secret_key.get_secret_value(), current.session_id),
+        password_min_length=current.company.password_min_length,
     )
-
-
-def _client_ip(request: Request) -> str | None:
-    try:
-        return str(ip_address(request.client.host)) if request.client else None
-    except ValueError:
-        return None
 
 
 @router.post("/login", dependencies=[Depends(require_same_origin), Depends(require_json)])
@@ -141,7 +138,7 @@ def login(
     data: LoginIn, request: Request, response: Response, settings: SettingsDep, service: ServiceDep
 ) -> MeOut:
     token, current = service.login(
-        data.username, data.password, _client_ip(request), request.headers.get("user-agent")
+        data.username, data.password, request_context().ip, request.headers.get("user-agent")
     )
     response.set_cookie(
         settings.session_cookie_name,

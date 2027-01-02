@@ -40,6 +40,10 @@ Prioridad: **M** imprescindible para el MVP, **S** deseable dentro del MVP.
 | RF-29 | Ver al ingresar el estado del día: avance, ocupación, próximas reservas y pendientes. | S |
 | RF-30 | Consultar indicadores de un período, compararlos con el anterior y descargarlos en Excel o CSV. | S |
 | RF-31 | Crear roles propios eligiendo qué puede hacer cada uno. | S |
+| RF-32 | Configurar las reglas de contraseñas, bloqueo y sesiones. | S |
+| RF-33 | Ver las sesiones abiertas y cerrarlas: cada persona las suyas y el administrador todas. | S |
+| RF-34 | Consultar el registro de actividad. | S |
+| RF-35 | Definir las reglas que se proponen al crear un calendario. | S |
 
 ## 2. Requisitos no funcionales
 
@@ -89,6 +93,10 @@ Las cifras de RNF-06 son objetivos de diseño, no mediciones.
 | RF-29 | DR-36, DR-50 | `/dashboard` | `bookings`, `availability_rules`, `availability_blocks` | TC-REP |
 | RF-30 | DR-02, DR-50 | `/reports/summary`, `/reports/report.xlsx`, `/reports/bookings.csv` | `bookings`, `availability_rules`, `availability_blocks` | TC-REP |
 | RF-31 | DR-43, DR-51 | `/roles` | `custom_roles`, `users` | TC-SEC |
+| RF-32 | DR-52, DR-53 | `/settings/security` | `company_settings`, `login_locks` | TC-SEC |
+| RF-33 | DR-43, DR-52 | `/auth/sessions`, `/sessions` | `sessions` | TC-SEC |
+| RF-34 | DR-54 | `/activity` | `audit_events` | TC-SEC |
+| RF-35 | DR-01 | `/calendar-defaults` | `company_settings` | TC-CAT |
 
 Reglas que no dependen de un solo requisito:
 

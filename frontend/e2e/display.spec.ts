@@ -41,9 +41,11 @@ async function mockDisplay(page: Page, permissions = ['display.read']) {
           company: { name: 'Empresa Ficticia', timezone: 'America/Santiago' },
           version: '0.1.0',
           csrf_token: 'x',
+          password_min_length: 12,
         },
       })
     }
+    if (path === '/auth/sessions') return route.fulfill({ json: { items: [] } })
     if (path !== '/display') return route.fulfill({ json: { items: [], total: 0 } })
     return route.fulfill({
       json: {

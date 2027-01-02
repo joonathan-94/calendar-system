@@ -23,6 +23,7 @@ export const me: Me = {
   company: { name: 'Empresa Ficticia', timezone: 'America/Santiago' },
   version: '0.1.0',
   csrf_token: 'token-csrf',
+  password_min_length: 12,
 }
 export const branding: Branding = {
   name: 'Empresa Ficticia',
@@ -64,6 +65,19 @@ export function startApp() {
     'GET /api/v1/auth/me': () => Response.json(me),
     'GET /api/v1/branding': () => Response.json(branding),
     'GET /health/ready': () => Response.json({ status: 'ok' }),
+    'GET /api/v1/auth/sessions': () => Response.json({ items: [] }),
+    'GET /api/v1/calendar-defaults': () =>
+      Response.json({
+        block_minutes: 30,
+        buffer_minutes: 0,
+        max_blocks: 1,
+        change_window_minutes: 1440,
+        min_notice_minutes: 0,
+        max_advance_days: 90,
+        allow_no_show: true,
+        day_flow_enabled: true,
+        show_subject_on_display: false,
+      }),
   }
   vi.stubGlobal(
     'fetch',

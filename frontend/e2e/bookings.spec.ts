@@ -92,6 +92,7 @@ async function mockBookings(page: Page) {
         company: { name: 'Empresa Ficticia', timezone: 'America/Santiago' },
         version: '0.1.0',
         csrf_token: 'x',
+        password_min_length: 12,
       })
     }
     if (path === '/resources') return json({ items: [dock], total: 1 })

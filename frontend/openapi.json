@@ -609,6 +609,336 @@
         }
       }
     },
+    "/api/v1/auth/sessions": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "List Own Sessions",
+        "operationId": "list_own_sessions_api_v1_auth_sessions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionListOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Close Other Sessions",
+        "operationId": "close_other_sessions_api_v1_auth_sessions_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sessions/{session_id}": {
+      "delete": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Close Own Session",
+        "operationId": "close_own_session_api_v1_auth_sessions__session_id__delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions": {
+      "get": {
+        "tags": [
+          "security"
+        ],
+        "summary": "List All Sessions",
+        "operationId": "list_all_sessions_api_v1_sessions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionListOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/{session_id}": {
+      "delete": {
+        "tags": [
+          "security"
+        ],
+        "summary": "Close Any Session",
+        "operationId": "close_any_session_api_v1_sessions__session_id__delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/activity": {
+      "get": {
+        "tags": [
+          "security"
+        ],
+        "summary": "List Activity",
+        "operationId": "list_activity_api_v1_activity_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Action"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*$",
+              "default": "",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/security": {
+      "get": {
+        "tags": [
+          "security"
+        ],
+        "summary": "Read Security",
+        "operationId": "read_security_api_v1_settings_security_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "security"
+        ],
+        "summary": "Update Security",
+        "operationId": "update_security_api_v1_settings_security_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecurityIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar-defaults": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Read Calendar Defaults",
+        "operationId": "read_calendar_defaults_api_v1_calendar_defaults_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarDefaults"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Update Calendar Defaults",
+        "operationId": "update_calendar_defaults_api_v1_calendar_defaults_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarDefaults"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarDefaults"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/settings": {
       "get": {
         "tags": [
@@ -2859,6 +3189,107 @@
   },
   "components": {
     "schemas": {
+      "Action": {
+        "type": "string",
+        "enum": [
+          "login",
+          "login_failed",
+          "account_locked",
+          "password_changed",
+          "session_closed",
+          "user_created",
+          "user_updated",
+          "user_unlocked",
+          "password_reset",
+          "role_created",
+          "role_updated",
+          "role_deleted",
+          "security_updated",
+          "company_updated",
+          "calendar_defaults_updated"
+        ],
+        "title": "Action"
+      },
+      "ActivityListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "ActivityListOut"
+      },
+      "ActivityOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "ip_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip Address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "action",
+          "actor",
+          "target",
+          "ip_address"
+        ],
+        "title": "ActivityOut"
+      },
       "AgendaBookingOut": {
         "properties": {
           "id": {
@@ -4035,6 +4466,72 @@
           "block_minutes"
         ],
         "title": "CalendarCreateIn"
+      },
+      "CalendarDefaults": {
+        "properties": {
+          "block_minutes": {
+            "type": "integer",
+            "multipleOf": 5.0,
+            "maximum": 480.0,
+            "minimum": 5.0,
+            "title": "Block Minutes",
+            "default": 30
+          },
+          "buffer_minutes": {
+            "type": "integer",
+            "multipleOf": 5.0,
+            "maximum": 240.0,
+            "minimum": 0.0,
+            "title": "Buffer Minutes",
+            "default": 0
+          },
+          "max_blocks": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Max Blocks",
+            "default": 1
+          },
+          "change_window_minutes": {
+            "type": "integer",
+            "maximum": 525600.0,
+            "minimum": 0.0,
+            "title": "Change Window Minutes",
+            "default": 1440
+          },
+          "min_notice_minutes": {
+            "type": "integer",
+            "maximum": 525600.0,
+            "minimum": 0.0,
+            "title": "Min Notice Minutes",
+            "default": 0
+          },
+          "max_advance_days": {
+            "type": "integer",
+            "maximum": 730.0,
+            "minimum": 1.0,
+            "title": "Max Advance Days",
+            "default": 90
+          },
+          "allow_no_show": {
+            "type": "boolean",
+            "title": "Allow No Show",
+            "default": true
+          },
+          "day_flow_enabled": {
+            "type": "boolean",
+            "title": "Day Flow Enabled",
+            "default": true
+          },
+          "show_subject_on_display": {
+            "type": "boolean",
+            "title": "Show Subject On Display",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CalendarDefaults"
       },
       "CalendarListOut": {
         "properties": {
@@ -5386,6 +5883,10 @@
           "csrf_token": {
             "type": "string",
             "title": "Csrf Token"
+          },
+          "password_min_length": {
+            "type": "integer",
+            "title": "Password Min Length"
           }
         },
         "type": "object",
@@ -5394,7 +5895,8 @@
           "permissions",
           "company",
           "version",
-          "csrf_token"
+          "csrf_token",
+          "password_min_length"
         ],
         "title": "MeOut"
       },
@@ -5943,6 +6445,176 @@
           "requirements"
         ],
         "title": "RoleListOut"
+      },
+      "SecurityIn": {
+        "properties": {
+          "password_min_length": {
+            "type": "integer",
+            "maximum": 64.0,
+            "minimum": 12.0,
+            "title": "Password Min Length"
+          },
+          "max_failed_logins": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 3.0,
+            "title": "Max Failed Logins"
+          },
+          "lock_minutes": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 5.0,
+            "title": "Lock Minutes"
+          },
+          "session_idle_minutes": {
+            "type": "integer",
+            "maximum": 480.0,
+            "minimum": 5.0,
+            "title": "Session Idle Minutes"
+          },
+          "session_ttl_hours": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Session Ttl Hours"
+          },
+          "display_session_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Display Session Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "password_min_length",
+          "max_failed_logins",
+          "lock_minutes",
+          "session_idle_minutes",
+          "session_ttl_hours",
+          "display_session_days"
+        ],
+        "title": "SecurityIn"
+      },
+      "SecurityOut": {
+        "properties": {
+          "password_min_length": {
+            "type": "integer",
+            "title": "Password Min Length"
+          },
+          "max_failed_logins": {
+            "type": "integer",
+            "title": "Max Failed Logins"
+          },
+          "lock_minutes": {
+            "type": "integer",
+            "title": "Lock Minutes"
+          },
+          "session_idle_minutes": {
+            "type": "integer",
+            "title": "Session Idle Minutes"
+          },
+          "session_ttl_hours": {
+            "type": "integer",
+            "title": "Session Ttl Hours"
+          },
+          "display_session_days": {
+            "type": "integer",
+            "title": "Display Session Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password_min_length",
+          "max_failed_logins",
+          "lock_minutes",
+          "session_idle_minutes",
+          "session_ttl_hours",
+          "display_session_days"
+        ],
+        "title": "SecurityOut"
+      },
+      "SessionListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SessionOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SessionListOut"
+      },
+      "SessionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "ip_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip Address"
+          },
+          "user_agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Agent"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Seen At"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "username",
+          "full_name",
+          "ip_address",
+          "user_agent",
+          "created_at",
+          "last_seen_at",
+          "current"
+        ],
+        "title": "SessionOut"
       },
       "SettingsUpdateIn": {
         "properties": {

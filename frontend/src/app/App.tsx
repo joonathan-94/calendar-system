@@ -29,6 +29,8 @@ import {
   StatusPage,
   UsersPage,
   RolesPage,
+  SecurityPage,
+  ActivityPage,
   preloadAllowed,
 } from './pages'
 
@@ -90,6 +92,10 @@ function Screens({ me }: { me: Me }) {
       )}
       {can('users.manage') && <Route path="/admin/usuarios" element={<UsersPage me={me} />} />}
       {can('users.manage') && <Route path="/admin/roles" element={<RolesPage me={me} />} />}
+      {can('users.manage') && <Route path="/admin/actividad" element={<ActivityPage me={me} />} />}
+      {can('settings.manage') && (
+        <Route path="/admin/seguridad" element={<SecurityPage me={me} />} />
+      )}
       {can('settings.manage') && <Route path="/admin/empresa" element={<CompanyPage me={me} />} />}
       <Route path="*" element={<NotFound />} />
     </Routes>
@@ -139,7 +145,7 @@ function SessionRoutes() {
     return (
       <Layout me={me}>
         <Page title={texts.password.requiredTitle} intro={texts.password.requiredHint}>
-          <PasswordForm csrf={me.csrf_token} />
+          <PasswordForm csrf={me.csrf_token} minLength={me.password_min_length} />
         </Page>
       </Layout>
     )

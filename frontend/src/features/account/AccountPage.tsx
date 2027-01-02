@@ -6,6 +6,7 @@ import { texts } from '../../shared/i18n/es'
 import { ReadingSettings } from '../../shared/theme/ReadingSettings'
 import { ThemeSelector } from '../../shared/theme/ThemeSelector'
 import { Avatar, Page, Section } from '../../shared/ui/layout'
+import { SessionList } from '../security/SessionList'
 import { roleName } from '../users/roleName'
 import { PasswordForm } from './PasswordForm'
 
@@ -44,7 +45,10 @@ export function AccountPage({ me }: { me: Me }) {
         </dl>
       </Section>
       <Section title={texts.password.title} hint={texts.password.hint} id="contrasena">
-        <PasswordForm csrf={me.csrf_token} />
+        <PasswordForm csrf={me.csrf_token} minLength={me.password_min_length} />
+      </Section>
+      <Section title={texts.sessions.title} hint={texts.sessions.own}>
+        <SessionList me={me} scope="/auth/sessions" />
       </Section>
       <Section title={texts.theme.label} hint={texts.theme.hint}>
         <div className="max-w-xs">

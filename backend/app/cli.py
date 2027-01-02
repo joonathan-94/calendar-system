@@ -7,7 +7,7 @@ from getpass import getpass
 
 from app.core.config import Settings
 from app.core.database import build_engine, build_session_factory, utc_now
-from app.modules.identity.application import IdentityError, IdentityService, build_session_policy
+from app.modules.identity.application import IdentityError, IdentityService
 
 
 def _ask_password() -> str:
@@ -27,9 +27,7 @@ def main(argv: Sequence[str] | None = None, settings: Settings | None = None) ->
 
     settings = settings or Settings()
     engine = build_engine(settings.database_dsn())
-    service = IdentityService(
-        build_session_factory(engine), build_session_policy(settings), utc_now
-    )
+    service = IdentityService(build_session_factory(engine), utc_now)
     try:
         if args.command == "init":
             company = input("Nombre de la empresa: ")

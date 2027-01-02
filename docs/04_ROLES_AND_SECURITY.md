@@ -51,13 +51,26 @@ La sesión larga de pantalla es solo para el rol `viewer` del sistema, no para u
 Base en `ADR/0004`.
 
 - Se ingresa con un **nombre de usuario** (por ejemplo, `tony.soprano`), sin relación con un correo: de 3 a 40 letras sin tilde o números, separados por punto, guion o guion bajo. No distingue mayúsculas. El sistema no guarda correos.
-- Contraseñas con **Argon2id**. Largo mínimo 12, sin reglas de composición; se rechazan las contraseñas más comunes.
+- Contraseñas con **Argon2id**. Largo mínimo 12 (la empresa puede exigir más), sin reglas de composición; se rechazan las contraseñas más comunes.
 - Token de sesión de 256 bits; en la base se guarda su SHA-256.
 - Cookie `HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` activado salvo en desarrollo. En producción se llama `__Host-cs_session`, sin atributo `Domain`, para que no se comparta entre subdominios.
-- Duración: 12 horas, con cierre por 2 horas de inactividad.
+- Duración: 12 horas, con cierre por 2 horas de inactividad (valores iniciales; ver la tabla).
 - **Sesión de pantalla:** 30 días, sin cierre por inactividad, solo para usuarios `viewer`.
+- Cada persona ve sus sesiones abiertas y puede cerrarlas; el `admin`, las de todos.
 - Cambiar la contraseña, el rol o desactivar un usuario revoca sus sesiones (DR-43), igual que cambiar los permisos de su rol propio.
-- 5 intentos fallidos bloquean la cuenta 15 minutos. La respuesta es la misma para usuario inexistente, contraseña errada o cuenta bloqueada. Los errores al escribir la contraseña actual para cambiarla cuentan como intentos. El `admin` ve las cuentas bloqueadas y puede desbloquearlas.
+- 5 intentos fallidos desde un mismo origen bloquean la cuenta para ese origen durante 15 minutos; 20 desde varios orígenes, la cuenta completa (DR-53). La respuesta es la misma para usuario inexistente, contraseña errada o cuenta bloqueada. Los errores al escribir la contraseña actual para cambiarla cuentan como intentos. El `admin` ve las cuentas bloqueadas y puede desbloquearlas.
+- Un origen con 30 intentos fallidos en 15 minutos recibe `429` hasta que pase la ventana. Detrás de un proxy, el servidor debe recibir la dirección real del cliente.
+
+### Reglas que la empresa puede ajustar (DR-52)
+
+| Regla | Inicial | Mínimo | Máximo |
+|---|:-:|:-:|:-:|
+| Largo mínimo de contraseña | 12 | 12 | 64 |
+| Intentos antes de bloquear | 5 | 3 | 10 |
+| Minutos de bloqueo | 15 | 5 | 1440 |
+| Minutos de inactividad | 120 | 5 | 480 |
+| Horas de una sesión | 12 | 1 | 24 |
+| Días de una sesión de pantalla | 30 | 1 | 90 |
 
 ### Alta y recuperación sin correo
 
@@ -77,7 +90,8 @@ Base en `ADR/0004`.
 | Inyección SQL | Consultas parametrizadas con SQLAlchemy. |
 | Archivos de marca | Solo PNG, JPEG o WebP, verificados por contenido; máximo 512 KB y 2048 px por lado. Se vuelven a codificar, lo que elimina metadatos. SVG no se acepta porque puede contener código. |
 | Asignación masiva | Esquemas Pydantic que rechazan atributos no declarados. |
-| Cabeceras | `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`; HSTS cuando hay HTTPS. |
+| Cabeceras | `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'` y `X-Frame-Options`, `Permissions-Policy` sin cámara, micrófono ni ubicación, `Cross-Origin-Opener-Policy` y `Cross-Origin-Resource-Policy`; HSTS cuando hay HTTPS. |
+| Adivinación de contraseñas | Argon2id, bloqueo por cuenta y origen, freno por origen y registro de actividad. |
 | Secretos | Variables de entorno; `.env` fuera del repositorio. |
 | Dependencias | Versiones fijadas y auditoría (`pip-audit`, `npm audit`). |
 

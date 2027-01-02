@@ -12,6 +12,7 @@ import {
 } from '../../shared/ui/controls'
 import { Page, Section } from '../../shared/ui/layout'
 import { resourceLabel, useResources, useSaveCalendar, type CalendarValues } from './catalog'
+import { useCalendarDefaults } from './defaults'
 
 const t = texts.calendars
 const COLORS = Object.keys(texts.colors) as CalendarColor[]
@@ -141,18 +142,24 @@ function TimeFields({ values }: { values: CalendarValues }) {
   )
 }
 
-export function CalendarForm({
-  me,
-  calendar,
-  onSaved,
-  onClose,
-}: {
-  me: Me
-  calendar?: Calendar
-  onSaved: () => void
-  onClose: () => void
-}) {
-  const values = calendar ?? INITIAL
+type Props = { me: Me; calendar?: Calendar; onSaved: () => void; onClose: () => void }
+
+/** Un calendario nuevo espera las reglas de la empresa antes de mostrar el formulario. */
+export function CalendarForm(props: Props) {
+  const defaults = useCalendarDefaults(!props.calendar)
+  if (!props.calendar && defaults.isPending) return <QueryStatus query={defaults} skeleton />
+  const proposed = defaults.data && {
+    ...INITIAL,
+    ...defaults.data,
+    slot_step_minutes: Math.min(
+      defaults.data.block_minutes + defaults.data.buffer_minutes,
+      MAX_STEP,
+    ),
+  }
+  return <Form {...props} values={props.calendar ?? proposed ?? INITIAL} />
+}
+
+function Form({ me, calendar, values, onSaved, onClose }: Props & { values: CalendarValues }) {
   const save = useSaveCalendar(me, calendar)
   const resources = useResources()
 
