@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { expectAccessible } from './accessibility'
 import { baseBranding } from './branding'
+import { goTo } from './menu'
 
 const RESOURCE = '00000000-0000-0000-0000-00000000000a'
 const CALENDAR = '00000000-0000-0000-0000-00000000000c'
@@ -131,7 +132,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page.getByText('Sin horario')).toHaveCount(0)
     await expectAccessible(page)
 
-    await page.getByRole('link', { name: 'Calendarios' }).click()
+    await goTo(page, 'Calendarios')
     await page.getByRole('button', { name: 'Nuevo calendario' }).click()
     await page.getByLabel('Nombre del calendario').fill('Consulta')
     await page.getByLabel('Turquesa').check()
