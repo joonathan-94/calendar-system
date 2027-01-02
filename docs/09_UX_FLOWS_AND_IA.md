@@ -17,7 +17,6 @@
 | `/login` | Ingreso y cambio obligatorio de contraseña | todos |
 | `/cuenta` | Datos propios, cambio voluntario de contraseña y tema | todos |
 | `/estado` | Comprobación del servicio | público |
-| `/cupos` | Consulta de próximos cupos y cupos de un día | todos salvo viewer |
 | `/agenda` | Vista día y semana con filtros | admin, supervisor, operator |
 | `/reservas` | Lista y búsqueda; para `requester`, "Mis reservas" | todos salvo viewer |
 | `/reservas/nueva` | Asistente de reserva | todos salvo viewer |
@@ -115,8 +114,8 @@ Cada artículo declara el permiso que requiere y las pantallas a las que corresp
 |---|---|---|
 | Ingreso y servicio no disponible | ninguno | todos, también antes de ingresar |
 | Cuenta, contraseña y tema; zonas horarias; estados de una reserva | sesión iniciada | todos |
-| Crear una reserva; mis reservas; reprogramar, cancelar y ventana de cambio | `bookings.create` | admin, supervisor, operator, requester |
-| Cupos disponibles | `slots.read` | admin, supervisor, operator, requester |
+| Crear una reserva | `bookings.create` | admin, supervisor, operator, requester |
+| Ver, cambiar o cancelar una reserva; ventana de cambio | `bookings.read_own` | admin, supervisor, operator, requester |
 | Agenda, filtros y búsqueda | `bookings.read_all` | admin, supervisor, operator |
 | Flujo del día, completar, inasistencia e historial | `bookings.close` | admin, supervisor, operator |
 | Cambios fuera de la ventana | `bookings.override_window` | admin, supervisor |

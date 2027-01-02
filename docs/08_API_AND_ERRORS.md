@@ -44,7 +44,7 @@
 | `GET /display?calendar_id&resource_id&date` | `display.read` |
 | `GET /health/live`, `GET /health/ready` (sin prefijo) | público |
 
-Sin permiso de lectura total, `GET /bookings` devuelve solo las reservas propias. `GET /bookings` admite un rango máximo de 62 días.
+Sin permiso de lectura total, `GET /bookings` devuelve solo las reservas propias. `GET /bookings` exige `from` y `to`, fechas inclusive en la zona de la empresa, con un máximo de 62 días, y acepta `status`.
 
 Los bloqueos se leen con `bookings.read_all` porque la agenda los muestra. `requester` no los ve: su motivo puede ser sensible.
 
@@ -64,7 +64,7 @@ Con una contraseña temporal solo se permiten `GET /auth/me`, `POST /auth/passwo
 
 `GET /availability-blocks` devuelve los bloqueos que tocan el rango `from`–`to`; ambos son opcionales. `POST` recibe `resource_ids` (nulo: toda la empresa) y crea un bloqueo por recurso en una transacción. Las horas van en minutos locales, o ambas nulas para días completos.
 
-`GET /calendars/{id}/slots` y `/next-slots` devuelven `{items}` con `resource_id`, `timezone`, `start_at` y `end_at`, en orden de hora y luego de nombre del recurso. Los instantes llevan el offset del recurso. `from` y `to` son fechas locales inclusive, con un máximo de 31 días. Un calendario inactivo, o un recurso que no lo atiende, responde `NOT_FOUND`.
+`GET /calendars/{id}/slots` y `/next-slots` devuelven `{items}` con `resource_id`, `timezone`, `start_at` y `end_at`, en orden de hora y luego de nombre del recurso. Los instantes llevan el offset del recurso. `from` y `to` son fechas locales inclusive, con un máximo de 31 días. Con `booking_id`, el horario de esa reserva cuenta como libre: se usa al reprogramar y exige poder verla. Un calendario inactivo, o un recurso que no lo atiende, responde `NOT_FOUND`.
 
 `POST /calendars/from-template` recibe la plantilla, el nombre del calendario, los recursos existentes que se usarán (`resource_ids`), los nombres de los nuevos (`new_resources`) y su ubicación. Exige al menos un recurso y crea todo en una transacción.
 
@@ -90,6 +90,10 @@ POST /api/v1/bookings
 ```
 
 `201` devuelve la reserva con `blocks`, `end_at`, `status`, `version` y `timezone`. Modificar exige `version` en el cuerpo.
+
+`PATCH /bookings/{id}` cambia solo lo enviado: `start_at`, `blocks` y `resource_id` reprograman; `subject` y `extra_data` editan. `extra_data` lleva el formulario vigente completo; los valores de campos u opciones retirados se conservan (DR-30). Un envío sin diferencias no crea versión ni evento. `POST /bookings/{id}/cancel` recibe `version` y un `reason` opcional.
+
+La respuesta incluye `change_closes_at`, el último instante para reprogramar o cancelar sin excepción.
 
 ## 4. Errores
 
