@@ -24,6 +24,8 @@
 | `PUT, DELETE /settings/branding/assets/{kind}` | `settings.manage` |
 | `GET, POST /users`, `PATCH /users/{id}` | `users.manage` |
 | `POST /users/{id}/reset-password` | `users.manage` |
+| `POST /users/{id}/unlock` | `users.manage` |
+| `GET, POST /roles`, `PUT, DELETE /roles/{id}` | `users.manage` |
 | `GET /calendars`, `GET /resources` | `catalog.read` |
 | `POST, PATCH /calendars`, `/resources` | `catalog.manage` |
 | `GET /calendar-templates`, `POST /calendars/from-template` | `catalog.manage` |
@@ -53,7 +55,9 @@ Sin permiso de lectura total, `GET /bookings` devuelve solo las reservas propias
 
 `q` busca en el cliente o asunto y en los valores del formulario. Cada palabra debe aparecer, sin distinguir tildes ni mayúsculas. Con `q` el rango llega a 366 días. El texto viaja en la dirección, pero los registros solo guardan la ruta (RNF-10).
 
-`GET /users` acepta `q`, que busca del mismo modo en el nombre y el usuario.
+`GET /users` acepta `q`, que busca del mismo modo en el nombre y el usuario, y los filtros `role`, `custom_role_id` y `status` (`active`, `inactive`, `locked`).
+
+`GET /roles` devuelve los roles del sistema y los propios con cuántas personas tiene cada uno, los permisos asignables y lo que cada permiso necesita. Un usuario con rol propio tiene `role: "custom"`, `custom_role_id` y `role_name`.
 
 `GET /display` entrega las reservas confirmadas de hoy, según la fecha local de cada recurso, que aún faltan por atender. Se retiran al cerrarse y, si nadie marcó la llegada, al pasar su hora. Cada una trae horario, recurso y avance; el cliente o asunto es nulo y los campos no aparecen, salvo que estén marcados para la pantalla (DR-40). No incluye el calendario de cada reserva, porque junto a un nombre puede revelar un dato sensible. Agrega la hora del servidor, para no depender del reloj del televisor, y la versión en uso, para que la pantalla se recargue tras una actualización.
 
@@ -149,6 +153,7 @@ El frontend decide por `code`, nunca por el texto. No se exponen trazas ni detal
 | 409 | `DUPLICATE_VALUE` | Valor único repetido |
 | 409 | `CONCURRENCY_CONFLICT` | Interbloqueo que persiste tras el reintento |
 | 409 | `LAST_ADMIN` | Dejaría la instancia sin administrador |
+| 409 | `ROLE_IN_USE` | El rol propio tiene usuarios y no se puede eliminar |
 | 413 | `ASSET_TOO_LARGE` | Imagen de más de 512 KB |
 | 422 | `ASSET_INVALID` | Formato no admitido o imagen dañada |
 | 422 | `CURRENT_PASSWORD_INVALID` | La contraseña actual no coincide al cambiarla |

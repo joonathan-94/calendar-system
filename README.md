@@ -57,7 +57,8 @@ Incluye 14 plantillas que dejan un rubro configurado en pocos pasos.
 
 - Logo, color y mensaje de la empresa, con contraste legible en ambos temas.
 - Cada persona puede agrandar la letra, usar colores cálidos que cansan menos la vista o subir el contraste.
-- Cinco roles, con permisos que también valida el servidor.
+- Cinco roles listos y roles propios a medida, con permisos que también valida el servidor.
+- Cuentas con filtros por rol y estado, último ingreso y desbloqueo.
 - Manual integrado en español: cada persona ve solo lo que puede hacer.
 
 ## Detrás de la interfaz
