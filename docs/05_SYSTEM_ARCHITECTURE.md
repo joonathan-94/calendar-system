@@ -36,7 +36,7 @@ flowchart LR
 | Frontend | React, TypeScript 5.9, Vite, Tailwind CSS 4 |
 | Datos en frontend | TanStack Query, React Router |
 | Pruebas | Pytest, Vitest, Testing Library, Playwright |
-| Herramientas | Node 26 LTS, uv |
+| Herramientas | Node 26 LTS, pip con entorno virtual |
 
 Notas:
 
@@ -113,3 +113,7 @@ No se crean interfaces, eventos ni adaptadores sin un uso actual.
 | `DISPLAY_SESSION_TTL_DAYS` | Sesión de pantalla | `30` |
 | `DEFAULT_TIMEZONE` | Zona inicial | `America/Santiago` |
 | `LOG_LEVEL` | Nivel de registro | `INFO` |
+| `FRONTEND_DIST_DIR` | Carpeta del frontend compilado que sirve la API | sin valor |
+| `TEST_DATABASE_URL` | Base de datos de las pruebas (su nombre termina en `_test`) | solo desarrollo |
+
+`SECRET_KEY`, `PUBLIC_ORIGIN` y las variables de sesión se usan desde F2.

@@ -7,7 +7,7 @@
 | Herramienta | Versión |
 |---|---|
 | Python | 3.12 o superior |
-| uv | actual; crea el entorno virtual y el archivo de bloqueo |
+| pip | el incluido con Python, en `backend/.venv` |
 | Node | 26 LTS |
 | PostgreSQL | 16 o superior |
 | Git | actual |
@@ -31,9 +31,9 @@ Los comandos documentados funcionan en Git Bash, Linux y macOS. Las rutas en el 
 | Tipos Python | mypy sobre `domain` y `application` |
 | Frontend | ESLint, Prettier, `tsc --noEmit` |
 | Pruebas | ver `10` |
-| Dependencias | archivos de bloqueo, `pip-audit`, `npm audit` |
+| Dependencias | versiones fijas en `requirements*.txt` y `package-lock.json`; `pip-audit`, `npm audit` |
 
-Un solo comando local ejecuta todas las comprobaciones, y se usa antes de cada PR. La integración continua automática queda aplazada.
+`python scripts/check.py` ejecuta todas las comprobaciones, y se usa antes de cada PR. La integración continua automática queda aplazada.
 
 ## 4. Definición de terminado
 

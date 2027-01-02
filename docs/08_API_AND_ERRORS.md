@@ -101,6 +101,7 @@ El frontend decide por `code`, nunca por el texto. No se exponen trazas ni detal
 | 403 | `CSRF_FAILED` | Token u origen inválido |
 | 403 | `PASSWORD_CHANGE_REQUIRED` | Contraseña temporal |
 | 404 | `NOT_FOUND` | No existe o no es visible para el usuario |
+| 405 | `METHOD_NOT_ALLOWED` | Método no admitido en la ruta |
 | 409 | `BOOKING_TIME_CONFLICT` | Otra reserva o su margen ocupa el horario |
 | 409 | `BOOKING_VERSION_CONFLICT` | La reserva cambió |
 | 409 | `BOOKING_INVALID_TRANSITION` | Estado no lo permite |
