@@ -14,13 +14,13 @@ Aplicación web para gestionar disponibilidad, recursos y reservas. Se adapta a 
 
 ## Estado del proyecto
 
-En desarrollo. Hoy se puede crear la empresa, ingresar con usuario y contraseña y cambiar la contraseña; **las funciones de agendamiento todavía no están disponibles**.
+En desarrollo. Hoy se puede crear la empresa, ingresar, administrar usuarios y roles, y editar los datos de la empresa; **las funciones de agendamiento todavía no están disponibles**.
 
 | Fase | Contenido | Estado |
 |---|---|---|
 | F0 | Documentación base | Terminada |
 | F1 | Esqueleto: servidor, web, base de datos, temas y pruebas | Terminada |
-| F2 | Acceso, usuarios, permisos y marca de la empresa | En curso: acceso terminado |
+| F2 | Acceso, usuarios, permisos y marca de la empresa | En curso: faltan marca y ayuda |
 | F3 | Calendarios, recursos, horarios y plantillas de rubro | Pendiente |
 | F4 | Bloqueos y cálculo de cupos | Pendiente |
 | F5 | Reservas y flujo del día | Pendiente |
@@ -123,7 +123,7 @@ npm ci
 npm run dev
 ```
 
-Abre <http://localhost:5173> e ingresa con el correo y la contraseña del administrador. Usa `localhost`, no `127.0.0.1`: la dirección debe coincidir con `PUBLIC_ORIGIN`.
+Abre <http://localhost:5173> e ingresa con el nombre de usuario y la contraseña del administrador. Usa `localhost`, no `127.0.0.1`: la dirección debe coincidir con `PUBLIC_ORIGIN`.
 
 ### Si algo falla
 
@@ -132,6 +132,7 @@ Abre <http://localhost:5173> e ingresa con el correo y la contraseña del admini
 | "El servicio no está disponible" | Que el servidor y PostgreSQL estén encendidos, la contraseña en `backend/.env` y haber ejecutado `alembic upgrade head` |
 | "No se pudo validar la solicitud" al ingresar | Que la dirección del navegador sea igual a `PUBLIC_ORIGIN` en `backend/.env` |
 | Ningún administrador puede ingresar | Ejecutar `python -m app.cli recover-admin` en `backend` |
+| PowerShell dice que la ejecución de scripts está deshabilitada | Escribir `npm.cmd` en lugar de `npm`, o usar Git Bash |
 | No sabes si el servidor responde | Abrir <http://localhost:5173/estado> |
 | `Falta TEST_DATABASE_URL` al probar | Que `CONTRASENA` esté reemplazada también en esa línea |
 | Playwright no encuentra el navegador | Ejecutar `npx playwright install` en `frontend` |

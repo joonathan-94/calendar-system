@@ -58,7 +58,7 @@ Una sola fila.
 | Columna | Tipo | Regla |
 |---|---|---|
 | `id` | uuid | PK |
-| `email` | text | único sobre `lower(email)` |
+| `username` | text | único, en minúsculas; 3 a 40 caracteres |
 | `full_name` | text | |
 | `password_hash` | text | Argon2id |
 | `role` | text | `admin`, `supervisor`, `operator`, `requester`, `viewer` |

@@ -49,7 +49,7 @@ Partes que se completan en F5, porque necesitan reservas:
 ## 2. Después del MVP (sin compromiso)
 
 1. Empaquetado en contenedor y despliegue en servidor.
-2. Notificaciones por correo.
+2. Notificaciones por correo (requiere agregar un correo opcional a los usuarios).
 3. Acceso directo con ícono en teléfono o escritorio (PWA).
 4. Rol profesional limitado a su propia agenda.
 5. Exportación `.csv` y herramientas de datos personales.
