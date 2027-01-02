@@ -157,8 +157,10 @@ for (const scheme of ['light', 'dark'] as const) {
     await mockBookings(page)
     await page.goto('/reservas')
     await expect(page.getByText('No hay reservas en esas fechas.')).toBeVisible()
-    await page.getByRole('button', { name: 'Nueva reserva' }).click()
-    await expect(page.getByText(/11 de mayo de 2090, 09:00 – 09:30/)).toBeVisible()
+    await page.getByRole('link', { name: 'Nueva reserva' }).click()
+    await expect(
+      page.getByRole('button', { name: /11 de mayo de 2090.*09:00 – 09:30/ }),
+    ).toBeVisible()
     await expectAccessible(page)
     await page.getByRole('button', { name: /Elegir .*09:00/ }).press('Enter')
     await page.getByLabel('Transportista').fill('Transportes Ficticios')
@@ -169,7 +171,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
     await expect(page.getByText('Reserva confirmada.')).toBeVisible()
     await expect(page.getByText('Granel')).toBeVisible()
-    await page.getByRole('button', { name: 'Ver reservas' }).click()
+    await page.getByRole('link', { name: 'Ver reservas' }).click()
     await expect(page.getByRole('link', { name: 'Transportes Ficticios' })).toBeVisible()
     await expectAccessible(page)
   })
@@ -210,10 +212,11 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Llegó' }).press('Enter')
     await expect(page.getByText('Llegada registrada.')).toBeVisible()
     await expectAccessible(page)
-    await page.getByRole('button', { name: 'Ver reservas' }).click()
+    await page.getByRole('link', { name: 'Ver reservas' }).click()
     await expect(page.getByText('Hay 1 reserva confirmada en un horario')).toBeVisible()
     await expectAccessible(page)
     await page.getByRole('link', { name: 'Revisar reservas afectadas' }).click()
+    await expect(page.getByRole('heading', { name: 'Reservas afectadas' })).toBeVisible()
     await expectAccessible(page)
     await page.getByRole('link', { name: 'Transportes Ficticios' }).click()
 

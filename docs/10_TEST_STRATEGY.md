@@ -71,6 +71,13 @@ La prueba verifica primero que la versión en uso de `tzdata` tenga esas transic
 - Orden de pasos, deshacer, marca solo el día de la reserva y rechazo si el calendario no lo usa.
 - Con la atención iniciada no se cancela ni reprograma; con llegada no hay inasistencia.
 
+### Inicio y reportes (`TC-REP`)
+- Ocupación, inasistencia y cancelación según DR-50, también con bloqueos, recursos inactivos y cambio de hora.
+- Cada reserva cuenta en el día local de su recurso; el período anterior tiene el mismo largo.
+- Solo `admin` y `supervisor` ven y descargan reportes. La descarga queda registrada sin datos personales.
+- Un texto con forma de fórmula no se ejecuta al abrir la planilla; más de 50.000 filas se rechazan.
+- Cada gráfico se lee con el teclado y como tabla, en ambos temas.
+
 ### Marca (`TC-BRAND`)
 - Colores extremos (blanco, negro, amarillo) cumplen AA en ambos temas.
 - Se rechazan SVG, archivos con extensión falsa, dañados o demasiado grandes.
@@ -83,10 +90,11 @@ La prueba verifica primero que la versión en uso de `tzdata` tenga esas transic
 - Sin soporte de View Transitions, el tema cambia igualmente.
 - El contraste AA se verifica en ambos temas.
 - Vista de sala: sin conexión conserva los datos, avisa y se recupera sola; en 1080p se lee sin desplazarla.
+- Menú: se achica y recuerda la elección; en teléfono abre como cajón, se cierra con Escape y devuelve el foco.
 - Agenda: cada reserva aparece en el día local de su recurso, y un recurso compartido no parece libre al filtrar por calendario.
 
 ### E2E
-Ingreso, crear, reprogramar, cancelar, agenda, flujo del día y vista de sala en Chromium, Firefox y WebKit, con tamaños de escritorio y teléfono. El tamaño de teléfono se emula. **Limitación conocida:** WebKit aproxima Safari pero no lo reemplaza, y por ahora no se prueba en dispositivos reales.
+Ingreso, inicio, crear, reprogramar, cancelar, agenda, flujo del día, reportes y vista de sala en Chromium, Firefox y WebKit, con tamaños de escritorio y teléfono. El tamaño de teléfono se emula. **Limitación conocida:** WebKit aproxima Safari pero no lo reemplaza, y por ahora no se prueba en dispositivos reales.
 
 ## 3. Criterio de aceptación
 

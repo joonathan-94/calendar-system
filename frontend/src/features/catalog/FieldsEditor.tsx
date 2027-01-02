@@ -4,15 +4,18 @@ import { flushSync } from 'react-dom'
 import type { Calendar, CalendarField, FieldInput, FieldType, Me } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
 import {
+  Actions,
   Button,
-  Card,
   Checkbox,
   Field,
   QueryStatus,
   RequestError,
+  Saved,
   Select,
   TextArea,
 } from '../../shared/ui/controls'
+import { Page } from '../../shared/ui/layout'
+import { LeaveButton } from '../../shared/ui/LeaveButton'
 import { useFields, useSaveFields } from './catalog'
 
 const t = texts.fields
@@ -175,8 +178,11 @@ function FieldsForm({
   const active = fields.filter((field) => field.is_active)
   const removed = fields.filter((field) => !field.is_active)
 
+  const [dirty, setDirty] = useState(false)
+
   function change(next: Draft[]) {
     setFields(next)
+    setDirty(true)
     save.reset()
   }
   const update = (uid: string, changes: Partial<Draft>) =>
@@ -195,12 +201,15 @@ function FieldsForm({
     if (save.isPending) return
     save.mutate([...active, ...removed].map(toInput), {
       // Los campos nuevos reciben su identificador; sin él se crearían otra vez.
-      onSuccess: (result) => setFields(result.map(toDraft)),
+      onSuccess: (result) => {
+        setFields(result.map(toDraft))
+        setDirty(false)
+      },
     })
   }
 
   return (
-    <form onSubmit={submit} className="max-w-md space-y-6">
+    <form onSubmit={submit} className="max-w-xl space-y-6">
       {active.length === 0 && <p>{t.empty}</p>}
       {active.map((field, index) => (
         <FieldRow
@@ -217,6 +226,7 @@ function FieldsForm({
       ))}
       <Button
         variant="secondary"
+        icon="plus"
         disabled={active.length >= MAX_ACTIVE}
         onClick={() => change([...active, emptyDraft(), ...removed])}
       >
@@ -244,17 +254,13 @@ function FieldsForm({
         </div>
       )}
       <RequestError error={save.error} />
-      <p role="status" className="text-ok">
-        {save.isSuccess ? texts.common.saved : ''}
-      </p>
-      <div className="flex flex-wrap gap-3">
+      <Saved message={save.isSuccess && texts.common.saved} />
+      <Actions>
         <Button type="submit" aria-disabled={save.isPending}>
           {save.isPending ? texts.common.saving : t.save}
         </Button>
-        <Button variant="secondary" onClick={onClose}>
-          {texts.common.back}
-        </Button>
-      </div>
+        <LeaveButton dirty={dirty} onLeave={onClose} />
+      </Actions>
     </form>
   )
 }
@@ -270,9 +276,12 @@ export function FieldsEditor({
 }) {
   const fields = useFields(calendar.id)
   return (
-    <Card title={t.title(calendar.name)} focusTitle>
+    <Page
+      title={t.title(calendar.name)}
+      intro={t.intro(calendar.subject_label ?? t.subject)}
+      focusTitle
+    >
       <div className="space-y-4">
-        <p>{t.intro(calendar.subject_label ?? t.subject)}</p>
         <QueryStatus query={fields} />
         {fields.data ? (
           <FieldsForm me={me} calendar={calendar} saved={fields.data} onClose={onClose} />
@@ -282,6 +291,6 @@ export function FieldsEditor({
           </Button>
         )}
       </div>
-    </Card>
+    </Page>
   )
 }

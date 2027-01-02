@@ -1,92 +1,117 @@
-import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 
 import type { Me, User } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
-import { Button, Card, RequestError } from '../../shared/ui/controls'
+import { Button, Field, QueryStatus } from '../../shared/ui/controls'
+import { Avatar, Badge, Empty, Page } from '../../shared/ui/layout'
+import { Pager } from '../../shared/ui/Pager'
+import { notify } from '../../shared/ui/toast'
+import { useTyping } from '../../shared/ui/typing'
+import { usePageOffset, useView } from '../../shared/ui/view'
 import { CreateUser, EditUser } from './UserForms'
 import { PAGE_SIZE, useUsers } from './users'
 
+const t = texts.users
+
 function UserRow({ user, own, onEdit }: { user: User; own: boolean; onEdit: () => void }) {
-  const marks = [
-    own && texts.users.you,
-    !user.is_active && texts.users.inactive,
-    user.must_change_password && texts.users.temporary,
-  ].filter(Boolean)
   return (
-    <li className="border-line flex flex-wrap items-center justify-between gap-3 border-t py-3">
-      <div className="min-w-0 flex-1 basis-52">
-        <p className="font-medium break-words">{user.full_name}</p>
-        <p className="text-muted text-sm break-all">{user.username}</p>
-        <p className="text-sm">{[texts.roles[user.role], ...marks].join(' · ')}</p>
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 py-3.5 first:pt-0 last:pb-0">
+      <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
+        <Avatar name={user.full_name} />
+        <div className="min-w-0">
+          <p className="font-semibold break-words">
+            {user.full_name} {own && <Badge>{t.you}</Badge>}
+          </p>
+          <p className="text-muted text-sm break-all">{user.username}</p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 sm:basis-64">
+        <span className="text-sm font-medium">{texts.roles[user.role]}</span>
+        {!user.is_active && <Badge>{t.inactive}</Badge>}
+        {user.must_change_password && <Badge tone="warn">{t.temporary}</Badge>}
       </div>
       <Button
         variant="secondary"
+        icon="edit"
         onClick={onEdit}
-        aria-label={`${texts.users.edit} ${user.full_name}`}
+        aria-label={`${t.edit} ${user.full_name}`}
       >
-        {texts.users.edit}
+        {t.edit}
       </Button>
     </li>
   )
 }
 
 export function UsersPage({ me }: { me: Me }) {
-  const [offset, setOffset] = useState(0)
-  const [view, setView] = useState<'list' | 'create' | User>('list')
-  const users = useUsers(offset)
-  const close = () => setView('list')
+  const view = useView()
+  const [params, setParams] = useSearchParams()
+  const [offset, setOffset] = usePageOffset(PAGE_SIZE)
+  const query = params.get('texto') ?? ''
+  const [text, setText] = useTyping(query, (value) => {
+    const next = new URLSearchParams(params)
+    if (value) next.set('texto', value)
+    else next.delete('texto')
+    next.delete('pagina')
+    setParams(next, { replace: true })
+  })
+  const users = useUsers(offset, query)
+  const user = users.data?.items.find(({ id }) => id === view.id)
 
-  if (view === 'create') return <CreateUser me={me} onClose={close} />
-  if (view !== 'list') return <EditUser me={me} user={view} onClose={close} />
+  if (view.name === 'crear') return <CreateUser me={me} onClose={view.close} />
+  if (view.name === 'editar' && user) {
+    const saved = () => {
+      notify(t.saved)
+      view.close()
+    }
+    return <EditUser me={me} user={user} onSaved={saved} onClose={view.close} />
+  }
 
   const total = users.data?.total ?? 0
   return (
-    <Card title={texts.users.title}>
-      <Button onClick={() => setView('create')}>{texts.users.create}</Button>
-      {users.isPending && (
-        <p role="status" className="mt-4">
-          {texts.loading}
-        </p>
-      )}
-      {users.isError && (
-        <div className="mt-4 space-y-4">
-          <RequestError error={users.error} />
-          <Button variant="secondary" onClick={() => void users.refetch()}>
-            {texts.retry}
-          </Button>
+    <Page
+      title={t.title}
+      intro={t.intro}
+      width="list"
+      actions={
+        <Button icon="plus" onClick={() => view.open('crear')}>
+          {t.create}
+        </Button>
+      }
+    >
+      <div className="space-y-5">
+        <div className="max-w-sm">
+          <Field
+            id="text"
+            type="search"
+            quiet
+            required={false}
+            label={t.search}
+            placeholder={t.search}
+            maxLength={120}
+            autoComplete="off"
+            value={text}
+            onChange={({ target }) => setText(target.value)}
+          />
         </div>
-      )}
-      {users.data && (
-        <ul className="mt-4">
-          {users.data.items.map((user) => (
-            <UserRow
-              key={user.id}
-              user={user}
-              own={user.id === me.user.id}
-              onEdit={() => setView(user)}
-            />
-          ))}
-        </ul>
-      )}
-      {total > PAGE_SIZE && (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            variant="secondary"
-            disabled={offset === 0}
-            onClick={() => setOffset(offset - PAGE_SIZE)}
+        <QueryStatus query={users} skeleton />
+        {users.data && (
+          <ul
+            aria-busy={users.isPlaceholderData}
+            className={`divide-line divide-y transition-opacity ${users.isPlaceholderData ? 'opacity-60' : ''}`}
           >
-            {texts.users.previous}
-          </Button>
-          <span>{texts.users.range(offset + 1, Math.min(offset + PAGE_SIZE, total), total)}</span>
-          <Button
-            variant="secondary"
-            disabled={offset + PAGE_SIZE >= total}
-            onClick={() => setOffset(offset + PAGE_SIZE)}
-          >
-            {texts.users.next}
-          </Button>
-        </div>
-      )}
-    </Card>
+            {users.data.items.map((item) => (
+              <UserRow
+                key={item.id}
+                user={item}
+                own={item.id === me.user.id}
+                onEdit={() => view.open('editar', item.id)}
+              />
+            ))}
+          </ul>
+        )}
+        {users.data && total === 0 && <Empty icon="users">{t.notFound}</Empty>}
+        <Pager offset={offset} size={PAGE_SIZE} total={total} onOffset={setOffset} />
+      </div>
+    </Page>
   )
 }

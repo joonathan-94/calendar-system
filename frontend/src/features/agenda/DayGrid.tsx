@@ -1,9 +1,8 @@
 import { useLayoutEffect, useRef } from 'react'
 
 import type { Agenda, AgendaBooking, AgendaResource } from '../../shared/api/client'
-import { formatTimes } from '../../shared/dates'
+import { formatTime } from '../../shared/dates'
 import { texts } from '../../shared/i18n/es'
-import { progressOf, statusLook } from '../bookings/StatusLabel'
 import { resourceLabel } from '../catalog/catalog'
 import { toTime } from '../catalog/schedule'
 import {
@@ -16,65 +15,13 @@ import {
   openSpans,
   type Span,
 } from './agenda'
+import { CompactCard } from './CompactCard'
 
 const t = texts.agenda
-
-function GridCard({
-  booking,
-  timezone,
-  other,
-  highlighted,
-  style,
-  onOpen,
-}: {
-  booking: AgendaBooking
-  timezone: string
-  other: boolean
-  highlighted: boolean
-  style: { top: number; height: number }
-  onOpen: () => void
-}) {
-  const [icon, color] = statusLook(booking)
-  const progress = progressOf(booking)
-  const roomy = style.height >= 64
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      style={{ ...style, borderLeftColor: `var(--cal-${booking.calendar_color})` }}
-      className={`border-control bg-surface focus-visible:outline-accent absolute inset-x-1 flex flex-col overflow-hidden rounded-md border border-l-[6px] px-2 py-0.5 text-left text-sm focus-visible:z-10 focus-visible:outline-2 ${other ? 'border-dashed' : ''} ${highlighted ? 'highlight' : ''}`}
-    >
-      <span className="flex max-w-full items-center gap-1.5 whitespace-nowrap">
-        <span aria-hidden="true" className="font-bold" style={{ color }}>
-          {icon}
-        </span>
-        {formatTimes(booking.start_at, booking.end_at, timezone)}
-        {progress && (
-          <span aria-hidden="true" className="font-bold">
-            {progress.icon}
-          </span>
-        )}
-        {booking.affected && (
-          <span aria-hidden="true" className="font-bold" style={{ color: 'var(--cal-amber)' }}>
-            !
-          </span>
-        )}
-      </span>
-      <span className="sr-only">, </span>
-      <span className="max-w-full truncate font-medium">{booking.subject}</span>
-      <span className="sr-only">, </span>
-      <span className={roomy ? 'text-muted max-w-full truncate' : 'sr-only'}>
-        {progress && <span className="text-text font-medium">{progress.text} · </span>}
-        {booking.calendar_name}
-      </span>
-      {/* Lo que a la vista indican los iconos. */}
-      <span className="sr-only">
-        , {texts.bookings.statuses[booking.status]}
-        {booking.affected && `, ${t.affected}`}
-      </span>
-    </button>
-  )
-}
+/** Alto desde el que cabe una tercera línea. */
+const ROOMY = 64
+/** Minutos entre la línea de una hora y el centro de su rótulo, que va debajo. */
+const LABEL_MIDDLE = 9
 
 /** Una columna por recurso, con el alto según la duración. Lo cerrado queda sombreado. */
 export function DayGrid({
@@ -110,6 +57,23 @@ export function DayGrid({
     }
   }
 
+  const noteOf = (resource: AgendaResource) =>
+    [
+      resource.timezone !== companyTimezone && texts.slots.timezone(resource.timezone),
+      openSpans(resource, day).length === 0 && t.closed,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  // El encabezado mide lo mismo en todas las columnas y no deja líneas vacías.
+  const { resources } = agenda
+  const located = resources.some(({ location }) => location)
+  const noted = resources.some((resource) => noteOf(resource))
+  const headerHeight = ['h-8', 'h-13', 'h-18'][Number(located) + Number(noted)]
+
+  const inHours = (minute: number | null): minute is number =>
+    minute !== null && minute >= start && minute <= end
+  const companyNow = nowMinute(day, companyTimezone, now)
+
   // El día de hoy se abre cerca de la hora actual, con lo recién pasado a la vista.
   const region = useRef<HTMLDivElement>(null)
   const current = Math.max(
@@ -134,17 +98,12 @@ export function DayGrid({
         aria-label={resourceLabel(resource)}
         className="border-line min-w-44 flex-1 border-l"
       >
-        <header className="bg-surface border-line sticky top-0 z-20 h-18 overflow-hidden border-b px-2 py-1 text-sm">
+        <header
+          className={`bg-surface border-line sticky top-0 z-20 ${headerHeight} overflow-hidden border-b px-2 py-1 text-sm`}
+        >
           <h2 className="truncate font-semibold">{resource.name}</h2>
-          <p className="text-muted truncate">{resource.location}</p>
-          <p className="text-muted truncate">
-            {[
-              resource.timezone !== companyTimezone && texts.slots.timezone(resource.timezone),
-              open.length === 0 && t.closed,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
+          {resource.location && <p className="text-muted truncate">{resource.location}</p>}
+          <p className="text-muted truncate">{noteOf(resource)}</p>
         </header>
         <div className="bg-bg relative" style={{ height }}>
           {open.map((span) => (
@@ -166,26 +125,29 @@ export function DayGrid({
               {t.blocked(block.reason)}
             </p>
           ))}
+          {/* Detrás de las reservas: marca la hora sin tachar lo que dicen. */}
+          {inHours(current) && (
+            <div
+              aria-hidden="true"
+              className="border-danger pointer-events-none absolute inset-x-0 border-t-2"
+              style={{ top: (current - start) * pixels }}
+            />
+          )}
           {bookings
             .filter(({ resource_id }) => resource_id === resource.id)
             .map((booking) => (
-              <GridCard
+              <CompactCard
                 key={booking.id}
                 booking={booking}
                 timezone={resource.timezone}
                 highlighted={booking.id === highlight}
                 other={calendarId !== '' && booking.calendar_id !== calendarId}
+                roomy={place(bookingSpan(booking)).height >= ROOMY}
+                className="absolute inset-x-1"
                 style={place(bookingSpan(booking))}
                 onOpen={() => onOpen(booking)}
               />
             ))}
-          {current !== null && current >= start && current <= end && (
-            <div
-              aria-hidden="true"
-              className="border-danger pointer-events-none absolute inset-x-0 z-10 border-t-2"
-              style={{ top: (current - start) * pixels }}
-            />
-          )}
         </div>
       </section>
     )
@@ -198,21 +160,33 @@ export function DayGrid({
       aria-label={t.grid}
       // Se recorre también con el teclado cuando no cabe completa.
       tabIndex={0}
-      className="border-line focus-visible:outline-accent isolate max-h-[75dvh] overflow-auto rounded-lg border focus-visible:outline-2"
+      className="border-line focus-visible:outline-accent isolate max-h-[max(26rem,calc(100dvh-17rem))] overflow-auto rounded-xl border focus-visible:outline-2"
     >
       <div className="flex w-max min-w-full">
         <div aria-hidden="true" className="bg-surface sticky left-0 z-30 w-14 shrink-0">
-          <div className="bg-surface border-line sticky top-0 z-10 h-18 border-b" />
+          <div className={`bg-surface border-line sticky top-0 z-10 border-b ${headerHeight}`} />
           <div className="relative" style={{ height }}>
             {hours.slice(0, -1).map((hour) => (
               <span
                 key={hour}
+                // La hora actual ocupa su lugar cuando coinciden.
+                hidden={
+                  inHours(companyNow) && Math.abs(companyNow - hour - LABEL_MIDDLE) < LABEL_MIDDLE
+                }
                 className="text-muted absolute right-2 text-sm"
                 style={{ top: (hour - start) * pixels }}
               >
                 {toTime(hour)}
               </span>
             ))}
+            {inHours(companyNow) && (
+              <span
+                className="bg-danger text-surface absolute right-1 -translate-y-1/2 rounded-md px-1.5 text-xs leading-5 font-bold"
+                style={{ top: (companyNow - start) * pixels }}
+              >
+                {formatTime(now, companyTimezone)}
+              </span>
+            )}
           </div>
         </div>
         {agenda.resources.map(column)}

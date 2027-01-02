@@ -10,14 +10,14 @@ La **Agenda** muestra quién viene, a qué hora y en qué recurso. Se actualiza 
 
 1. Elija **Día** o **Semana**.
 2. Avance o retroceda con las flechas, elija una **Fecha** o presione **Hoy**.
-3. En la semana, presione el nombre de un día para abrirlo.
+3. En la semana, presione un día para abrirlo, o una reserva para verla.
 4. Para ver menos, elija un **Calendario** o un **Recurso**.
 
 En una pantalla ancha, el día muestra una columna por recurso. En un teléfono es una lista por hora: elija un **Recurso** para ver solo el suyo.
 
 ## Atender desde la agenda
 
-1. En la vista por columnas, presione la reserva. En una lista, sus botones ya están a la vista.
+1. Presione la reserva. En la lista del teléfono, sus botones ya están a la vista.
 2. Presione el siguiente paso: **Llegó**, **Iniciar atención** o **Terminar**.
 3. Si se equivocó, presione **Deshacer** en el aviso, que dura unos segundos. Después, hágalo desde la reserva.
 
@@ -27,7 +27,7 @@ Para cambiarla, cancelarla o marcar **No asistió**, presione el nombre y se abr
 
 - El borde de color indica el calendario, y el icono, el estado.
 - Lo gris está cerrado. Un bloqueo muestra su motivo.
-- La línea roja es la hora actual.
+- La línea roja es la hora actual; a la izquierda se lee cuál es.
 - Un signo de exclamación señala una reserva que quedó fuera del horario o en un bloqueo.
 - Si eligió un calendario, el borde punteado indica que otro calendario ocupa ese recurso.
 

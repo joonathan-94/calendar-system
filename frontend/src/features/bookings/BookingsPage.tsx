@@ -1,105 +1,134 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useSearchParams } from 'react-router'
 
 import type { BookingStatus, Me } from '../../shared/api/client'
 import { addDays, daysBetween, today } from '../../shared/dates'
 import { texts } from '../../shared/i18n/es'
-import { Button, Card, ErrorMessage, Field, QueryStatus, Select } from '../../shared/ui/controls'
+import { ButtonLink, ErrorMessage, Field, QueryStatus, Select } from '../../shared/ui/controls'
+import { Page } from '../../shared/ui/layout'
+import { useTyping } from '../../shared/ui/typing'
+import { usePageOffset } from '../../shared/ui/view'
 import { AffectedNotice } from './AffectedNotice'
 import { BookingList } from './BookingList'
-import { MAX_DAYS, MAX_SEARCH_DAYS, useAffected, useBookings, type BookingSearch } from './bookings'
+import {
+  MAX_DAYS,
+  MAX_SEARCH_DAYS,
+  PAGE_SIZE,
+  useAffected,
+  useBookings,
+  type BookingSearch,
+} from './bookings'
 
 const t = texts.bookings
-const TYPING_PAUSE = 300
 const STATUSES = Object.keys(t.statuses) as BookingStatus[]
+const DEFAULT_DAYS = 30
 
+/** Los filtros viven en la dirección: se conservan al abrir una reserva y volver. */
 export function BookingsPage({ me }: { me: Me }) {
-  const navigate = useNavigate()
-  const [search, setSearch] = useState<BookingSearch>(() => {
-    const from = today(me.company.timezone)
-    return { from, to: addDays(from, 30), status: '', text: '', offset: 0 }
-  })
-  const { from, to, status, offset } = search
-  // Se espera una pausa al escribir para no consultar por cada letra.
-  const [text, setText] = useState('')
-  useEffect(() => {
-    const next = text.trim()
-    const timer = setTimeout(
-      () =>
-        setSearch((current) =>
-          current.text === next ? current : { ...current, text: next, offset: 0 },
-        ),
-      TYPING_PAUSE,
-    )
-    return () => clearTimeout(timer)
-  }, [text])
+  const [params, setParams] = useSearchParams()
+  const [offset, setOffset] = usePageOffset(PAGE_SIZE)
+  const start = today(me.company.timezone)
+  const search: BookingSearch = {
+    from: params.get('desde') ?? start,
+    to: params.get('hasta') ?? addDays(start, DEFAULT_DAYS),
+    status: STATUSES.find((status) => status === params.get('estado')) ?? '',
+    text: params.get('texto') ?? '',
+    offset,
+  }
+  function filter(name: 'desde' | 'hasta' | 'estado' | 'texto', value: string) {
+    const next = new URLSearchParams(params)
+    // Una fecha a medio escribir llega vacía: no es lo mismo que no haberla elegido.
+    if (value || name === 'desde' || name === 'hasta') next.set(name, value)
+    else next.delete(name)
+    next.delete('pagina')
+    setParams(next, { replace: true })
+  }
+  const [text, setText] = useTyping(search.text, (value) => filter('texto', value))
+
+  const { from, to, status } = search
   const maxDays = search.text ? MAX_SEARCH_DAYS : MAX_DAYS
   const days = from && to ? daysBetween(from, to) + 1 : null
   const valid = days !== null && days >= 1 && days <= maxDays
   const bookings = useBookings(search, valid)
   const seesAll = me.permissions.includes('bookings.read_all')
-  const filter = (changes: Partial<BookingSearch>) =>
-    setSearch({ ...search, offset: 0, ...changes })
   const affected = useAffected(0, seesAll).data?.total ?? 0
+  const filtered = ['desde', 'hasta', 'estado', 'texto'].some((name) => params.has(name))
 
   return (
-    <Card title={seesAll ? t.title : t.mine}>
-      <div className="space-y-4">
-        {me.permissions.includes('bookings.create') && (
-          <Button onClick={() => void navigate('/reservas/nueva')}>{t.create}</Button>
-        )}
+    <Page
+      title={seesAll ? t.title : t.mine}
+      width="list"
+      actions={
+        me.permissions.includes('bookings.create') && (
+          <ButtonLink icon="plus" to="/reservas/nueva">
+            {t.create}
+          </ButtonLink>
+        )
+      }
+    >
+      <div className="space-y-5">
         {seesAll && <AffectedNotice message={affected > 0 && texts.affected.pending(affected)} />}
-        <Field
-          id="text"
-          type="search"
-          label={t.search}
-          hint={t.searchHint}
-          required={false}
-          value={text}
-          maxLength={120}
-          autoComplete="off"
-          onChange={({ target }) => setText(target.value)}
-        />
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 items-start gap-3 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+          <div className="col-span-2 lg:col-span-1">
+            <Field
+              id="text"
+              type="search"
+              label={t.search}
+              hint={t.searchHint}
+              required={false}
+              value={text}
+              maxLength={120}
+              autoComplete="off"
+              onChange={({ target }) => setText(target.value)}
+            />
+          </div>
           <Field
             id="from"
             type="date"
             label={t.from}
             value={from}
-            onChange={({ target }) => filter({ from: target.value })}
+            onChange={({ target }) => filter('desde', target.value)}
           />
           <Field
             id="to"
             type="date"
             label={t.to}
             value={to}
-            onChange={({ target }) => filter({ to: target.value })}
+            onChange={({ target }) => filter('hasta', target.value)}
           />
-          <Select
-            id="status"
-            label={t.status}
-            value={status}
-            onChange={({ target }) => filter({ status: target.value as BookingSearch['status'] })}
-          >
-            <option value="">{t.all}</option>
-            {STATUSES.map((value) => (
-              <option key={value} value={value}>
-                {t.statuses[value]}
-              </option>
-            ))}
-          </Select>
+          <div className="col-span-2 lg:col-span-1">
+            <Select
+              id="status"
+              label={t.status}
+              value={status}
+              onChange={({ target }) => filter('estado', target.value)}
+            >
+              <option value="">{t.all}</option>
+              {STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {t.statuses[value]}
+                </option>
+              ))}
+            </Select>
+          </div>
         </div>
+        {filtered && (
+          <ButtonLink variant="secondary" icon="close" to="/reservas" replace>
+            {t.clear}
+          </ButtonLink>
+        )}
         {days !== null && !valid && <ErrorMessage>{t.range(maxDays)}</ErrorMessage>}
         {valid && <QueryStatus query={bookings} skeleton />}
         {valid && bookings.data && (
           <BookingList
             page={bookings.data}
+            busy={bookings.isPlaceholderData}
             empty={search.text ? t.notFound : t.empty}
             offset={offset}
-            onOffset={(next) => setSearch({ ...search, offset: next })}
+            companyTimezone={me.company.timezone}
+            onOffset={setOffset}
           />
         )}
       </div>
-    </Card>
+    </Page>
   )
 }

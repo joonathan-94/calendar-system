@@ -25,7 +25,7 @@ for (const scheme of ['light', 'dark'] as const) {
 test('el tema elegido está aplicado antes de cargar la aplicación', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/estado')
-  await page.getByText('Oscuro').click()
+  await page.getByTitle('Oscuro').click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 
   // Sin los módulos de la aplicación, solo actúa theme-init.js.
@@ -41,7 +41,7 @@ test('el tema cambia sin View Transitions', async ({ page }) => {
   })
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/estado')
-  await page.getByText('Oscuro').click()
+  await page.getByTitle('Oscuro').click()
 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 })

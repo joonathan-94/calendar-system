@@ -8,6 +8,7 @@ from sqlalchemy import func, or_, select
 
 from app.core.database import Clock, SessionFactory
 from app.core.errors import AppError
+from app.core.search import contains_word
 from app.modules.identity.application import revoke_sessions, set_password
 from app.modules.identity.domain import Role
 from app.modules.identity.infrastructure import User, hash_password, new_temporary_password
@@ -28,10 +29,14 @@ class UserService:
     sessions: SessionFactory
     clock: Clock
 
-    def list(self, limit: int, offset: int) -> tuple[Sequence[User], int]:
+    def list(self, limit: int, offset: int, text: str = "") -> tuple[Sequence[User], int]:
+        found = [
+            contains_word(User.full_name, word) | contains_word(User.username, word)
+            for word in text.split()
+        ]
         with self.sessions() as db:
-            total = db.scalar(select(func.count()).select_from(User)) or 0
-            query = select(User).order_by(func.lower(User.full_name), User.id)
+            total = db.scalar(select(func.count()).select_from(User).where(*found)) or 0
+            query = select(User).where(*found).order_by(func.lower(User.full_name), User.id)
             return db.scalars(query.limit(limit).offset(offset)).all(), total
 
     def create(self, username: str, full_name: str, role: Role) -> tuple[User, str]:

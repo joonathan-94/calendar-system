@@ -92,7 +92,7 @@ for (const scheme of ['light', 'dark'] as const) {
 test('se llega al contenido con el teclado sin recorrer el menú', async ({ page }) => {
   await mockDisplay(page, ['bookings.read_own', 'bookings.create'])
   await page.goto('/cuenta')
-  await expect(page.getByRole('navigation')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Menú de/ })).toBeVisible()
   await page.locator('body').press('Tab')
   const skip = page.getByRole('link', { name: 'Saltar al contenido' })
   // WebKit solo recorre los enlaces con Tab si así lo configura la persona.

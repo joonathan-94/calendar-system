@@ -44,6 +44,7 @@ class Permission(StrEnum):
     BOOKINGS_CLOSE = "bookings.close"
     BOOKINGS_HISTORY = "bookings.history"
     DISPLAY_READ = "display.read"
+    REPORTS_READ = "reports.read"
 
 
 _REQUESTER = frozenset(
@@ -62,7 +63,11 @@ _OPERATOR = _REQUESTER | {
     Permission.BOOKINGS_HISTORY,
     Permission.DISPLAY_READ,
 }
-_SUPERVISOR = _OPERATOR | {Permission.AVAILABILITY_MANAGE, Permission.BOOKINGS_OVERRIDE_WINDOW}
+_SUPERVISOR = _OPERATOR | {
+    Permission.AVAILABILITY_MANAGE,
+    Permission.BOOKINGS_OVERRIDE_WINDOW,
+    Permission.REPORTS_READ,
+}
 
 # Única correspondencia rol -> permisos; el resto del código pregunta por permisos (docs/04).
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {

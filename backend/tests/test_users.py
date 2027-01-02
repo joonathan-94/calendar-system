@@ -184,3 +184,19 @@ def test_company_settings(admin: TestClient) -> None:
     assert me(admin).json()["company"] == expected
     for invalid in ({"timezone": "Marte/Base"}, {"name": " "}, {"id": 2}):
         assert admin.patch(url, json=invalid).json()["code"] == "VALIDATION_ERROR"
+
+
+def test_users_are_found_by_name_or_username(admin: TestClient, add_user: AddUser) -> None:
+    for username, name in (("angela.ruiz", "Ángela Ruiz"), ("pedro_9", "Pedro Muñoz")):
+        created = {"username": username, "full_name": name, "role": "operator"}
+        assert admin.post(URL, json=created).status_code == 201
+
+    def found(text: str) -> list[str]:
+        answer = admin.get(URL, params={"q": text}).json()
+        assert answer["total"] == len(answer["items"])
+        return [item["username"] for item in answer["items"]]
+
+    assert found("ANGELA") == found("ruiz ángela") == found("angela.r") == ["angela.ruiz"]
+    assert found("munoz") == found("o_9") == ["pedro_9"]
+    assert found("%") == found("nadie") == []
+    assert admin.get(URL, params={"q": "a\x00"}).status_code == 422

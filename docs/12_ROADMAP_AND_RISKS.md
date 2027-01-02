@@ -33,6 +33,8 @@ F6 se entrega en dos PR: **agenda y búsqueda** (RF-12, RF-18) y **vista de sala
 
 La revisión de accesibilidad de F6 combina el análisis automático (axe) con un recorrido por teclado, títulos y ancho de 320 px. Queda pendiente probarla con un lector de pantalla.
 
+Después de F6 se agregó una **revisión de diseño y reportes**, antes de F7: menú lateral, rediseño de todas las pantallas, panel de inicio (RF-29), reportes con exportación (RF-30) y mejoras de velocidad. Los reportes estaban previstos para después del MVP y se adelantaron porque permiten mostrar el valor del sistema a una empresa.
+
 ### Requisitos por fase
 
 | Fase | Funcionales | No funcionales |
@@ -43,6 +45,7 @@ La revisión de accesibilidad de F6 combina el análisis automático (axe) con u
 | F4 | RF-08, RF-10, RF-26 | — |
 | F5 | RF-11, RF-13 a RF-16, RF-24, RF-27 | — |
 | F6 | RF-12, RF-17, RF-18 | RNF-01, RNF-02, RNF-03, RNF-11 |
+| Revisión | RF-29, RF-30 | — |
 | F7 | — | RNF-04, RNF-06, RNF-08, RNF-09 |
 
 Los no funcionales se cuidan desde F1; la tabla indica cuándo se verifican por completo.
@@ -60,14 +63,13 @@ Partes que se completan en F5, porque necesitan reservas:
 2. Notificaciones por correo (requiere agregar un correo opcional a los usuarios).
 3. Acceso directo con ícono en teléfono o escritorio (PWA).
 4. Rol profesional limitado a su propia agenda.
-5. Exportación `.csv` y herramientas de datos personales.
-6. Panel de ocupación, inasistencias y cancelaciones.
-7. Reservas recurrentes y multi-recurso.
-8. Sucursales con personal separado.
-9. Cupos con capacidad para varios inscritos, como clases grupales.
-10. Reservas de varios días, como arriendos.
-11. Portal público de reserva.
-12. Antes de vender: despliegue y actualización automatizados, inventario de instancias, respaldos automáticos, monitoreo, licencia y soporte, términos y política de privacidad.
+5. Herramientas para solicitudes sobre datos personales.
+6. Reservas recurrentes y multi-recurso.
+7. Sucursales con personal separado.
+8. Cupos con capacidad para varios inscritos, como clases grupales.
+9. Reservas de varios días, como arriendos.
+10. Portal público de reserva.
+11. Antes de vender: despliegue y actualización automatizados, inventario de instancias, respaldos automáticos, monitoreo, licencia y soporte, términos y política de privacidad.
 
 ## 3. Riesgos
 

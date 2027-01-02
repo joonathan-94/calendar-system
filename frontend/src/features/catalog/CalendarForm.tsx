@@ -2,7 +2,15 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 
 import type { Calendar, CalendarColor, Me } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
-import { Button, Card, Checkbox, Field, QueryStatus, RequestError } from '../../shared/ui/controls'
+import {
+  Actions,
+  Button,
+  Checkbox,
+  Field,
+  QueryStatus,
+  RequestError,
+} from '../../shared/ui/controls'
+import { Page, Section } from '../../shared/ui/layout'
 import { resourceLabel, useResources, useSaveCalendar, type CalendarValues } from './catalog'
 
 const t = texts.calendars
@@ -29,12 +37,16 @@ const INITIAL: CalendarValues = {
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="border-line space-y-4 border-t pt-4">
-      <legend className="float-left mb-4 w-full font-semibold">{title}</legend>
-      <div className="clear-both space-y-4">{children}</div>
-    </fieldset>
+    <Section title={title}>
+      <fieldset className="space-y-5">
+        <legend className="sr-only">{title}</legend>
+        {children}
+      </fieldset>
+    </Section>
   )
 }
+
+const PAIR = 'grid items-start gap-x-5 gap-y-5 sm:grid-cols-2'
 
 function readForm(form: HTMLFormElement): CalendarValues {
   const data = new FormData(form)
@@ -72,7 +84,7 @@ function TimeFields({ values }: { values: CalendarValues }) {
   const minutes = { type: 'number', inputMode: 'numeric', step: 5 } as const
 
   return (
-    <>
+    <div className={PAIR}>
       <Field
         {...minutes}
         id="block_minutes"
@@ -125,17 +137,19 @@ function TimeFields({ values }: { values: CalendarValues }) {
           setStep(target.value)
         }}
       />
-    </>
+    </div>
   )
 }
 
 export function CalendarForm({
   me,
   calendar,
+  onSaved,
   onClose,
 }: {
   me: Me
   calendar?: Calendar
+  onSaved: () => void
   onClose: () => void
 }) {
   const values = calendar ?? INITIAL
@@ -147,13 +161,13 @@ export function CalendarForm({
     if (save.isPending) return
     const form = event.currentTarget
     const resourceIds = new FormData(form).getAll('resource_ids').map(String)
-    save.mutate({ values: readForm(form), resourceIds }, { onSuccess: onClose })
+    save.mutate({ values: readForm(form), resourceIds }, { onSuccess: onSaved })
   }
 
   return (
-    <Card title={calendar ? t.editTitle : t.create} focusTitle>
-      <form onSubmit={submit} className="max-w-md space-y-6">
-        <div className="space-y-4">
+    <Page title={calendar ? t.editTitle : t.create} focusTitle plain>
+      <form onSubmit={submit} className="space-y-5">
+        <Group title={t.generalTitle}>
           <Field
             id="name"
             name="name"
@@ -182,16 +196,19 @@ export function CalendarForm({
             autoComplete="off"
           />
           <fieldset>
-            <legend className="font-medium">{t.color}</legend>
-            <div className="mt-1 flex flex-wrap gap-x-4">
+            <legend className="mb-1.5 text-sm font-semibold">{t.color}</legend>
+            <div className="flex flex-wrap gap-2">
               {COLORS.map((color) => (
-                <label key={color} className="flex min-h-11 items-center gap-2">
+                <label
+                  key={color}
+                  className="hover:bg-hover has-checked:border-accent has-checked:bg-accent-soft border-line flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border px-3 pointer-fine:min-h-10"
+                >
                   <input
                     type="radio"
                     name="color"
                     value={color}
                     defaultChecked={values.color === color}
-                    className="accent-accent size-5"
+                    className="accent-accent size-4"
                   />
                   <span
                     aria-hidden="true"
@@ -203,59 +220,63 @@ export function CalendarForm({
               ))}
             </div>
           </fieldset>
-        </div>
+        </Group>
         <Group title={t.timesTitle}>
           <TimeFields values={values} />
         </Group>
         <Group title={t.resources}>
           <QueryStatus query={resources} />
           {resources.data?.length === 0 && <p>{t.noResources}</p>}
-          {resources.data?.map((resource) => (
-            <Checkbox
-              key={resource.id}
-              name="resource_ids"
-              value={resource.id}
-              defaultChecked={calendar?.resource_ids.includes(resource.id)}
-              label={
-                resource.is_active
-                  ? resourceLabel(resource)
-                  : `${resourceLabel(resource)} · ${texts.common.inactive}`
-              }
-            />
-          ))}
+          <div className="grid gap-x-5 sm:grid-cols-2">
+            {resources.data?.map((resource) => (
+              <Checkbox
+                key={resource.id}
+                name="resource_ids"
+                value={resource.id}
+                defaultChecked={calendar?.resource_ids.includes(resource.id)}
+                label={
+                  resource.is_active
+                    ? resourceLabel(resource)
+                    : `${resourceLabel(resource)} · ${texts.common.inactive}`
+                }
+              />
+            ))}
+          </div>
         </Group>
         <Group title={t.rulesTitle}>
-          <Field
-            id="change_window"
-            name="change_window"
-            type="number"
-            label={t.changeWindow}
-            hint={t.changeWindowHint}
-            min={0}
-            max={8760}
-            step="any"
-            defaultValue={values.change_window_minutes / 60}
-          />
-          <Field
-            id="min_notice"
-            name="min_notice"
-            type="number"
-            label={t.minNotice}
-            min={0}
-            max={8760}
-            step="any"
-            defaultValue={values.min_notice_minutes / 60}
-          />
-          <Field
-            id="max_advance_days"
-            name="max_advance_days"
-            type="number"
-            inputMode="numeric"
-            label={t.maxAdvance}
-            min={1}
-            max={730}
-            defaultValue={values.max_advance_days}
-          />
+          <div className={PAIR}>
+            <Field
+              id="change_window"
+              name="change_window"
+              type="number"
+              label={t.changeWindow}
+              hint={t.changeWindowHint}
+              min={0}
+              max={8760}
+              step="any"
+              defaultValue={values.change_window_minutes / 60}
+            />
+            <Field
+              id="min_notice"
+              name="min_notice"
+              type="number"
+              label={t.minNotice}
+              min={0}
+              max={8760}
+              step="any"
+              defaultValue={values.min_notice_minutes / 60}
+            />
+            <Field
+              id="max_advance_days"
+              name="max_advance_days"
+              type="number"
+              inputMode="numeric"
+              label={t.maxAdvance}
+              min={1}
+              max={730}
+              defaultValue={values.max_advance_days}
+            />
+          </div>
           <div>
             <Checkbox
               name="day_flow_enabled"
@@ -274,7 +295,7 @@ export function CalendarForm({
           </div>
         </Group>
         <RequestError error={save.error} />
-        <div className="flex flex-wrap gap-3">
+        <Actions>
           {/* Sin la lista de recursos, guardar los quitaría todos. */}
           <Button type="submit" disabled={!resources.data} aria-disabled={save.isPending}>
             {save.isPending ? texts.common.saving : calendar ? texts.common.save : t.createSubmit}
@@ -282,8 +303,8 @@ export function CalendarForm({
           <Button variant="secondary" onClick={onClose}>
             {texts.common.cancel}
           </Button>
-        </div>
+        </Actions>
       </form>
-    </Card>
+    </Page>
   )
 }

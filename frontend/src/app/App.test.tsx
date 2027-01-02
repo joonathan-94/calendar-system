@@ -1,14 +1,11 @@
-import { QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type {
   Agenda,
   AvailabilityBlock,
   Booking,
-  Branding,
   BrandingSettings,
   Calendar,
   CalendarField,
@@ -22,47 +19,8 @@ import type {
   WeeklyWindow,
 } from '../shared/api/client'
 import { errorText, texts } from '../shared/i18n/es'
-import { BRAND_STORAGE_KEY, STORAGE_KEY, loadTheme } from '../shared/theme/theme'
-import { App } from './App'
-import { createQueryClient } from './queryClient'
-
-const me: Me = {
-  user: {
-    id: '00000000-0000-0000-0000-000000000001',
-    username: 'ana.ficticio',
-    full_name: 'Ana Ficticia',
-    role: 'operator',
-    must_change_password: false,
-  },
-  permissions: ['bookings.create'],
-  company: { name: 'Empresa Ficticia', timezone: 'America/Santiago' },
-  version: '0.1.0',
-  csrf_token: 'token-csrf',
-}
-const branding: Branding = {
-  name: 'Empresa Ficticia',
-  accent_color: null,
-  default_theme: 'system',
-  login_message: null,
-  logo_light_url: null,
-  logo_dark_url: null,
-  icon_url: null,
-}
-const problem = (status: number, code: string, title = '') =>
-  Response.json({ status, code, title }, { status })
-
-type Handler = (init?: RequestInit) => Response
-let routes: Record<string, Handler>
-
-function renderApp(path = '/') {
-  return render(
-    <QueryClientProvider client={createQueryClient()}>
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
-}
+import { BRAND_STORAGE_KEY, loadTheme, STORAGE_KEY } from '../shared/theme/theme'
+import { branding, me, problem, renderApp, routes, startApp } from './testing'
 
 async function fillLogin() {
   await userEvent.type(await screen.findByLabelText(texts.login.username), 'ana.ficticio')
@@ -77,28 +35,7 @@ async function fillPassword(next: string, repeat = next) {
   await userEvent.click(screen.getByRole('button', { name: texts.password.submit }))
 }
 
-beforeEach(() => {
-  localStorage.clear()
-  loadTheme()
-  delete document.documentElement.dataset.theme
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query.includes('reduce'),
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }))
-  routes = {
-    'GET /api/v1/auth/me': () => Response.json(me),
-    'GET /api/v1/branding': () => Response.json(branding),
-    'GET /health/ready': () => Response.json({ status: 'ok' }),
-  }
-  vi.stubGlobal(
-    'fetch',
-    vi.fn((url: string, init?: RequestInit) => {
-      const handler = routes[`${init?.method ?? 'GET'} ${url}`]
-      return handler ? Promise.resolve(handler(init)) : Promise.reject(new TypeError(url))
-    }),
-  )
-})
+beforeEach(startApp)
 
 describe('ingreso', () => {
   beforeEach(() => {
@@ -111,7 +48,7 @@ describe('ingreso', () => {
     await fillLogin()
 
     expect(await screen.findByText('Ana Ficticia')).toBeInTheDocument()
-    expect(screen.getByText(texts.roles.operator)).toBeInTheDocument()
+    expect(await screen.findByText(texts.roles.operator)).toBeInTheDocument()
   })
 
   it('informa credenciales incorrectas y conserva el usuario', async () => {
@@ -181,7 +118,8 @@ describe('con sesión', () => {
   it('cierra la sesión', async () => {
     routes['POST /api/v1/auth/logout'] = () => new Response(null, { status: 204 })
     renderApp()
-    await userEvent.click(await screen.findByRole('button', { name: texts.nav.logout }))
+    await userEvent.click(await screen.findByRole('button', { name: /^Menú de/ }))
+    await userEvent.click(screen.getByRole('button', { name: texts.nav.logout }))
 
     expect(await screen.findByRole('heading', { name: texts.login.title })).toBeInTheDocument()
   })
@@ -235,7 +173,7 @@ describe('ayuda', () => {
     await userEvent.click(help)
 
     expect(
-      within(screen.getByRole('dialog')).getByRole('heading', { name: /Mi cuenta/ }),
+      within(await screen.findByRole('dialog')).getByRole('heading', { name: /Mi cuenta/ }),
     ).toHaveFocus()
     await userEvent.keyboard('{Escape}')
 
@@ -908,8 +846,11 @@ describe('catálogo', () => {
       record('POST /api/v1/bookings', () => replies.shift()!)
       renderApp('/reservas/nueva')
 
-      expect(await screen.findByText(/lunes.* 11 de mayo de 2026, 23:30 – 00:00/)).toBeVisible()
-      expect(screen.getByText('Box 1 · hora de Pacific/Easter · En curso')).toBeInTheDocument()
+      expect(
+        await screen.findByRole('button', {
+          name: /^Elegir lunes.* 11 de mayo de 2026, ?23:30 – 00:00, ?Box 1 · hora de Pacific\/Easter · En curso$/,
+        }),
+      ).toBeVisible()
       expect(await screen.findByText(texts.slots.noDay)).toBeInTheDocument()
       await userEvent.selectOptions(screen.getByLabelText(texts.slots.duration), '1 h')
       const pick = { name: /^Elegir lunes/ }
@@ -1224,20 +1165,20 @@ describe('catálogo', () => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       })
 
-      it('es la página de inicio y precarga la nueva reserva', async () => {
+      it('precarga la nueva reserva con lo que se está viendo', async () => {
         vi.mocked(fetch).mockImplementation(
           ((answer) => (target: RequestInfo | URL, init?: RequestInit) =>
             String(target).startsWith('/api/v1/agenda')
               ? Promise.resolve(Response.json({ ...shown, bookings: [] }))
               : answer(target, init))(vi.mocked(fetch).getMockImplementation()!),
         )
-        renderApp('/')
+        renderApp('/agenda')
         expect(await screen.findByRole('heading', { name: g.title })).toBeInTheDocument()
         fireEvent.change(screen.getByLabelText(texts.slots.date), {
           target: { value: '2090-05-11' },
         })
         await userEvent.selectOptions(await screen.findByLabelText(texts.slots.resource), 'Box 1')
-        await userEvent.click(screen.getByRole('button', { name: t.create }))
+        await userEvent.click(screen.getByRole('link', { name: t.create }))
         expect(await screen.findByLabelText(texts.slots.date)).toHaveValue('2090-05-11')
         await vi.waitFor(() => expect(asked.length).toBeGreaterThan(0))
         expect(asked[0]!.get('resource_id')).toBe(box.id)

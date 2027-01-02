@@ -6,12 +6,16 @@ import { accentFor } from '../../shared/theme/color'
 import { THEME_CHOICES, type ThemeChoice } from '../../shared/theme/theme'
 import {
   Button,
+  Checkbox,
   ErrorMessage,
+  QueryStatus,
   RequestError,
-  Section,
+  Saved,
   Select,
   TextArea,
+  buttonLook,
 } from '../../shared/ui/controls'
+import { Section } from '../../shared/ui/layout'
 import { BrandPreview } from './BrandPreview'
 import {
   useBrandingSettings,
@@ -83,7 +87,9 @@ function AssetField({
             className="bg-surface border-line h-11 max-w-32 rounded-md border object-contain p-1"
           />
         )}
-        <label className="border-control bg-surface has-focus-visible:outline-accent inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-4 font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
+        <label
+          className={`cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-accent has-focus-visible:outline-offset-2 ${buttonLook('secondary')}`}
+        >
           <input
             type="file"
             accept={IMAGE_TYPES.join(',')}
@@ -141,7 +147,7 @@ function ColorField({
             />
           )
         })}
-        <label className="border-control flex min-h-11 items-center gap-2 rounded-lg border px-3">
+        <label className="border-edge shadow-card flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border px-3 font-semibold">
           {t.custom}
           <input
             type="color"
@@ -254,19 +260,13 @@ function AppearanceForm({
             onChange={(event) => setMessage(event.target.value)}
           />
         </div>
-        <label className="flex min-h-11 items-center gap-3">
-          <input
-            type="checkbox"
-            checked={showOnDisplay}
-            onChange={(event) => setShowOnDisplay(event.target.checked)}
-            className="accent-accent size-5"
-          />
-          {t.showOnDisplay}
-        </label>
+        <Checkbox
+          label={t.showOnDisplay}
+          checked={showOnDisplay}
+          onChange={(event) => setShowOnDisplay(event.target.checked)}
+        />
         <RequestError error={save.error} />
-        <p role="status" className="text-ok">
-          {save.isSuccess ? texts.common.saved : ''}
-        </p>
+        <Saved message={save.isSuccess && texts.common.saved} />
         <Button type="submit" aria-disabled={busy}>
           {save.isPending ? texts.common.saving : t.save}
         </Button>
@@ -277,6 +277,7 @@ function AppearanceForm({
             <p role="alert">{t.restoreConfirm}</p>
             <div className="flex flex-wrap gap-3">
               <Button
+                variant="danger"
                 onClick={() => restore.mutate(undefined, { onSuccess: onRestored })}
                 disabled={busy}
               >
@@ -308,15 +309,7 @@ export function AppearanceCard({ me }: { me: Me }) {
       <p role="status" ref={notice} tabIndex={-1} className="text-ok outline-none">
         {restored > 0 ? t.restored : ''}
       </p>
-      {settings.isPending && <p role="status">{texts.loading}</p>}
-      {settings.isError && !settings.data && (
-        <div className="space-y-4">
-          <RequestError error={settings.error} />
-          <Button variant="secondary" onClick={() => void settings.refetch()}>
-            {texts.retry}
-          </Button>
-        </div>
-      )}
+      <QueryStatus query={settings} skeleton />
       {settings.data && (
         // Al restaurar, el formulario vuelve a comenzar desde los valores base.
         <AppearanceForm

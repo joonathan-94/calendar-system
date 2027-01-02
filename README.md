@@ -2,23 +2,79 @@
 
 **Professional Calendar & Scheduling Platform**
 
-Aplicación web para gestionar disponibilidad, recursos y reservas. Se adapta a distintos rubros por configuración, sin cambiar el código: clínicas, andenes de carga, recintos deportivos o agendas ejecutivas.
+Aplicación web para agendar y atender reservas, medir el uso de cada recurso y mostrar la jornada en una pantalla. Se adapta a distintos rubros por configuración, sin cambiar el código.
 
+![Panel de inicio con el estado del día, las próximas reservas y la ocupación de cada recurso](docs/images/inicio.png)
+
+- **Nunca dos reservas en el mismo horario:** lo garantiza la base de datos, aunque dos personas confirmen a la vez.
 - **Sin instalación para quien la usa:** basta un navegador moderno, en computador, tableta o teléfono.
-- **Autoalojada:** cada empresa tiene su propia instancia y su propia base de datos.
-- **Portable:** el servidor está pensado para Windows, Linux y macOS.
+- **Autoalojada:** cada empresa tiene su propia instancia y su propia base de datos, sin depender de servicios externos.
+
+## Para quién sirve
+
+| Rubro | Qué se reserva | Ejemplo |
+|---|---|---|
+| Logística | Andenes y rampas | Recepción de mercadería y retiro de carga en los mismos andenes |
+| Salud | Box y profesionales | Consultas, controles y exámenes |
+| Servicios | Puestos y especialistas | Peluquería, taller mecánico, veterinaria |
+| Deporte y recintos | Canchas y salas | Arriendo por bloques de una hora |
+| Oficinas | Salas y agendas | Reuniones y atención de público |
+
+Incluye 14 plantillas que dejan un rubro configurado en pocos pasos.
+
+## Qué hace
+
+### Agendar sin errores
+
+- Encuentra el próximo cupo disponible entre todos los recursos.
+- Respeta horarios, pausas, feriados, márgenes de preparación, zonas horarias y cambios de hora.
+- Cada calendario tiene su propio formulario: patente, especie, orden de compra o lo que se necesite.
+
+### Operar el día
+
+![Agenda del día con una columna por recurso](docs/images/agenda.png)
+
+- Agenda por día y semana, con una columna por recurso.
+- Llegada, atención y término de cada reserva, con historial de cambios.
+- Búsqueda por nombre o por cualquier dato del formulario.
+- Vista de sala para un televisor, que oculta los datos personales de fábrica.
+
+![Pantalla de sala con las reservas de ahora y las próximas](docs/images/sala.png)
+
+### Medir y decidir
+
+![Reporte de un mes con indicadores, reservas por día y horas de mayor demanda](docs/images/reportes.png)
+
+- Ocupación, inasistencias, cancelaciones y espera, comparadas con el período anterior.
+- Horas de mayor demanda y uso de cada recurso y calendario.
+- Descarga en Excel o CSV, e impresión.
+
+### Hacerla propia
 
 | Tema claro | Tema oscuro |
 |---|---|
 | ![Pantalla de ingreso en tema claro](docs/images/ingreso-claro.png) | ![Pantalla de ingreso en tema oscuro](docs/images/ingreso-oscuro.png) |
 
-![Agenda del día con una columna por andén](docs/images/agenda.png)
+- Logo, color y mensaje de la empresa, con contraste legible en ambos temas.
+- Cinco roles, con permisos que también valida el servidor.
+- Manual integrado en español: cada persona ve solo lo que puede hacer.
 
-![Pantalla de sala con las reservas de hoy](docs/images/sala.png)
+## Detrás de la interfaz
+
+| Problema | Cómo se resuelve |
+|---|---|
+| Dos personas toman el mismo cupo a la vez | Restricción de exclusión de PostgreSQL; una prueba lanza 20 solicitudes simultáneas y exige un solo éxito |
+| Dos personas editan la misma reserva | Cada reserva lleva su versión: la segunda recibe un aviso y ve qué cambió |
+| El reloj se adelanta o se atrasa | Instantes en UTC y cálculo de cupos en la hora local de cada recurso, probado con los cambios de hora de Chile |
+| Muchos datos | Indicadores calculados en la base, listados por páginas y pantallas que se descargan al abrirlas |
+| Datos personales | Fuera de los registros y ocultos en la pantalla de sala |
+| Accesibilidad | Uso completo con teclado y contraste AA en ambos temas, con análisis automático |
+
+Con 50.000 reservas en un equipo de desarrollo, el servidor calcula el panel de inicio en 32 ms y un reporte de un año en 152 ms. Cada decisión importante está explicada en [docs/ADR](docs/ADR/).
 
 ## Estado del proyecto
 
-En desarrollo. Hoy se puede crear la empresa, ingresar, administrar usuarios y roles, personalizar la apariencia con logo y color, consultar la ayuda integrada, configurar calendarios, recursos, horarios y formularios a partir de 14 plantillas de rubro, registrar bloqueos, crear, buscar, cambiar, atender y cerrar reservas, ver la agenda por día y semana, y mostrar las reservas de hoy en la pantalla de una sala. **Falta la preparación para instalarlo en una empresa**: HTTPS, respaldo y guía de despliegue.
+En desarrollo. Todas las funciones del MVP están construidas. **Falta la preparación para instalarlo en una empresa**: HTTPS, respaldo y guía de despliegue. Por ahora se usa en un solo equipo.
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -29,31 +85,10 @@ En desarrollo. Hoy se puede crear la empresa, ingresar, administrar usuarios y r
 | F4 | Bloqueos y cálculo de cupos | Terminada |
 | F5 | Reservas y flujo del día | Terminada |
 | F6 | Agenda y vista de sala | Terminada |
+| Revisión | Rediseño, panel de inicio, reportes y velocidad | Terminada |
 | F7 | HTTPS, respaldo y guía de despliegue | Pendiente |
 
-El detalle está en el [plan](docs/12_ROADMAP_AND_RISKS.md).
-
-## Qué ofrecerá el MVP
-
-**Agendar**
-- Reservas sin solapamientos, garantizadas por la base de datos.
-- Búsqueda del próximo cupo disponible.
-- Zonas horarias y cambios de hora resueltos correctamente.
-
-**Operar el día**
-- Agenda por día y semana, con una columna por recurso.
-- Búsqueda por nombre o por cualquier dato del formulario.
-- Llegada, atención y término de cada reserva.
-- Vista de sala para mostrar la agenda en una pantalla.
-
-**Configurar**
-- Calendarios, recursos, horarios semanales y bloqueos.
-- Plantillas por rubro y campos propios en cada formulario.
-- Usuarios con roles, y logo y color de la empresa.
-
-**Usar**
-- Interfaz en español, con tema claro y oscuro.
-- Manual de usuario integrado, según los permisos de cada persona.
+El detalle, y lo que queda fuera por ahora, está en el [plan](docs/12_ROADMAP_AND_RISKS.md) y en el [alcance](docs/01_PRODUCT_AND_SCOPE.md).
 
 ## Tecnología
 
@@ -129,7 +164,7 @@ npm ci
 npm run dev
 ```
 
-Abre <http://localhost:5173> e ingresa con el nombre de usuario y la contraseña del administrador. Usa `localhost`, no `127.0.0.1`: la dirección debe coincidir con `PUBLIC_ORIGIN`.
+Abre <http://localhost:5173> e ingresa con el nombre de usuario y la contraseña del administrador. La pantalla de inicio te guía en los primeros pasos. Usa `localhost`, no `127.0.0.1`: la dirección debe coincidir con `PUBLIC_ORIGIN`.
 
 ### Al descargar cambios
 
@@ -171,7 +206,7 @@ Después, desde la raíz, un solo comando ejecuta formato, análisis, tipos y to
 python scripts/check.py
 ```
 
-Las pruebas del servidor usan PostgreSQL real y las de navegador se ejecutan en Chromium, Firefox y WebKit, con tamaños de escritorio y teléfono emulado.
+Son más de 500 pruebas. Las del servidor usan PostgreSQL real y las de navegador se ejecutan en Chromium, Firefox y WebKit, con tamaños de escritorio y teléfono emulado.
 
 ## Documentación
 

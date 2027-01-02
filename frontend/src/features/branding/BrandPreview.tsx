@@ -38,7 +38,7 @@ export function BrandPreview({ name, color, message, logoLight, logoDark }: Prev
                 <p className="font-medium">{texts.login.title}</p>
                 {message && <p className="mt-1 break-words whitespace-pre-line">{message}</p>}
                 <p className="mt-3 flex flex-wrap items-center gap-3">
-                  <span className="bg-accent text-on-accent rounded-lg px-3 py-2 font-medium">
+                  <span className="bg-accent text-on-accent rounded-[10px] px-3 py-2 font-semibold">
                     {texts.login.submit}
                   </span>
                   <span className="text-accent underline">{t.link}</span>

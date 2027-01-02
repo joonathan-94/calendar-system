@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { expectAccessible } from './accessibility'
 import { baseBranding } from './branding'
+import { goTo } from './menu'
 
 const user = (id: number, full_name: string, role: string, is_active = true) => ({
   id: `00000000-0000-0000-0000-00000000000${id}`,
@@ -48,7 +49,7 @@ for (const scheme of ['light', 'dark'] as const) {
     })
 
     await page.goto('/')
-    await page.getByRole('link', { name: 'Usuarios' }).click()
+    await goTo(page, 'Usuarios')
     await expect(page.getByText('Luis Ficticio')).toBeVisible()
     await expectAccessible(page)
 
@@ -66,7 +67,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Restablecer contraseña' }).click()
     await expectAccessible(page)
 
-    await page.getByRole('link', { name: 'Empresa' }).click()
+    await goTo(page, 'Empresa')
     await page.getByLabel('Zona horaria').selectOption('America/Punta_Arenas')
     await page.getByRole('button', { name: 'Guardar', exact: true }).click()
     await expect(page.getByText('Cambios guardados.')).toBeVisible()

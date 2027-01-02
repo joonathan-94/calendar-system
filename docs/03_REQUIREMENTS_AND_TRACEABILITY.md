@@ -37,6 +37,8 @@ Prioridad: **M** imprescindible para el MVP, **S** deseable dentro del MVP.
 | RF-26 | Encontrar el próximo cupo disponible entre los recursos de un calendario. | M |
 | RF-27 | Copiar el texto de confirmación y descargar el `.ics` de una reserva. | M |
 | RF-28 | Configurar la marca con vista previa en ambos temas y restaurarla. | M |
+| RF-29 | Ver al ingresar el estado del día: avance, ocupación, próximas reservas y pendientes. | S |
+| RF-30 | Consultar indicadores de un período, compararlos con el anterior y descargarlos en Excel o CSV. | S |
 
 ## 2. Requisitos no funcionales
 
@@ -83,6 +85,8 @@ Las cifras de RNF-06 son objetivos de diseño, no mediciones.
 | RF-26 | DR-15, DR-38 | `/calendars/{id}/next-slots` | — (derivado) | TC-AVL |
 | RF-27 | DR-32, DR-40 | `/bookings/{id}/calendar.ics` | `bookings` | TC-BOOK |
 | RF-28 | DR-47, DR-48 | `/branding`, `/settings/branding` | `company_settings`, `brand_assets` | TC-BRAND |
+| RF-29 | DR-36, DR-50 | `/dashboard` | `bookings`, `availability_rules`, `availability_blocks` | TC-REP |
+| RF-30 | DR-02, DR-50 | `/reports/summary`, `/reports/report.xlsx`, `/reports/bookings.csv` | `bookings`, `availability_rules`, `availability_blocks` | TC-REP |
 
 Reglas que no dependen de un solo requisito:
 

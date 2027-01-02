@@ -62,3 +62,18 @@ export function addDays(day: string, count: number): string {
 export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(to) - Date.parse(from)) / DAY)
 }
+
+const inUtc = (day: string, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(LOCALE, { ...options, timeZone: 'UTC' }).format(
+    new Date(`${day}T12:00:00Z`),
+  )
+
+/** «lun 4», para el pie de una columna. */
+export const formatWeekday = (day: string) =>
+  `${inUtc(day, { weekday: 'short' }).replace('.', '')} ${inUtc(day, { day: 'numeric' })}`
+
+/** «4 ene». */
+export const formatDate = (day: string) => inUtc(day, { day: 'numeric', month: 'short' })
+
+/** «enero de 2027». */
+export const formatMonth = (day: string) => inUtc(day, { month: 'long', year: 'numeric' })

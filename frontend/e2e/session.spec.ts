@@ -46,12 +46,12 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page).toHaveURL('/login')
 
     await page.getByLabel('Usuario').fill('ana.ficticia')
-    await page.getByLabel('Contraseña').fill('incorrecta')
+    await page.getByLabel('Contraseña', { exact: true }).fill('incorrecta')
     await page.keyboard.press('Enter')
     await expect(page.getByRole('alert')).toContainText('no son correctos')
     await expectAccessible(page)
 
-    await page.getByLabel('Contraseña').fill(PASSWORD)
+    await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD)
     await page.keyboard.press('Enter')
     await expect(page.getByRole('heading', { name: 'Cree su contraseña' })).toBeVisible()
     await expectAccessible(page)
@@ -63,6 +63,8 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('heading', { name: 'Mi cuenta' })).toBeVisible()
     await expectAccessible(page)
 
+    await page.getByRole('button', { name: /^Menú de/ }).press('Enter')
+    await expectAccessible(page)
     await page.getByRole('button', { name: 'Cerrar sesión' }).press('Enter')
     await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible()
   })

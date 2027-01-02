@@ -1,7 +1,7 @@
 import type { Calendar, Me, Resource, Slot } from '../../shared/api/client'
 import { formatDay, formatTimes, today } from '../../shared/dates'
 import { texts } from '../../shared/i18n/es'
-import { Button, Field, QueryStatus, Select } from '../../shared/ui/controls'
+import { Field, QueryStatus, Select } from '../../shared/ui/controls'
 import { resourceLabel } from '../catalog/catalog'
 import { useSlots, type SlotSearch } from './slots'
 
@@ -14,45 +14,90 @@ type ListProps = {
   onPick: (slot: Slot) => void
 }
 
+const LOOK =
+  'pressable border-edge bg-surface shadow-card hover:border-accent hover:bg-accent-soft focus-visible:outline-accent rounded-[10px] border focus-visible:outline-2 focus-visible:outline-offset-2'
+
+/** Los próximos cupos, con su fecha; o los de un día, por recurso. Se elige de un toque. */
 function SlotList({ me, search, day, resources, onPick }: ListProps & { day?: string }) {
   const slots = useSlots(search, day)
   if (day === '') return null
-  if (!slots.data) return <QueryStatus query={slots} />
-  if (slots.data.length === 0) return <p>{day === undefined ? t.noNext : t.noDay}</p>
-  return (
-    <ul className="border-line border-b">
-      {slots.data.map((slot) => {
-        const { resource_id, timezone, start_at, end_at } = slot
-        const resource = resources.find(({ id }) => id === resource_id)
-        const name = resource ? resourceLabel(resource) : ''
-        const date = formatDay(start_at.slice(0, 10))
-        const times = formatTimes(start_at, end_at, timezone)
-        const details = [
-          name,
-          // Solo se aclara cuando no es la hora de la empresa.
-          timezone !== me.company.timezone && t.timezone(timezone),
-          Date.parse(start_at) <= slots.dataUpdatedAt && t.ongoing,
-        ].filter(Boolean)
-        return (
-          <li
-            key={`${resource_id} ${start_at}`}
-            className="border-line flex items-center justify-between gap-3 border-t py-3"
+  if (!slots.data) return <QueryStatus query={slots} skeleton />
+  if (slots.data.length === 0) {
+    return <p className="text-muted">{day === undefined ? t.noNext : t.noDay}</p>
+  }
+
+  function option(slot: Slot) {
+    const { resource_id, timezone, start_at, end_at } = slot
+    const resource = resources.find(({ id }) => id === resource_id)
+    const name = resource ? resourceLabel(resource) : ''
+    const date = formatDay(start_at.slice(0, 10))
+    const times = formatTimes(start_at, end_at, timezone)
+    const ongoing = Date.parse(start_at) <= slots.dataUpdatedAt && t.ongoing
+    // Solo se aclara cuando no es la hora de la empresa.
+    const zone = timezone !== me.company.timezone && t.timezone(timezone)
+    const details = [name, zone, ongoing].filter(Boolean)
+    return (
+      <li key={`${resource_id} ${start_at}`}>
+        <button
+          type="button"
+          onClick={() => onPick(slot)}
+          className={`${LOOK} flex h-full w-full flex-col ${day === undefined ? 'px-4 py-3 text-left' : 'min-h-11 items-center justify-center px-2 py-1.5'}`}
+        >
+          <span className="sr-only">{t.choose}</span>{' '}
+          <span
+            className={
+              day === undefined ? 'text-muted block text-sm first-letter:uppercase' : 'sr-only'
+            }
           >
-            <div className="min-w-0">
-              <p className="font-medium">{day === undefined ? `${date}, ${times}` : times}</p>
-              <p className="text-muted text-sm break-words">{details.join(' · ')}</p>
-            </div>
-            <Button
-              variant="secondary"
-              aria-label={`${t.choose} ${date}, ${times}, ${name}`}
-              onClick={() => onPick(slot)}
-            >
-              {t.choose}
-            </Button>
-          </li>
+            {date}
+          </span>
+          <span className="sr-only">, </span>
+          <span className="block font-semibold">{times}</span>
+          <span className="sr-only">, </span>
+          <span className={day === undefined ? 'text-muted block text-sm break-words' : 'sr-only'}>
+            {details.join(' · ')}
+          </span>
+          {day !== undefined && ongoing && (
+            <span aria-hidden="true" className="text-muted block text-xs">
+              {ongoing}
+            </span>
+          )}
+        </button>
+      </li>
+    )
+  }
+
+  if (day === undefined) {
+    return (
+      <ul className="fade-in grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        {slots.data.map(option)}
+      </ul>
+    )
+  }
+  const groups = new Map<string, Slot[]>()
+  for (const slot of slots.data) {
+    groups.set(slot.resource_id, [...(groups.get(slot.resource_id) ?? []), slot])
+  }
+  return (
+    <div className="fade-in space-y-5">
+      {[...groups].map(([id, items]) => {
+        const resource = resources.find((item) => item.id === id)
+        const { timezone } = items[0]!
+        return (
+          <section key={id} className="space-y-2">
+            <h3 className="text-sm font-semibold break-words">
+              {resource && resourceLabel(resource)}
+              {timezone !== me.company.timezone && (
+                <span className="text-muted font-normal"> · {t.timezone(timezone)}</span>
+              )}
+            </h3>
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-2">
+              {items.map(option)}
+            </ul>
+          </section>
         )
       })}
-    </ul>
+    </div>
   )
 }
 
@@ -77,7 +122,7 @@ export function SlotFinder({
   )
   return (
     <div className="space-y-6">
-      <div className="max-w-sm space-y-4">
+      <div className="grid gap-4 empty:hidden sm:grid-cols-2 lg:grid-cols-3">
         {calendars.length > 1 && (
           <Select
             id="calendar"
@@ -125,12 +170,12 @@ export function SlotFinder({
         )}
       </div>
       <section className="space-y-3">
-        <h2 className="font-semibold">{t.next}</h2>
+        <h2 className="font-bold">{t.next}</h2>
         <SlotList {...list} search={search} />
       </section>
       <section className="space-y-3">
-        <h2 className="font-semibold">{t.day}</h2>
-        <div className="max-w-sm">
+        <h2 className="font-bold">{t.day}</h2>
+        <div className="max-w-60">
           <Field
             id="day"
             type="date"

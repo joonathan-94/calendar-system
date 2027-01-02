@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 
 import { texts } from '../../shared/i18n/es'
 import { Button } from '../../shared/ui/controls'
-import { usePageTitle } from '../../shared/ui/title'
+import { Icon } from '../../shared/ui/Icon'
+import { Page } from '../../shared/ui/layout'
 
 async function fetchReady(): Promise<true> {
   const response = await fetch('/health/ready', { signal: AbortSignal.timeout(8000) })
@@ -15,29 +16,27 @@ async function fetchReady(): Promise<true> {
 export function StatusPage() {
   const query = useQuery({ queryKey: ['health', 'ready'], queryFn: fetchReady, retry: false })
   const state = query.isSuccess ? 'ready' : query.isError ? 'error' : 'loading'
-  const style = {
-    loading: { icon: '…', color: 'text-muted' },
-    ready: { icon: '✓', color: 'text-ok' },
-    error: { icon: '!', color: 'text-danger' },
-  }[state]
+  const look = {
+    loading: { icon: 'clock', color: 'text-muted' },
+    ready: { icon: 'check', color: 'text-ok' },
+    error: { icon: 'alert', color: 'text-danger' },
+  } as const
 
-  usePageTitle(texts.status.title)
   return (
-    <section className="border-line bg-surface rounded-xl border p-6 shadow-sm">
-      <h1 className="text-xl font-semibold">{texts.status.title}</h1>
-      <p role="status" className="mt-4 flex items-start gap-3">
-        <span aria-hidden="true" className={`font-bold ${style.color}`}>
-          {style.icon}
+    <Page title={texts.status.title}>
+      <p role="status" className="flex items-center gap-3 font-medium">
+        <span className={look[state].color}>
+          <Icon name={look[state].icon} className="size-6" />
         </span>
         <span>{texts.status[state]}</span>
       </p>
       {state === 'error' && (
         <div className="mt-4">
-          <Button onClick={() => void query.refetch()} disabled={query.isFetching}>
+          <Button onClick={() => void query.refetch()} aria-disabled={query.isFetching}>
             {query.isFetching ? texts.status.checking : texts.retry}
           </Button>
         </div>
       )}
-    </section>
+    </Page>
   )
 }

@@ -72,6 +72,12 @@ export const blockSpan = ({ start_minute, end_minute }: AvailabilityBlock): Span
   end: end_minute ?? DAY_MINUTES,
 })
 
+export const bookingsOn = ({ bookings }: Agenda, day: string, calendarId: string) =>
+  bookings.filter(
+    ({ start_at, calendar_id }) =>
+      localDay(start_at) === day && (calendarId === '' || calendar_id === calendarId),
+  )
+
 /** Minuto actual en la zona del recurso, o null si allí no es ese día. */
 export function nowMinute(day: string, timezone: string, now: number): number | null {
   const parts = new Intl.DateTimeFormat('sv-SE', {

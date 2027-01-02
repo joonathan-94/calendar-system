@@ -45,6 +45,8 @@ export function useBookings({ from, to, status, text, offset }: BookingSearch, e
   })
 }
 
+const AFFECTED_FRESH = 60_000
+
 /** Las que un cambio de horario, bloqueo, recurso o zona dejó sin atención. */
 export function useAffected(offset = 0, enabled = true) {
   const path = `/bookings/affected?limit=${PAGE_SIZE}&offset=${offset}`
@@ -52,6 +54,8 @@ export function useAffected(offset = 0, enabled = true) {
     queryKey: [...BOOKINGS_KEY, path],
     queryFn: () => api<{ items: Booking[]; total: number }>('GET', path),
     placeholderData: keepPreviousData,
+    // Revisa todas las futuras: no se repite en cada pantalla que muestra el aviso.
+    staleTime: AFFECTED_FRESH,
     enabled,
   })
 }
@@ -97,7 +101,11 @@ export type BookingAction =
   | { kind: 'step'; step: BookingStep }
 
 /** Cambia, atiende o cancela la versión que se está viendo (DR-39). */
-export function useBookingAction(me: Me, { id, version }: Pick<Booking, 'id' | 'version'>) {
+export function useBookingAction(
+  me: Me,
+  { id, version }: Pick<Booking, 'id' | 'version'>,
+  onOutdated?: () => void,
+) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (action: BookingAction) => {
@@ -118,6 +126,7 @@ export function useBookingAction(me: Me, { id, version }: Pick<Booking, 'id' | '
       }
     },
     onSuccess: (saved) => client.setQueryData(itemKey(id), saved),
+    onError: (error) => isOutdated(error) && onOutdated?.(),
     // También si falló: la reserva pudo cambiar mientras se miraba.
     onSettled: () => client.invalidateQueries({ queryKey: BOOKINGS_KEY }),
   })

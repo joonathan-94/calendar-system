@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI, HTTPException
+from starlette.middleware.gzip import GZipMiddleware
 
 from app import __version__
 from app.core import health
@@ -27,6 +28,8 @@ from app.modules.identity import api as identity_api
 from app.modules.identity import users_api
 from app.modules.identity.application import IdentityService, build_session_policy
 from app.modules.identity.users import UserService
+from app.modules.reports import api as reports_api
+from app.modules.reports.application import DashboardService, ReportService
 from app.modules.settings import api as settings_api
 from app.modules.settings import branding_api
 from app.modules.settings.application import SettingsService
@@ -68,6 +71,10 @@ def create_app(settings: Settings | None = None, clock: Clock = utc_now) -> Fast
     app.state.agenda = AgendaService(sessions, clock)
     app.state.display = DisplayService(sessions, clock)
     app.state.bookings = BookingService(sessions, clock)
+    app.state.reports = ReportService(sessions, clock)
+    app.state.dashboard = DashboardService(sessions, clock)
+    # Ninguna respuesta mezcla el token CSRF con datos que envíe quien la pide.
+    app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
     app.include_router(health.router)
@@ -85,6 +92,8 @@ def create_app(settings: Settings | None = None, clock: Clock = utc_now) -> Fast
         bookings_api.router,
         agenda_api.router,
         display_api.router,
+        reports_api.router,
+        reports_api.dashboard_router,
     ):
         api.include_router(router)
     app.include_router(api)

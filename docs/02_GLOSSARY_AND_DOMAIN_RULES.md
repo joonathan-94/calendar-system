@@ -118,7 +118,11 @@ Los identificadores son estables: no se renumeran.
 - **DR-47 (Marca configurable):** el `admin` define la apariencia desde la web, sin volver a desplegar. Sin configuración se usa la apariencia base, y siempre se puede restaurar.
 - **DR-48 (Legibilidad):** el color elegido se adapta a cada tema para cumplir el contraste AA. Los colores de estado no cambian con la marca.
 
-### 3.10 Exclusiones
+### 3.10 Indicadores
+
+- **DR-50 (Ocupación y tasas):** la **ocupación** es el tiempo reservado, sin las canceladas, sobre el tiempo de atención menos los bloqueos. Usa el horario vigente: si cambió, los períodos anteriores se calculan con el nuevo. Puede superar el 100 % si hubo reservas fuera de ese horario. La **inasistencia** se mide sobre las reservas cerradas (completadas y no asistidas) y la **cancelación**, sobre todas. Cada reserva cuenta en el día local de su recurso.
+
+### 3.11 Exclusiones
 
 - **DR-31:** sin series recurrentes de reservas.
 - **DR-32:** sin notificaciones externas. Copiar la confirmación y descargar el `.ics` son acciones manuales del usuario.

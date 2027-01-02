@@ -174,6 +174,20 @@
         "operationId": "list_users_api_v1_users_get",
         "parameters": [
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*$",
+              "description": "Nombre o usuario",
+              "default": "",
+              "title": "Q"
+            },
+            "description": "Nombre o usuario"
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -2312,6 +2326,296 @@
           }
         }
       }
+    },
+    "/api/v1/reports/summary": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Read Report",
+        "description": "Totales del período y del anterior de igual largo, con su detalle por día y por uso.",
+        "operationId": "read_report_api_v1_reports_summary_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha en la zona de la empresa",
+              "title": "From"
+            },
+            "description": "Fecha en la zona de la empresa"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Inclusive; hasta 366 días",
+              "title": "To"
+            },
+            "description": "Inclusive; hasta 366 días"
+          },
+          {
+            "name": "calendar_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Calendar Id"
+            }
+          },
+          {
+            "name": "resource_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/bookings.csv": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Export Csv",
+        "description": "El detalle de las reservas, para otros sistemas.",
+        "operationId": "export_csv_api_v1_reports_bookings_csv_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha en la zona de la empresa",
+              "title": "From"
+            },
+            "description": "Fecha en la zona de la empresa"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Inclusive; hasta 366 días",
+              "title": "To"
+            },
+            "description": "Inclusive; hasta 366 días"
+          },
+          {
+            "name": "calendar_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Calendar Id"
+            }
+          },
+          {
+            "name": "resource_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/csv": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/report.xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Export Xlsx",
+        "description": "El resumen y el detalle en un libro de Excel.",
+        "operationId": "export_xlsx_api_v1_reports_report_xlsx_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha en la zona de la empresa",
+              "title": "From"
+            },
+            "description": "Fecha en la zona de la empresa"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Inclusive; hasta 366 días",
+              "title": "To"
+            },
+            "description": "Inclusive; hasta 366 días"
+          },
+          {
+            "name": "calendar_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Calendar Id"
+            }
+          },
+          {
+            "name": "resource_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Read Dashboard",
+        "description": "El estado del día para comenzar a trabajar.",
+        "operationId": "read_dashboard_api_v1_dashboard_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3761,6 +4065,100 @@
         "title": "CalendarUpdateIn",
         "description": "Solo cambia lo enviado. Los valores por defecto no se aplican."
       },
+      "CalendarUseOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "confirmed": {
+            "type": "integer",
+            "title": "Confirmed"
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed"
+          },
+          "no_show": {
+            "type": "integer",
+            "title": "No Show"
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled"
+          },
+          "unclosed": {
+            "type": "integer",
+            "title": "Unclosed",
+            "description": "Confirmadas cuya hora ya pasó"
+          },
+          "no_show_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Show Rate",
+            "description": "Inasistencias sobre las cerradas"
+          },
+          "cancel_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Rate",
+            "description": "Canceladas sobre el total"
+          },
+          "average_wait": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Wait",
+            "description": "Minutos entre la llegada y la atención"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "confirmed",
+          "completed",
+          "no_show",
+          "cancelled",
+          "unclosed",
+          "no_show_rate",
+          "cancel_rate",
+          "average_wait",
+          "id",
+          "name",
+          "color"
+        ],
+        "title": "CalendarUseOut"
+      },
       "CancelIn": {
         "properties": {
           "version": {
@@ -3831,6 +4229,178 @@
           "timezone"
         ],
         "title": "CompanySavedOut"
+      },
+      "CountsOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "confirmed": {
+            "type": "integer",
+            "title": "Confirmed"
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed"
+          },
+          "no_show": {
+            "type": "integer",
+            "title": "No Show"
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "confirmed",
+          "completed",
+          "no_show",
+          "cancelled"
+        ],
+        "title": "CountsOut"
+      },
+      "DashboardOut": {
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/CountsOut"
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting",
+            "description": "Llegaron y aún no comienza su atención"
+          },
+          "in_service": {
+            "type": "integer",
+            "title": "In Service"
+          },
+          "occupancy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occupancy",
+            "description": "De 0 a 1; nulo si no hay con qué calcularla"
+          },
+          "resources": {
+            "items": {
+              "$ref": "#/components/schemas/ResourceUseOut"
+            },
+            "type": "array",
+            "title": "Resources",
+            "description": "Los que atienden hoy"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/BookingOut"
+            },
+            "type": "array",
+            "title": "Upcoming",
+            "description": "Confirmadas que no han terminado"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DayTotalOut"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "Hoy y los seis días siguientes, sin canceladas"
+          },
+          "unclosed": {
+            "type": "integer",
+            "title": "Unclosed",
+            "description": "Confirmadas de días anteriores, desde `unclosed_since`"
+          },
+          "unclosed_since": {
+            "type": "string",
+            "format": "date",
+            "title": "Unclosed Since"
+          }
+        },
+        "type": "object",
+        "required": [
+          "today",
+          "totals",
+          "waiting",
+          "in_service",
+          "occupancy",
+          "resources",
+          "upcoming",
+          "days",
+          "unclosed",
+          "unclosed_since"
+        ],
+        "title": "DashboardOut"
+      },
+      "DayOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "confirmed": {
+            "type": "integer",
+            "title": "Confirmed"
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed"
+          },
+          "no_show": {
+            "type": "integer",
+            "title": "No Show"
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "confirmed",
+          "completed",
+          "no_show",
+          "cancelled",
+          "day"
+        ],
+        "title": "DayOut"
+      },
+      "DayTotalOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "total"
+        ],
+        "title": "DayTotalOut"
       },
       "DisplayCalendarOut": {
         "properties": {
@@ -4369,6 +4939,31 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HourOut": {
+        "properties": {
+          "weekday": {
+            "type": "integer",
+            "title": "Weekday",
+            "description": "1 es lunes"
+          },
+          "hour": {
+            "type": "integer",
+            "title": "Hour",
+            "description": "Hora local del recurso"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekday",
+          "hour",
+          "total"
+        ],
+        "title": "HourOut"
+      },
       "LoginIn": {
         "properties": {
           "username": {
@@ -4489,6 +5084,43 @@
         ],
         "title": "PasswordIn"
       },
+      "PeriodOut": {
+        "properties": {
+          "first": {
+            "type": "string",
+            "format": "date",
+            "title": "First"
+          },
+          "last": {
+            "type": "string",
+            "format": "date",
+            "title": "Last"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/TotalsOut"
+          },
+          "occupancy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occupancy",
+            "description": "Tiempo reservado sobre tiempo de atención (DR-50)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first",
+          "last",
+          "totals",
+          "occupancy"
+        ],
+        "title": "PeriodOut"
+      },
       "Permission": {
         "type": "string",
         "enum": [
@@ -4506,9 +5138,59 @@
           "bookings.override_window",
           "bookings.close",
           "bookings.history",
-          "display.read"
+          "display.read",
+          "reports.read"
         ],
         "title": "Permission"
+      },
+      "ReportOut": {
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/PeriodOut"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/PeriodOut"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DayOut"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "calendars": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarUseOut"
+            },
+            "type": "array",
+            "title": "Calendars"
+          },
+          "resources": {
+            "items": {
+              "$ref": "#/components/schemas/ResourceUseOut"
+            },
+            "type": "array",
+            "title": "Resources"
+          },
+          "hours": {
+            "items": {
+              "$ref": "#/components/schemas/HourOut"
+            },
+            "type": "array",
+            "title": "Hours"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current",
+          "previous",
+          "days",
+          "calendars",
+          "resources",
+          "hours"
+        ],
+        "title": "ReportOut",
+        "description": "`days` y `hours` traen solo los que tienen reservas."
       },
       "ResourceCreateIn": {
         "properties": {
@@ -4728,6 +5410,93 @@
         "type": "object",
         "title": "ResourceUpdateIn",
         "description": "Solo cambia lo enviado. Los valores por defecto no se aplican."
+      },
+      "ResourceUseOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "confirmed": {
+            "type": "integer",
+            "title": "Confirmed"
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed"
+          },
+          "no_show": {
+            "type": "integer",
+            "title": "No Show"
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "booked_minutes": {
+            "type": "integer",
+            "title": "Booked Minutes"
+          },
+          "available_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Minutes",
+            "description": "Nulo si el recurso está inactivo"
+          },
+          "occupancy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occupancy",
+            "description": "De 0 a 1; nulo si no hay con qué calcularla"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "confirmed",
+          "completed",
+          "no_show",
+          "cancelled",
+          "id",
+          "name",
+          "location",
+          "booked_minutes",
+          "available_minutes",
+          "occupancy"
+        ],
+        "title": "ResourceUseOut"
       },
       "Role": {
         "type": "string",
@@ -5014,6 +5783,84 @@
           "dark"
         ],
         "title": "ThemeChoice"
+      },
+      "TotalsOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "confirmed": {
+            "type": "integer",
+            "title": "Confirmed"
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed"
+          },
+          "no_show": {
+            "type": "integer",
+            "title": "No Show"
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled"
+          },
+          "unclosed": {
+            "type": "integer",
+            "title": "Unclosed",
+            "description": "Confirmadas cuya hora ya pasó"
+          },
+          "no_show_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Show Rate",
+            "description": "Inasistencias sobre las cerradas"
+          },
+          "cancel_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Rate",
+            "description": "Canceladas sobre el total"
+          },
+          "average_wait": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Wait",
+            "description": "Minutos entre la llegada y la atención"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "confirmed",
+          "completed",
+          "no_show",
+          "cancelled",
+          "unclosed",
+          "no_show_rate",
+          "cancel_rate",
+          "average_wait"
+        ],
+        "title": "TotalsOut"
       },
       "UserCreateIn": {
         "properties": {

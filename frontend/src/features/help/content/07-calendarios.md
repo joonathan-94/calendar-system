@@ -9,7 +9,7 @@ Un calendario es un tipo de reserva: una consulta, una hora de cancha o una desc
 ## La forma más rápida: una plantilla
 
 1. Presione **Usar una plantilla** y busque el caso más parecido al suyo.
-2. Presione **Elegir**. Verá la duración, el formulario y el horario que incluye.
+2. Presiónelo. Verá la duración, el formulario y el horario que incluye.
 3. Cambie el **Nombre del calendario** si lo necesita.
 4. En **Usar recursos que ya tengo**, marque los que ya existen. En **Crear recursos nuevos**, escriba los que falten, uno por línea.
 5. Presione **Crear calendario**.

@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
+from app.core.search import SearchText
 from app.modules.identity.api import StrictModel, require, require_csrf
 from app.modules.identity.domain import Permission, Role, is_valid_username, normalize_username
 from app.modules.identity.users import UserChanges, UserService
@@ -72,10 +73,11 @@ UsersDep = Annotated[UserService, Depends(get_users)]
 @router.get("")
 def list_users(
     users: UsersDep,
+    text: Annotated[SearchText, Query(alias="q", description="Nombre o usuario")] = "",
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> UserListOut:
-    items, total = users.list(limit, offset)
+    items, total = users.list(limit, offset, text)
     return UserListOut(
         items=[ManagedUserOut.model_validate(item, from_attributes=True) for item in items],
         total=total,

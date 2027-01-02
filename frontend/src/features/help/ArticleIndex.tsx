@@ -17,7 +17,7 @@ export function ArticleIndex({
   const [query, setQuery] = useState('')
   const found = searchArticles(articles, query)
   return (
-    <div className="space-y-4">
+    <div className="@container space-y-4">
       <Field
         id={id}
         type="search"
@@ -29,9 +29,11 @@ export function ArticleIndex({
       <p role="status" className="text-muted text-sm">
         {found.length > 0 ? texts.help.found(found.length) : texts.help.empty}
       </p>
-      <ul>
+      <ul className="@xl:columns-2">
         {found.map(({ slug, title }) => (
-          <li key={slug}>{linkTo(slug, title)}</li>
+          <li key={slug} className="break-inside-avoid">
+            {linkTo(slug, title)}
+          </li>
         ))}
       </ul>
     </div>

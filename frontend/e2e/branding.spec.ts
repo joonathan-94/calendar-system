@@ -74,12 +74,13 @@ test('configura la apariencia y se aplica al guardar', async ({ page }) => {
   const accent = () =>
     page.evaluate(() => document.documentElement.style.getPropertyValue('--brand-light'))
   expect(await accent()).toBe('')
-  await expect(page.getByRole('banner').getByRole('img')).toHaveCount(0)
+  const logo = page.locator('header, aside').getByRole('img')
+  await expect(logo).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Guardar apariencia' }).click()
 
   await expect(page.getByText('Cambios guardados.')).toBeVisible()
-  await expect(page.getByRole('banner').getByRole('img')).toHaveAccessibleName('Empresa Ficticia')
+  await expect(logo).toHaveAccessibleName('Empresa Ficticia')
   expect(await accent()).toBe('#be123c')
 })
 
@@ -124,6 +125,6 @@ test('el manual se busca, se lee y se imprime completo', async ({ page }) => {
   await page.emulateMedia({ media: 'print', colorScheme: 'dark' })
   await expect(page.getByRole('article')).toHaveCount(6)
   await expect(page.getByRole('article').first()).toBeVisible()
-  await expect(page.getByRole('banner')).toBeHidden()
+  await expect(page.getByRole('button', { name: /^Menú de/ })).toBeHidden()
   await expectAccessible(page)
 })

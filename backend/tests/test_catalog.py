@@ -38,6 +38,10 @@ ENDPOINTS = [
     (Permission.BOOKINGS_READ_ALL, "GET", "/api/v1/bookings/affected", None),
     (Permission.BOOKINGS_READ_ALL, "GET", "/api/v1/agenda", None),
     (Permission.DISPLAY_READ, "GET", "/api/v1/display", None),
+    (Permission.BOOKINGS_READ_ALL, "GET", "/api/v1/dashboard", None),
+    (Permission.REPORTS_READ, "GET", "/api/v1/reports/summary", None),
+    (Permission.REPORTS_READ, "GET", "/api/v1/reports/bookings.csv", None),
+    (Permission.REPORTS_READ, "GET", "/api/v1/reports/report.xlsx", None),
     (Permission.BOOKINGS_READ_OWN, "GET", f"/api/v1/bookings/{MISSING}/calendar.ics", None),
     *(
         (Permission.BOOKINGS_CLOSE, "POST", f"/api/v1/bookings/{MISSING}/{step}", {})

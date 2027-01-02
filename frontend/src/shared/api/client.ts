@@ -33,6 +33,9 @@ export type Display = Schemas['DisplayOut']
 export type DisplayEntry = Schemas['DisplayEntryOut']
 export type BookingStep = Schemas['Step']
 export type BookingEvent = Schemas['EventOut']
+export type Dashboard = Schemas['DashboardOut']
+export type Report = Schemas['ReportOut']
+export type Period = Schemas['PeriodOut']
 export type User = Schemas['ManagedUserOut']
 export type UserList = Schemas['UserListOut']
 export type UserCreated = Schemas['UserCreatedOut']
@@ -57,6 +60,17 @@ async function toError(response: Response): Promise<ApiError> {
   }
 }
 
+async function send(path: string, init?: RequestInit): Promise<Response> {
+  let response: Response
+  try {
+    response = await fetch(`/api/v1${path}`, init)
+  } catch {
+    throw new ApiError(0, 'NETWORK_ERROR', '')
+  }
+  if (!response.ok) throw await toError(response)
+  return response
+}
+
 export async function api<T>(
   method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
   path: string,
@@ -67,18 +81,24 @@ export async function api<T>(
   const isFile = body instanceof Blob
   if (body !== undefined) headers['Content-Type'] = isFile ? body.type : 'application/json'
   if (options.csrf) headers['X-CSRF-Token'] = options.csrf
-  let response: Response
-  try {
-    response = await fetch(`/api/v1${path}`, {
-      method,
-      headers,
-      body: body === undefined || isFile ? body : JSON.stringify(body),
-    })
-  } catch {
-    throw new ApiError(0, 'NETWORK_ERROR', '')
-  }
-  if (!response.ok) throw await toError(response)
+  const response = await send(path, {
+    method,
+    headers,
+    body: body === undefined || isFile ? body : JSON.stringify(body),
+  })
   return (response.status === 204 ? undefined : await response.json()) as T
+}
+
+/** Guarda un archivo que el servidor prepara en el momento; si falla, se sabe por qué. */
+export async function download(path: string): Promise<void> {
+  const response = await send(path)
+  const [, name] = /filename="(.+)"/.exec(response.headers.get('Content-Disposition') ?? '') ?? []
+  const url = URL.createObjectURL(await response.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name ?? ''
+  link.click()
+  URL.revokeObjectURL(url)
 }
 
 const MAX_PAGE = 100

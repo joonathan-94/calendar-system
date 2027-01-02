@@ -9,6 +9,7 @@
 - Agendar en la menor cantidad de pasos posible.
 - Se muestra solo lo que el rol puede hacer (el servidor igualmente lo valida).
 - Nada depende de pasar el cursor por encima ni de arrastrar.
+- Cada pantalla tiene un título, una acción principal y su contenido en tarjetas. Un formulario largo se abre en su propia vista, no debajo de la lista.
 
 ## 2. Mapa de pantallas
 
@@ -17,11 +18,13 @@
 | `/login` | Ingreso y cambio obligatorio de contraseña | todos |
 | `/cuenta` | Datos propios, cambio voluntario de contraseña y tema | todos |
 | `/estado` | Comprobación del servicio | público |
+| `/inicio` | Estado del día, pendientes y primeros pasos | admin, supervisor, operator |
 | `/agenda` | Vista día y semana con filtros | admin, supervisor, operator |
 | `/reservas` | Lista y búsqueda; para `requester`, "Mis reservas" | todos salvo viewer |
 | `/reservas/nueva` | Asistente de reserva | todos salvo viewer |
 | `/reservas/afectadas` | Confirmadas que quedaron sin atención por un cambio | admin, supervisor, operator |
 | `/reservas/:id` | Detalle, acciones, historial | según permiso |
+| `/reportes` | Indicadores de un período y su descarga | admin, supervisor |
 | `/admin/calendarios` | Plantillas, color, reglas, recursos asociados, formulario | admin |
 | `/admin/recursos` | Recursos y horarios | admin; horarios también supervisor |
 | `/admin/bloqueos` | Feriados y ausencias | admin, supervisor |
@@ -30,7 +33,28 @@
 | `/pantalla` | Vista de sala | viewer y quienes tengan `display.read` |
 | `/ayuda` | Manual de usuario (ver §6) | todos; antes de ingresar, solo ayuda de acceso |
 
+Lo elegido en una pantalla (vista, filtros, página, elemento abierto) queda en la dirección: se puede volver atrás, recargar y compartir.
+
+### Navegación
+
+- **Menú lateral** desde 768 px, con dos grupos: trabajo diario y configuración. Se achica hasta quedar solo con iconos, y el navegador recuerda la elección. Achicado, el nombre aparece al apuntar o enfocar cada icono. Hasta 1280 px parte achicado.
+- **En teléfono**, el botón **Abrir menú** muestra las mismas opciones en un cajón.
+- **Menú de la persona**, en la esquina: mi cuenta, cambiar contraseña, tema y cerrar sesión. Está en el mismo lugar en todas las pantallas.
+- La pantalla de inicio depende de los permisos: `/inicio` con `bookings.read_all`, `/reservas` con `bookings.read_own` y `/pantalla` para `viewer`.
+
 ## 3. Flujos
+
+### Comenzar el día
+
+**Inicio** muestra cuántas reservas hay, quién espera, quién está en atención y qué sigue. Se actualiza cada minuto. Avisa si quedaron reservas afectadas o de días anteriores sin cerrar, con el enlace para resolverlas. Mientras falte un recurso con horario o un calendario, muestra los **Primeros pasos**.
+
+### Revisar y descargar un reporte
+
+1. Elegir el período (7, 30 o 90 días, mes, año, próximos días o fechas propias) y, si se quiere, un calendario o recurso.
+2. Leer los indicadores, cada uno comparado con el período anterior de igual largo, y los gráficos por día, hora, recurso y calendario.
+3. **Descargar Excel**, **Descargar CSV** o **Imprimir o PDF**. La hoja impresa indica la empresa, el período y los filtros.
+
+Cada gráfico se recorre con el cursor, al tocar o con las flechas del teclado, y se puede ver como tabla.
 
 ### Crear reserva
 
@@ -60,10 +84,11 @@ Al crear un bloqueo, o cambiar un horario, un recurso o la zona horaria, un avis
 
 ### Ver la agenda
 
-Es la página de inicio de quien tiene `bookings.read_all`. Se elige día o semana, fecha, calendario y recurso; lo elegido queda en la dirección, así que se puede volver atrás. Se actualiza cada minuto.
+Se elige día o semana, fecha, calendario y recurso; lo elegido queda en la dirección, así que se puede volver atrás. Se actualiza cada minuto.
 
 - El día en columnas muestra el horario de cada recurso, sus bloqueos y la hora actual en su zona. Presionar una reserva abre su tarjeta, con el siguiente paso.
 - La escala se adapta para que la reserva más corta mida al menos 44 px.
+- En la semana, cada día muestra hasta 25 reservas y enlaza al día completo.
 - Con un calendario elegido, lo que otros calendarios ocupan se ve con borde punteado.
 - No hay arrastrar y soltar: mover una reserva exige confirmar el cambio en su detalle.
 
@@ -112,17 +137,18 @@ Televisores antiguos pueden no tener un navegador compatible (ver RNF-01); en es
 - Cada pantalla tiene su propio título en la pestaña. El detalle de una reserva dice «Reserva», sin el nombre del cliente.
 - Un enlace **Saltar al contenido** evita recorrer el menú con el teclado. Si al cambiar de pantalla se pierde el foco, pasa al contenido.
 - Sin desplazamiento horizontal desde 320 px.
-- Objetivos táctiles de al menos 44 px.
+- Objetivos de al menos 44 px al tocar. Con mouse, 40 px: cabe más información y supera el mínimo de WCAG 2.2 (24 px).
 - Temas y animaciones: ver §7.
 - Textos en español, centralizados para poder traducirlos. Formatos con `Intl` (`es-CL`).
 - La zona horaria se muestra cuando difiere de la del dispositivo.
-- Todo estado tiene vista de carga, vacío y error.
+- Todo estado tiene vista de carga, vacío y error. Una carga breve no muestra aviso, para que la pantalla no parpadee.
+- Al guardar, un mensaje breve confirma qué se hizo. Salir de un formulario con cambios pide confirmación.
 
 ## 6. Ayuda y manual de usuario
 
 ### Acceso
 
-- Botón **Ayuda** (`?` con texto accesible) siempre en el mismo lugar de la cabecera, en todas las pantallas.
+- Botón **Ayuda** siempre en el mismo lugar: al pie del menú lateral o, en teléfono, en la cabecera (`?` con texto accesible).
 - Abre el artículo de la pantalla actual, con acceso al índice completo. En teléfono ocupa toda la pantalla; en pantallas anchas, un panel lateral que permite seguir usando la página. En ningún caso se pierde lo ya escrito en un formulario.
 - En la pantalla de ingreso explica cómo acceder y a quién pedir un restablecimiento.
 - En la vista de sala es un botón discreto.
@@ -137,7 +163,8 @@ Cada artículo declara el permiso que requiere y las pantallas a las que corresp
 | Cuenta, contraseña y tema; zonas horarias; estados de una reserva | sesión iniciada | todos |
 | Crear una reserva | `bookings.create` | admin, supervisor, operator, requester |
 | Ver, cambiar o cancelar una reserva; ventana de cambio | `bookings.read_own` | admin, supervisor, operator, requester |
-| Agenda, filtros y búsqueda | `bookings.read_all` | admin, supervisor, operator |
+| Panel de inicio; agenda, filtros y búsqueda | `bookings.read_all` | admin, supervisor, operator |
+| Reportes y su descarga | `reports.read` | admin, supervisor |
 | Flujo del día, completar, inasistencia e historial | `bookings.close` | admin, supervisor, operator |
 | Cambios fuera de la ventana | `bookings.override_window` | admin, supervisor |
 | Horarios, pausas y bloqueos | `availability.manage` | admin, supervisor |
@@ -171,11 +198,15 @@ Lenguaje sencillo, sin términos técnicos. Si se usan capturas, con datos ficti
 | Líneas de la agenda | grises tenues | bordes translúcidos |
 | Texto | gris casi negro | blanco atenuado |
 
+Tipografía: **Figtree**, en un solo archivo que entrega la propia aplicación; no se consulta ningún servicio externo.
+
+El ingreso tiene dos partes desde 1024 px: el formulario y un panel con una jornada de ejemplo, teñido con el color de la empresa. En pantallas menores queda solo el formulario.
+
 La vista de sala usa alto contraste, oscuro por defecto, y desplaza su contenido unos píxeles cada 5 minutos para reducir marcas en la pantalla.
 
 ### Estados de reserva
 
-Cada estado tiene color, icono y texto: **confirmada** (azul), **completada** (verde), **inasistencia** (ámbar), **cancelada** (neutro, texto tachado). Los avances **llegó** y **en atención** se muestran con icono y texto sobre la reserva confirmada.
+Cada estado tiene color, icono y texto: **confirmada** (azul), **completada** (verde azulado), **inasistencia** (naranja), **cancelada** (neutro, texto tachado). Los cuatro colores se distinguen también con daltonismo y son los mismos en los reportes. Los avances **llegó** y **en atención** se muestran con icono y texto sobre la reserva confirmada.
 
 Para que los colores no compitan: la marca se usa en botones, enlaces y selección; el calendario, en una franja lateral de la tarjeta; el estado, en su icono y etiqueta.
 
@@ -188,13 +219,18 @@ Revelado circular desde el botón, de unos 300 ms, con la API View Transitions. 
 | Duración | Uso |
 |---|---|
 | 120 ms | respuesta al tocar o pulsar, estados de foco |
-| 200 ms | menús, diálogos, avisos |
+| 200 a 260 ms | menús, diálogos, avisos, cambio de pantalla |
 | 300 ms | panel de ayuda, cambio de tema |
+| 420 ms | barras de un gráfico al aparecer |
 
 | Momento | Animación |
 |---|---|
 | Cambiar de día o semana | deslizamiento corto en la dirección elegida |
 | Abrir panel o diálogo | entrada lateral o aparición con leve escala |
+| Cambiar de pantalla | el contenido aparece y sube unos píxeles |
+| Achicar o expandir el menú | el ancho cambia de forma continua |
+| Abrir un panel de indicadores | los bloques entran uno tras otro y las barras crecen desde su base |
+| Ingreso | las horas del día de ejemplo se ocupan una a una |
 | Ir de una reserva a la agenda | resaltado breve de esa reserva |
 | Cargar la agenda o las reservas | esqueletos con la forma del contenido |
 | Asistente de reserva | transición entre pasos que indica avance o retroceso |
@@ -203,8 +239,8 @@ Revelado circular desde el botón, de unos 300 ms, con la API View Transitions. 
 
 Reglas:
 
-- Cada animación comunica algo (origen, dirección o cambio); no hay adornos en bucle.
-- Se animan `transform` y `opacity`; nunca se bloquea la interacción.
+- Cada animación comunica algo (origen, dirección o cambio); no hay adornos en bucle. Las excepciones son los indicadores de espera, que duran lo que dura la espera.
+- Se animan `transform` y `opacity`, salvo el ancho del menú; nunca se bloquea la interacción.
 - Con `prefers-reduced-motion` se eliminan desplazamientos, escalas y revelados; quedan los fundidos.
 - Nada parpadea.
 - Primero CSS; una librería de animación (con licencia permisiva) solo si CSS no alcanza.

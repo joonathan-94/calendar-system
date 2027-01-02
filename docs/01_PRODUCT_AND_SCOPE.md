@@ -72,6 +72,7 @@ Otros rubros parten de la plantilla más parecida o de un calendario en blanco. 
 - Hasta 10 campos extra por calendario.
 - Ventana configurable de cancelación y reprogramación.
 - Historial de cambios de cada reserva.
+- Panel de inicio con el estado del día, y reportes de uso, inasistencias y cancelaciones que se descargan en Excel o CSV.
 - Interfaz responsive en español, con tema claro y oscuro, y vista de sala.
 - Marca configurable por la empresa desde la propia web: logo, icono, color, tema inicial y mensaje de ingreso.
 - Ayuda integrada: un botón que abre el manual de usuario según los permisos de cada persona.
