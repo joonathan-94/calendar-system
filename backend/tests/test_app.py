@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from app.core.config import Settings
+from app.core.config import BACKEND_DIR, Settings
 from app.core.logging import JsonFormatter
 from app.main import create_app
 from tests.conftest import make_settings
@@ -102,3 +102,14 @@ def test_frontend_is_served_from_the_same_origin(tmp_path: Path) -> None:
         assert client.get("/api/v1/nada").json()["code"] == "NOT_FOUND"
         assert client.get("/health/otra").status_code == 404
         assert "secreto" not in client.get("/%2e%2e/secret.txt").text
+
+
+def test_production_requires_a_secure_cookie() -> None:
+    with pytest.raises(ValidationError):
+        make_settings(session_cookie_secure=False)
+
+
+def test_openapi_file_used_by_the_frontend_is_up_to_date(client: TestClient) -> None:
+    path = BACKEND_DIR.parent / "frontend" / "openapi.json"
+
+    assert json.loads(path.read_text(encoding="utf-8")) == client.app.openapi()  # type: ignore[attr-defined]

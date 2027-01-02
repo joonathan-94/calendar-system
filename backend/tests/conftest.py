@@ -1,20 +1,34 @@
-from collections.abc import Iterator
+import os
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime, timedelta
 
 import pytest
+from alembic import command
 from alembic.config import Config
 from dotenv import dotenv_values
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine, text
 from sqlalchemy.engine import make_url
 
 from app.core.config import BACKEND_DIR, Settings
+from app.core.database import build_engine, build_session_factory
 from app.main import create_app
+from app.modules.identity.domain import Role
+from app.modules.identity.infrastructure import User, hash_password
 
+ORIGIN = "https://testserver"
+PASSWORD = "correcto caballo 42"
 # Puerto sin servicio: para probar sin base de datos.
 UNREACHABLE_URL = "postgresql+psycopg://nobody:nothing@127.0.0.1:1/none"
 
 
 def make_settings(**overrides: object) -> Settings:
-    values: dict[str, object] = {"database_url": UNREACHABLE_URL, "app_env": "production"}
+    values: dict[str, object] = {
+        "database_url": UNREACHABLE_URL,
+        "app_env": "production",
+        "secret_key": "clave-ficticia-solo-para-pruebas-0123456789",
+        "public_origin": ORIGIN,
+    }
     return Settings(_env_file=None, **(values | overrides))  # type: ignore[arg-type]
 
 
@@ -26,8 +40,6 @@ def client() -> Iterator[TestClient]:
 
 @pytest.fixture
 def test_database_url() -> str:
-    import os
-
     url = os.environ.get("TEST_DATABASE_URL") or dotenv_values(BACKEND_DIR / ".env").get(
         "TEST_DATABASE_URL"
     )
@@ -45,3 +57,69 @@ def alembic_config(test_database_url: str) -> Config:
     config = Config(str(BACKEND_DIR / "alembic.ini"))
     config.attributes["database_url"] = test_database_url
     return config
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = datetime(2026, 5, 11, 12, 0, tzinfo=UTC)
+
+    def __call__(self) -> datetime:
+        return self.now
+
+    def advance(self, **delta: float) -> None:
+        self.now += timedelta(**delta)
+
+
+@pytest.fixture
+def clock() -> FakeClock:
+    return FakeClock()
+
+
+@pytest.fixture
+def engine(alembic_config: Config, test_database_url: str) -> Iterator[Engine]:
+    """Base de pruebas migrada y vacía."""
+    command.upgrade(alembic_config, "head")
+    engine = build_engine(test_database_url)
+    with engine.begin() as connection:
+        connection.execute(text("TRUNCATE company_settings, users, sessions"))
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def company(engine: Engine) -> None:
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO company_settings (id, name, timezone)"
+                " VALUES (1, 'Empresa Ficticia', 'America/Santiago')"
+            )
+        )
+
+
+AddUser = Callable[..., User]
+
+
+@pytest.fixture
+def add_user(engine: Engine) -> AddUser:
+    password_hash = hash_password(PASSWORD)
+
+    def add(email: str = "ana@example.com", role: Role = Role.OPERATOR, **values: object) -> User:
+        user = User(
+            email=email, full_name="Ana Ficticia", role=role, password_hash=password_hash, **values
+        )
+        with build_session_factory(engine).begin() as db:
+            db.add(user)
+        return user
+
+    return add
+
+
+@pytest.fixture
+def api(
+    company: None, test_database_url: str, clock: FakeClock
+) -> Iterator[Callable[[], TestClient]]:
+    """Crea clientes independientes (navegadores distintos) sobre la misma aplicación."""
+    app = create_app(make_settings(database_url=test_database_url), clock)
+    yield lambda: TestClient(app, base_url=ORIGIN, headers={"Origin": ORIGIN})
+    app.state.engine.dispose()

@@ -46,6 +46,8 @@ class RequestContextMiddleware:
                 headers["Referrer-Policy"] = "same-origin"
                 if scope["path"] not in DOCS_PATHS:
                     headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
+                if scope["path"].startswith("/api/"):
+                    headers.setdefault("Cache-Control", "no-store")
                 if scope["scheme"] == "https":
                     headers["Strict-Transport-Security"] = "max-age=31536000"
             await send(message)
