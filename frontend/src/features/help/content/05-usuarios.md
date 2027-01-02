@@ -36,6 +36,6 @@ En **Usuarios** crea las cuentas de su equipo y decide qué puede hacer cada per
 
 ## Problemas frecuentes
 
-- «Ese valor ya está en uso»: otra persona tiene ese nombre de usuario. Agregue una inicial o el segundo apellido.
+- «Ese nombre ya está en uso»: otra persona tiene ese nombre de usuario. Agregue una inicial o el segundo apellido.
 - «Debe quedar al menos un administrador activo»: nombre a otro administrador antes de hacer el cambio.
 - Cerró la ventana sin copiar la contraseña temporal: restablézcala para obtener otra.

@@ -6,12 +6,39 @@ import { baseBranding } from './branding'
 const RESOURCE = '00000000-0000-0000-0000-00000000000a'
 const CALENDAR = '00000000-0000-0000-0000-00000000000c'
 type Item = Record<string, unknown>
+const template = {
+  key: 'warehouse_delivery',
+  category: 'logistics',
+  title: 'Entrega de mercadería en bodega',
+  summary: 'Proveedores y transportistas que llevan carga a su bodega.',
+  calendar: {
+    name: 'Entrega de mercadería',
+    description: null,
+    subject_label: 'Proveedor o transportista',
+    color: 'blue',
+    block_minutes: 30,
+    slot_step_minutes: 30,
+    buffer_minutes: 0,
+    max_blocks: 6,
+  },
+  fields: [{ label: 'Patente del vehículo' }, { label: 'Tipo de carga' }],
+  resources: ['Andén 1', 'Andén 2'],
+  schedule: [{ weekdays: [1, 2, 3, 4, 5], start_minute: 480, end_minute: 780 }],
+}
 
 /** Catálogo vacío en memoria; las reglas reales se prueban en backend/tests. */
-async function mockCatalog(page: Page) {
-  const calendars: Item[] = []
+const calendar: Item = {
+  ...template.calendar,
+  id: CALENDAR,
+  name: 'Consulta',
+  resource_ids: [],
+  is_active: true,
+}
+
+async function mockCatalog(page: Page, calendars: Item[] = []) {
   const resources: Item[] = []
   let windows: unknown[] = []
+  let fields: Item[] = []
   await page.route('**/api/v1/**', async (route) => {
     const request = route.request()
     const path = new URL(request.url()).pathname.replace('/api/v1', '')
@@ -43,6 +70,23 @@ async function mockCatalog(page: Page) {
       if (method === 'PUT') ({ windows } = request.postDataJSON() as { windows: unknown[] })
       if (resources[0]) resources[0].has_schedule = windows.length > 0
       return json({ windows })
+    }
+    if (path === '/calendar-templates') return json({ items: [template] })
+    if (path.endsWith('/fields')) {
+      if (method === 'PUT') {
+        const sent = request.postDataJSON() as { fields: Item[] }
+        fields = sent.fields.map((field, index) => ({
+          ...field,
+          id: `00000000-0000-0000-0000-0000000000f${index}`,
+          key: `campo_${index}`,
+          options: (field.options as string[]).map((label) => ({
+            value: label,
+            label,
+            is_active: true,
+          })),
+        }))
+      }
+      return json({ fields })
     }
     const isCalendar = path.startsWith('/calendars')
     const items = isCalendar ? calendars : resources
@@ -97,6 +141,43 @@ for (const scheme of ['light', 'dark'] as const) {
     await expectAccessible(page)
     await page.getByRole('button', { name: 'Crear calendario' }).click()
     await expect(page.getByText('Bloques de 30 min · 1 recurso')).toBeVisible()
+    await expectAccessible(page)
+  })
+
+  test(`edita el formulario de un calendario (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+    await mockCatalog(page, [calendar])
+    await page.goto('/admin/calendarios')
+    await page.getByRole('button', { name: 'Formulario Consulta' }).click()
+    for (const label of ['Patente', 'Tipo de carga con un nombre bastante extenso']) {
+      await page.getByRole('button', { name: 'Agregar campo' }).click()
+      await page.getByLabel('Nombre del campo').last().fill(label)
+    }
+    await page.getByLabel('Tipo de dato').last().selectOption('select')
+    await page.getByLabel('Opciones').fill('Granel\nRefrigerada')
+    await page.getByLabel('Mostrar en la pantalla de sala').last().check()
+    const up = page.getByRole('button', { name: 'Subir: Tipo' })
+    await up.press('Enter')
+    await expect(up).toBeFocused()
+    await expect(page.getByLabel('Nombre del campo').last()).toHaveValue('Patente')
+    await expectAccessible(page)
+    await page.getByRole('button', { name: 'Guardar formulario' }).click()
+    await expect(page.getByText('Cambios guardados.')).toBeVisible()
+    await page.getByRole('button', { name: 'Quitar campo: Patente' }).click()
+    await expect(page.getByText('Campos quitados')).toBeVisible()
+    await expectAccessible(page)
+  })
+
+  test(`elige una plantilla (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+    await mockCatalog(page)
+    await page.goto('/admin/calendarios')
+    await page.getByRole('button', { name: 'Usar una plantilla' }).click()
+    await expect(page.getByRole('heading', { name: 'Logística' })).toBeVisible()
+    await expectAccessible(page)
+    await page.getByRole('button', { name: /Elegir Entrega/ }).click()
+    await expect(page.getByText('Reservas de 30 minutos a 3 horas')).toBeVisible()
+    await expect(page.getByLabel('Crear recursos nuevos')).toHaveValue('Andén 1\nAndén 2')
     await expectAccessible(page)
   })
 }

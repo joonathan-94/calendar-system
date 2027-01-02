@@ -6,17 +6,27 @@ import {
   apiAll,
   type Availability,
   type Calendar,
+  type CalendarField,
+  type FieldInput,
+  type FromTemplate,
   type Me,
   type Resource,
+  type Template,
   type WeeklyWindow,
 } from '../../shared/api/client'
 
 const CALENDARS_KEY = ['calendars']
 const RESOURCES_KEY = ['resources']
+const FIELDS_KEY = ['calendar-fields']
 const AVAILABILITY_KEY = ['availability']
 
 export type CalendarValues = Omit<Calendar, 'id' | 'resource_ids'>
 export type ResourceValues = Omit<Resource, 'id' | 'has_schedule'>
+
+/** El nombre no basta: dos bodegas pueden tener su propio «Andén 1». */
+export function resourceLabel({ name, location }: Pick<Resource, 'name' | 'location'>): string {
+  return location ? `${name} · ${location}` : name
+}
 
 export function useCalendars() {
   return useQuery({ queryKey: CALENDARS_KEY, queryFn: () => apiAll<Calendar>('/calendars') })
@@ -86,5 +96,50 @@ export function useSaveAvailability(me: Me, resourceId: string) {
       client.setQueryData([...AVAILABILITY_KEY, resourceId], saved)
       return client.invalidateQueries({ queryKey: RESOURCES_KEY })
     },
+  })
+}
+
+export function useTemplates() {
+  return useQuery({
+    queryKey: ['calendar-templates'],
+    queryFn: async () => (await api<{ items: Template[] }>('GET', '/calendar-templates')).items,
+    staleTime: Infinity,
+  })
+}
+
+export function useCreateFromTemplate(me: Me) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: FromTemplate) =>
+      api<Calendar>('POST', '/calendars/from-template', { body, csrf: me.csrf_token }),
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: CALENDARS_KEY }),
+        client.invalidateQueries({ queryKey: RESOURCES_KEY }),
+      ]),
+  })
+}
+
+type FieldList = { fields: CalendarField[] }
+
+export function useFields(calendarId: string) {
+  return useQuery({
+    queryKey: [...FIELDS_KEY, calendarId],
+    queryFn: async () => (await api<FieldList>('GET', `/calendars/${calendarId}/fields`)).fields,
+    // La edición parte de lo guardado; no se reemplaza mientras se escribe.
+    refetchOnWindowFocus: false,
+    gcTime: 0,
+  })
+}
+
+export function useSaveFields(me: Me, calendarId: string) {
+  return useMutation({
+    mutationFn: async (fields: FieldInput[]) =>
+      (
+        await api<FieldList>('PUT', `/calendars/${calendarId}/fields`, {
+          body: { fields },
+          csrf: me.csrf_token,
+        })
+      ).fields,
   })
 }

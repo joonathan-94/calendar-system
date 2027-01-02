@@ -13,7 +13,7 @@ export function newSpan(start = '', end = ''): Span {
   return { id: nextId++, start, end }
 }
 
-function toTime(minutes: number): string {
+export function toTime(minutes: number): string {
   const value = minutes % DAY_MINUTES
   return [Math.floor(value / 60), value % 60].map((part) => String(part).padStart(2, '0')).join(':')
 }
@@ -55,6 +55,16 @@ export function weekProblem(windows: WeeklyWindow[]): WeekProblem | null {
     }
   }
   return null
+}
+
+/** Describe días seguidos como rango: «Lunes a viernes». */
+export function describeDays(weekdays: number[], names: string[]): string {
+  const name = (weekday: number) => names[weekday - 1]!
+  const first = weekdays[0]!
+  const last = weekdays.at(-1)!
+  const consecutive = last - first === weekdays.length - 1
+  if (weekdays.length > 2 && consecutive) return `${name(first)} a ${name(last).toLowerCase()}`
+  return weekdays.map((day, index) => (index ? name(day).toLowerCase() : name(day))).join(' y ')
 }
 
 /** Repite el lunes de martes a viernes. */

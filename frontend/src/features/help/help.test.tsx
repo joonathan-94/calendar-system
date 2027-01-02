@@ -23,7 +23,11 @@ describe('TC-HELP: artículos', () => {
     ['sin sesión', null, PUBLIC],
     ['sin permisos', withPermissions(), SESSION],
     ['usuarios', withPermissions('users.manage'), [...SESSION, 'usuarios']],
-    ['catálogo', withPermissions('catalog.manage'), [...SESSION, 'calendarios', 'recursos']],
+    [
+      'catálogo',
+      withPermissions('catalog.manage'),
+      [...SESSION, 'calendarios', 'recursos', 'formularios', 'casos'],
+    ],
     ['horarios', withPermissions('availability.manage'), [...SESSION, 'horarios']],
     ['empresa', withPermissions('settings.manage'), [...SESSION, 'empresa']],
   ])('muestra exactamente los que corresponden: %s', (_, me, expected) => {
