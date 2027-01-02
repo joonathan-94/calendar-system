@@ -82,7 +82,7 @@ Una sola fila.
 ### `calendars`
 | Columna | Tipo | Regla |
 |---|---|---|
-| `name` | text | único |
+| `name` | text | único, sin distinguir mayúsculas |
 | `description` | text | nulo |
 | `color` | text | clave de una paleta cerrada, legible en ambos temas |
 | `block_minutes` | int | 5–480, múltiplo de 5 |
@@ -90,7 +90,7 @@ Una sola fila.
 | `buffer_minutes` | int | 0–240, múltiplo de 5; por defecto 0 |
 | `max_blocks` | int | 1–12 |
 | `change_window_minutes` | int | ≥ 0, por defecto 1440 |
-| `min_notice_minutes` | int | ≥ 0, por defecto 0 |
+| `min_notice_minutes` | int | ≥ 0, por defecto 0; menor que `max_advance_days`, o nunca habría cupos |
 | `max_advance_days` | int | 1–730, por defecto 90 |
 | `allow_no_show` | boolean | por defecto `true` |
 | `day_flow_enabled` | boolean | por defecto `true` |
@@ -100,7 +100,7 @@ Una sola fila.
 ### `resources`
 | Columna | Tipo | Regla |
 |---|---|---|
-| `name` | text | único |
+| `name` | text | único, sin distinguir mayúsculas |
 | `timezone` | text | nulo: hereda de la empresa |
 | `is_active` | boolean | |
 

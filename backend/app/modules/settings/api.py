@@ -15,7 +15,7 @@ router = APIRouter(
 )
 
 
-def _timezone(value: str) -> str:
+def valid_timezone(value: str) -> str:
     if not is_valid_timezone(value):
         raise ValueError("Zona horaria desconocida")
     return value
@@ -26,7 +26,7 @@ class SettingsUpdateIn(StrictModel):
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
         | None
     ) = None
-    timezone: Annotated[str, AfterValidator(_timezone)] | None = None
+    timezone: Annotated[str, AfterValidator(valid_timezone)] | None = None
 
 
 def get_company_settings(request: Request) -> SettingsService:

@@ -58,6 +58,10 @@ Con una contraseña temporal solo se permiten `GET /auth/me`, `POST /auth/passwo
 
 `PUT /settings/branding/assets/{kind}` recibe el archivo como cuerpo de la petición, sin `multipart`. El servidor reconoce el formato por el contenido e ignora el nombre y el tipo declarados. Reduce el logo a 1024 px y el icono a 256 px por lado.
 
+`PUT /calendars/{id}/resources` recibe la lista completa de recursos del calendario: agrega los que falten y desactiva los que ya no estén.
+
+`PUT /resources/{id}/availability` reemplaza la semana completa. Cada tramo lleva `weekday` (1 es lunes), `start_minute` y `end_minute`, en minutos de la hora local; 1440 es la medianoche final.
+
 `POST /calendars/from-template` recibe la plantilla, el nombre del calendario y los nombres de los recursos, y crea todo en una transacción.
 
 El `.ics` usa instantes UTC, el `id` de la reserva como `UID` y `version` como `SEQUENCE`. Es una copia: si la reserva cambia, hay que descargarlo otra vez.
@@ -119,6 +123,7 @@ El frontend decide por `code`, nunca por el texto. No se exponen trazas ni detal
 | 422 | `CURRENT_PASSWORD_INVALID` | La contraseña actual no coincide al cambiarla |
 | 422 | `PASSWORD_REJECTED` | Contraseña nueva corta, muy común o igual a la actual; el motivo va en `title` |
 | 422 | `VALIDATION_ERROR` | Petición mal formada |
+| 422 | `CALENDAR_RANGE_INVALID` | La anticipación mínima supera el plazo máximo del calendario |
 | 422 | `EXTRA_DATA_INVALID` | Campos extra |
 | 422 | `FIELD_LIMIT_REACHED` | Más de 10 campos activos |
 | 422 | `BOOKING_SLOT_UNAVAILABLE` | Inicio fuera de la grilla o de la ventana, o dentro de un bloqueo |

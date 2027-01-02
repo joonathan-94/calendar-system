@@ -84,7 +84,12 @@ def engine(alembic_config: Config, test_database_url: str) -> Iterator[Engine]:
     command.upgrade(alembic_config, "head")
     engine = build_engine(test_database_url)
     with engine.begin() as connection:
-        connection.execute(text("TRUNCATE company_settings, brand_assets, users, sessions"))
+        connection.execute(
+            text(
+                "TRUNCATE company_settings, brand_assets, users, sessions,"
+                " calendars, resources, calendar_resources, availability_rules"
+            )
+        )
     yield engine
     engine.dispose()
 

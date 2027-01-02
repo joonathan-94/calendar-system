@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react'
 
 import { ApiError } from '../api/client'
-import { errorText } from '../i18n/es'
+import { errorText, texts } from '../i18n/es'
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
@@ -98,6 +98,33 @@ export function TextArea({
           {hint}
         </p>
       )}
+    </div>
+  )
+}
+
+export function Checkbox({ label, ...props }: ComponentProps<'input'> & { label: string }) {
+  return (
+    <label className="flex min-h-11 items-center gap-3">
+      <input type="checkbox" {...props} className="accent-accent size-5 shrink-0" />
+      <span className="min-w-0 break-words">{label}</span>
+    </label>
+  )
+}
+
+/** Carga o error de una consulta; nada cuando ya hay datos. */
+export function QueryStatus({
+  query,
+}: {
+  query: { data: unknown; error: Error | null; refetch: () => unknown }
+}) {
+  if (query.data !== undefined) return null
+  if (!query.error) return <p role="status">{texts.loading}</p>
+  return (
+    <div className="space-y-4">
+      <RequestError error={query.error} />
+      <Button variant="secondary" onClick={() => void query.refetch()}>
+        {texts.retry}
+      </Button>
     </div>
   )
 }

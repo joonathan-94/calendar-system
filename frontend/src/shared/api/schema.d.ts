@@ -247,6 +247,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/calendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Calendars */
+        get: operations["list_calendars_api_v1_calendars_get"];
+        put?: never;
+        /** Create Calendar */
+        post: operations["create_calendar_api_v1_calendars_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendars/{calendar_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Calendar */
+        patch: operations["update_calendar_api_v1_calendars__calendar_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/calendars/{calendar_id}/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Calendar Resources */
+        put: operations["set_calendar_resources_api_v1_calendars__calendar_id__resources_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Resources */
+        get: operations["list_resources_api_v1_resources_get"];
+        put?: never;
+        /** Create Resource */
+        post: operations["create_resource_api_v1_resources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources/{resource_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Resource */
+        patch: operations["update_resource_api_v1_resources__resource_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/resources/{resource_id}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Availability */
+        get: operations["read_availability_api_v1_resources__resource_id__availability_get"];
+        /** Replace Availability */
+        put: operations["replace_availability_api_v1_resources__resource_id__availability_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -256,6 +361,19 @@ export interface components {
          * @enum {string}
          */
         AssetKind: "logo_light" | "logo_dark" | "icon";
+        /** AvailabilityIn */
+        AvailabilityIn: {
+            /** Windows */
+            windows: components["schemas"]["WindowIn"][];
+        };
+        /**
+         * AvailabilityOut
+         * @description Semana completa en la hora local del recurso.
+         */
+        AvailabilityOut: {
+            /** Windows */
+            windows: components["schemas"]["WindowOut"][];
+        };
         /** BrandingOut */
         BrandingOut: {
             /** Name */
@@ -306,6 +424,186 @@ export interface components {
              * @default true
              */
             show_logo_on_display: boolean;
+        };
+        /**
+         * CalendarColor
+         * @description Paleta cerrada; el tono de cada tema lo define el frontend.
+         * @enum {string}
+         */
+        CalendarColor: "blue" | "teal" | "green" | "amber" | "red" | "pink" | "purple" | "gray";
+        /** CalendarCreateIn */
+        CalendarCreateIn: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            color: components["schemas"]["CalendarColor"];
+            /** Block Minutes */
+            block_minutes: number;
+            /**
+             * Slot Step Minutes
+             * @description Si se omite, es igual a `block_minutes`
+             */
+            slot_step_minutes?: number | null;
+            /**
+             * Buffer Minutes
+             * @default 0
+             */
+            buffer_minutes: number;
+            /**
+             * Max Blocks
+             * @default 1
+             */
+            max_blocks: number;
+            /**
+             * Change Window Minutes
+             * @default 1440
+             */
+            change_window_minutes: number;
+            /**
+             * Min Notice Minutes
+             * @default 0
+             */
+            min_notice_minutes: number;
+            /**
+             * Max Advance Days
+             * @default 90
+             */
+            max_advance_days: number;
+            /**
+             * Allow No Show
+             * @default true
+             */
+            allow_no_show: boolean;
+            /**
+             * Day Flow Enabled
+             * @default true
+             */
+            day_flow_enabled: boolean;
+            /**
+             * Show Subject On Display
+             * @default false
+             */
+            show_subject_on_display: boolean;
+        };
+        /** CalendarListOut */
+        CalendarListOut: {
+            /** Items */
+            items: components["schemas"]["CalendarOut"][];
+            /** Total */
+            total: number;
+        };
+        /** CalendarOut */
+        CalendarOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            color: components["schemas"]["CalendarColor"];
+            /** Block Minutes */
+            block_minutes: number;
+            /** Slot Step Minutes */
+            slot_step_minutes: number;
+            /** Buffer Minutes */
+            buffer_minutes: number;
+            /** Max Blocks */
+            max_blocks: number;
+            /** Change Window Minutes */
+            change_window_minutes: number;
+            /** Min Notice Minutes */
+            min_notice_minutes: number;
+            /** Max Advance Days */
+            max_advance_days: number;
+            /** Allow No Show */
+            allow_no_show: boolean;
+            /** Day Flow Enabled */
+            day_flow_enabled: boolean;
+            /** Show Subject On Display */
+            show_subject_on_display: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /** Resource Ids */
+            resource_ids: string[];
+        };
+        /** CalendarResourcesIn */
+        CalendarResourcesIn: {
+            /** Resource Ids */
+            resource_ids: string[];
+        };
+        /**
+         * CalendarUpdateIn
+         * @description Solo cambia lo enviado. Los valores por defecto no se aplican.
+         */
+        CalendarUpdateIn: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /** @default blue */
+            color: components["schemas"]["CalendarColor"];
+            /**
+             * Block Minutes
+             * @default 5
+             */
+            block_minutes: number;
+            /**
+             * Slot Step Minutes
+             * @default 5
+             */
+            slot_step_minutes: number;
+            /**
+             * Buffer Minutes
+             * @default 0
+             */
+            buffer_minutes: number;
+            /**
+             * Max Blocks
+             * @default 1
+             */
+            max_blocks: number;
+            /**
+             * Change Window Minutes
+             * @default 0
+             */
+            change_window_minutes: number;
+            /**
+             * Min Notice Minutes
+             * @default 0
+             */
+            min_notice_minutes: number;
+            /**
+             * Max Advance Days
+             * @default 1
+             */
+            max_advance_days: number;
+            /**
+             * Allow No Show
+             * @default true
+             */
+            allow_no_show: boolean;
+            /**
+             * Day Flow Enabled
+             * @default true
+             */
+            day_flow_enabled: boolean;
+            /**
+             * Show Subject On Display
+             * @default false
+             */
+            show_subject_on_display: boolean;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
         };
         /** CompanyOut */
         CompanyOut: {
@@ -371,6 +669,57 @@ export interface components {
          * @enum {string}
          */
         Permission: "settings.manage" | "users.manage" | "catalog.manage" | "availability.manage" | "catalog.read" | "slots.read" | "bookings.create" | "bookings.read_all" | "bookings.read_own" | "bookings.change_all" | "bookings.change_own" | "bookings.override_window" | "bookings.close" | "bookings.history" | "display.read";
+        /** ResourceCreateIn */
+        ResourceCreateIn: {
+            /** Name */
+            name: string;
+            /**
+             * Timezone
+             * @description Nulo: la de la empresa
+             */
+            timezone?: string | null;
+        };
+        /** ResourceListOut */
+        ResourceListOut: {
+            /** Items */
+            items: components["schemas"]["ResourceOut"][];
+            /** Total */
+            total: number;
+        };
+        /** ResourceOut */
+        ResourceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Timezone */
+            timezone: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Has Schedule */
+            has_schedule: boolean;
+        };
+        /**
+         * ResourceUpdateIn
+         * @description Solo cambia lo enviado. Los valores por defecto no se aplican.
+         */
+        ResourceUpdateIn: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Timezone */
+            timezone?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
         /**
          * Role
          * @enum {string}
@@ -457,6 +806,27 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** WindowIn */
+        WindowIn: {
+            /**
+             * Weekday
+             * @description 1 es lunes y 7, domingo
+             */
+            weekday: number;
+            /** Start Minute */
+            start_minute: number;
+            /** End Minute */
+            end_minute: number;
+        };
+        /** WindowOut */
+        WindowOut: {
+            /** Weekday */
+            weekday: number;
+            /** Start Minute */
+            start_minute: number;
+            /** End Minute */
+            end_minute: number;
         };
     };
     responses: never;
@@ -976,6 +1346,307 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BrandingSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_calendars_api_v1_calendars_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_calendar_api_v1_calendars_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_calendar_api_v1_calendars__calendar_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_calendar_resources_api_v1_calendars__calendar_id__resources_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarResourcesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_resources_api_v1_resources_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_resource_api_v1_resources_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResourceCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_resource_api_v1_resources__resource_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResourceUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_availability_api_v1_resources__resource_id__availability_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailabilityOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_availability_api_v1_resources__resource_id__availability_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvailabilityIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailabilityOut"];
                 };
             };
             /** @description Validation Error */
