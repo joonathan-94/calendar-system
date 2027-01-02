@@ -16,7 +16,11 @@ from app.modules.settings.infrastructure import CompanySettings
 
 
 def affected_bookings(
-    db: Session, now: datetime, resource_ids: Collection[uuid.UUID] | None = None
+    db: Session,
+    now: datetime,
+    resource_ids: Collection[uuid.UUID] | None = None,
+    *,
+    until: datetime | None = None,
 ) -> set[uuid.UUID]:
     """Las que aún no comienzan y ya no caben en el horario, o tocan un bloqueo.
 
@@ -29,6 +33,8 @@ def affected_bookings(
     )
     if resource_ids is not None:
         query = query.where(Booking.resource_id.in_(resource_ids))
+    if until is not None:
+        query = query.where(Booking.start_at < until)
     bookings = db.execute(query).all()
     if not bookings:
         return set()
