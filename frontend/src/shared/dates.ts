@@ -22,6 +22,14 @@ export function formatShortDay(day: string): string {
   }).format(new Date(`${day}T12:00:00Z`))
 }
 
+/** «lun» y «9», para una casilla angosta. */
+export function dayParts(day: string): [weekday: string, date: string] {
+  const date = new Date(`${day}T12:00:00Z`)
+  const format = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(LOCALE, { ...options, timeZone: 'UTC' }).format(date)
+  return [format({ weekday: 'short' }).replace('.', ''), format({ day: 'numeric' })]
+}
+
 /** «09:00 – 09:30» en la zona del recurso. */
 export function formatTimes(start: string, end: string, timezone: string): string {
   const format = new Intl.DateTimeFormat(LOCALE, {

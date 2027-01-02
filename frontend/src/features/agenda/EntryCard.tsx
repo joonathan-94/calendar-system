@@ -39,18 +39,24 @@ export function EntryCard({
         style={{ background: `var(--cal-${booking.calendar_color})` }}
       />
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-muted text-sm font-medium">
-          {formatTimes(booking.start_at, booking.end_at, resource?.timezone ?? me.company.timezone)}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <p className="text-base font-bold tabular-nums">
+            {formatTimes(
+              booking.start_at,
+              booking.end_at,
+              resource?.timezone ?? me.company.timezone,
+            )}
+          </p>
+          <p className="text-sm break-words">
+            <StatusLabel booking={booking} />
+          </p>
+        </div>
         <Link
           to={`/reservas/${booking.id}`}
           className="hover:text-accent focus-visible:outline-accent inline-flex min-h-11 max-w-full items-center rounded text-base font-bold break-words underline decoration-1 underline-offset-4 focus-visible:outline-2"
         >
           <span className="min-w-0 break-words">{booking.subject}</span>
         </Link>
-        <p className="text-sm break-words">
-          <StatusLabel booking={booking} />
-        </p>
         <p className="text-muted text-sm break-words">
           {[booking.calendar_name, resource && resourceLabel(resource)].filter(Boolean).join(' · ')}
         </p>

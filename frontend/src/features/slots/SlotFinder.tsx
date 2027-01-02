@@ -1,11 +1,14 @@
 import type { Calendar, Me, Resource, Slot } from '../../shared/api/client'
-import { formatDay, formatTimes, today } from '../../shared/dates'
+import { addDays, formatDay, formatTimes, today } from '../../shared/dates'
 import { texts } from '../../shared/i18n/es'
 import { Field, QueryStatus, Select } from '../../shared/ui/controls'
+import { DayStrip } from '../../shared/ui/DayStrip'
 import { resourceLabel } from '../catalog/catalog'
 import { useSlots, type SlotSearch } from './slots'
 
 const t = texts.slots
+/** Días que se ofrecen de un toque; para más adelante está el campo de fecha. */
+const STRIP_DAYS = 14
 
 type ListProps = {
   me: Me
@@ -69,7 +72,7 @@ function SlotList({ me, search, day, resources, onPick }: ListProps & { day?: st
 
   if (day === undefined) {
     return (
-      <ul className="fade-in grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="stagger grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {slots.data.map(option)}
       </ul>
     )
@@ -84,13 +87,16 @@ function SlotList({ me, search, day, resources, onPick }: ListProps & { day?: st
         const resource = resources.find((item) => item.id === id)
         const { timezone } = items[0]!
         return (
-          <section key={id} className="space-y-2">
-            <h3 className="text-sm font-semibold break-words">
-              {resource && resourceLabel(resource)}
-              {timezone !== me.company.timezone && (
-                <span className="text-muted font-normal"> · {t.timezone(timezone)}</span>
-              )}
-            </h3>
+          <section key={id} className="border-line space-y-2.5 rounded-xl border p-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <h3 className="text-sm font-semibold break-words">
+                {resource && resourceLabel(resource)}
+                {timezone !== me.company.timezone && (
+                  <span className="text-muted font-normal"> · {t.timezone(timezone)}</span>
+                )}
+              </h3>
+              <p className="text-muted text-xs">{t.count(items.length)}</p>
+            </div>
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-2">
               {items.map(option)}
             </ul>
@@ -120,6 +126,9 @@ export function SlotFinder({
   const options = list.resources.filter(
     ({ id, is_active }) => is_active && calendar?.resource_ids.includes(id),
   )
+  const first = today(list.me.company.timezone)
+  const start = search.day >= addDays(first, STRIP_DAYS) ? search.day : first
+  const days = Array.from({ length: STRIP_DAYS }, (_, index) => addDays(start, index))
   return (
     <div className="space-y-6">
       <div className="grid gap-4 empty:hidden sm:grid-cols-2 lg:grid-cols-3">
@@ -175,13 +184,20 @@ export function SlotFinder({
       </section>
       <section className="space-y-3">
         <h2 className="font-bold">{t.day}</h2>
+        <DayStrip
+          label={t.nextDays}
+          days={days}
+          selected={search.day}
+          today={first}
+          onSelect={(day) => onSearch({ ...search, day })}
+        />
         <div className="max-w-60">
           <Field
             id="day"
             type="date"
             label={t.date}
             value={search.day}
-            min={today(list.me.company.timezone)}
+            min={first}
             onChange={({ target }) => onSearch({ ...search, day: target.value })}
           />
         </div>

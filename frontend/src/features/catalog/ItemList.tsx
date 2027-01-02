@@ -17,6 +17,7 @@ export function ItemList<T extends { id: string }>({
   action,
   textOf,
   render,
+  cards = false,
 }: {
   items: T[]
   empty: string
@@ -26,6 +27,8 @@ export function ItemList<T extends { id: string }>({
   /** Con qué texto se encuentra; sin esto no hay buscador. */
   textOf?: (item: T) => string
   render: (item: T) => ReactNode
+  /** En tarjetas, cuando cada elemento tiene varios datos que comparar. */
+  cards?: boolean
 }) {
   const [query, setQuery] = useState('')
   if (items.length === 0) {
@@ -54,11 +57,21 @@ export function ItemList<T extends { id: string }>({
           />
         </div>
       )}
-      <ul className="divide-line divide-y">
+      <ul
+        className={
+          cards
+            ? 'stagger grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]'
+            : 'divide-line divide-y'
+        }
+      >
         {shown.map((item) => (
           <li
             key={item.id}
-            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-3.5 first:pt-0 last:pb-0"
+            className={
+              cards
+                ? 'border-line hover:border-edge hover:shadow-pop flex flex-col gap-4 rounded-xl border p-4 transition-[border-color,box-shadow]'
+                : 'flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-3.5 first:pt-0 last:pb-0'
+            }
           >
             {render(item)}
           </li>

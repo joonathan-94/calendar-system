@@ -10,10 +10,10 @@ La **Agenda** muestra quién viene, a qué hora y en qué recurso. Se actualiza 
 
 1. Elija **Día** o **Semana**.
 2. Avance o retroceda con las flechas, elija una **Fecha** o presione **Hoy**.
-3. En la semana, presione un día para abrirlo, o una reserva para verla.
+3. En la semana, presione un día para abrirlo, o una reserva para verla. En un teléfono cada día muestra solo las primeras.
 4. Para ver menos, elija un **Calendario** o un **Recurso**.
 
-En una pantalla ancha, el día muestra una columna por recurso. En un teléfono es una lista por hora: elija un **Recurso** para ver solo el suyo.
+En una pantalla ancha, el día muestra una columna por recurso. En un teléfono es una lista por hora: toque una casilla de la tira de días para cambiar de fecha, y presione **Filtros** para elegir la fecha, el calendario o el recurso.
 
 ## Atender desde la agenda
 

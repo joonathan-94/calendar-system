@@ -15,6 +15,7 @@ import {
   Select,
   segments,
 } from '../../shared/ui/controls'
+import { DayStrip } from '../../shared/ui/DayStrip'
 import { Page, Panel } from '../../shared/ui/layout'
 import { useMediaQuery } from '../../shared/ui/media'
 import { AffectedNotice } from '../bookings/AffectedNotice'
@@ -30,6 +31,9 @@ const t = texts.agenda
 const UNDO_TIME = 10_000
 /** Desde aquí caben columnas por recurso (docs/09 §4). */
 const COLUMNS = '(min-width: 48rem)'
+/** Por día en la vista semanal: en un teléfono es un resumen, no una lista sin fin. */
+const SHOWN = 25
+const SHOWN_NARROW = 3
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 
 type Done = { booking: Booking; message: string }
@@ -148,6 +152,8 @@ export function AgendaPage({ me }: { me: Me }) {
   const [selected, setSelected] = useState<string | null>(null)
   const [done, setDone] = useState<Done | null>(null)
   const [direction, setDirection] = useState<'next' | 'previous' | null>(null)
+  // En un teléfono los filtros se guardan para dejar a la vista las reservas.
+  const [filtering, setFiltering] = useState(false)
 
   useEffect(() => {
     if (!done) return
@@ -172,6 +178,7 @@ export function AgendaPage({ me }: { me: Me }) {
     setDone({ booking, message })
   }
   const open = agenda.data?.bookings.find(({ id }) => id === selected)
+  const filtersOn = [calendarId, resourceId].filter(Boolean).length
   const create = new URLSearchParams({ dia: day < current ? current : day })
   if (calendarId) create.set('calendario', calendarId)
   if (resourceId) create.set('recurso', resourceId)
@@ -217,17 +224,28 @@ export function AgendaPage({ me }: { me: Me }) {
             </Button>
             <IconButton icon="right" label={t.next[view]} onClick={() => go(addDays(day, jump))} />
           </div>
-          <div className="grid min-w-0 flex-1 basis-[34rem] grid-cols-[repeat(auto-fit,minmax(min(8.5rem,100%),1fr))] gap-3">
-            <div className="col-span-full sm:col-span-1">
-              <Field
-                id="day"
-                type="date"
-                quiet
-                label={texts.slots.date}
-                value={day}
-                onChange={({ target }) => target.value && go(target.value)}
-              />
-            </div>
+          <div className="ml-auto sm:hidden">
+            <Button
+              variant="secondary"
+              aria-expanded={filtering}
+              aria-controls="agenda-filters"
+              onClick={() => setFiltering(!filtering)}
+            >
+              {filtersOn > 0 ? t.filtersOn(filtersOn) : t.filters}
+            </Button>
+          </div>
+          <div
+            id="agenda-filters"
+            className={`min-w-0 flex-1 basis-[34rem] grid-cols-[repeat(auto-fit,minmax(min(11rem,100%),1fr))] gap-3 ${filtering ? 'fade-in grid' : 'hidden sm:grid'}`}
+          >
+            <Field
+              id="day"
+              type="date"
+              quiet
+              label={texts.slots.date}
+              value={day}
+              onChange={({ target }) => target.value && go(target.value)}
+            />
             <Select
               id="calendar"
               quiet
@@ -258,6 +276,15 @@ export function AgendaPage({ me }: { me: Me }) {
             </Select>
           </div>
         </div>
+        {view === 'day' && !columns && (
+          <DayStrip
+            label={t.days}
+            days={week}
+            selected={day}
+            today={current}
+            onSelect={(next) => next !== day && go(next)}
+          />
+        )}
         <QueryStatus query={agenda} skeleton />
         {agenda.data && (
           <div
@@ -297,7 +324,7 @@ export function AgendaPage({ me }: { me: Me }) {
             {view === 'week' && (
               // Según el espacio que queda, no el de la pantalla: la ayuda puede estar abierta.
               <div className="@container">
-                <div className="grid gap-5 @4xl:grid-cols-7 @4xl:gap-2">
+                <div className="stagger grid items-start gap-5 @xl:grid-cols-2 @3xl:grid-cols-3 @4xl:grid-cols-7 @4xl:gap-2">
                   {week.map((item) => {
                     const [weekday, date] = formatShortDay(item).split(', ')
                     const openDay = () => {
@@ -327,6 +354,7 @@ export function AgendaPage({ me }: { me: Me }) {
                           calendarId={calendarId}
                           companyTimezone={me.company.timezone}
                           highlight={highlight}
+                          shown={columns ? SHOWN : SHOWN_NARROW}
                           onOpen={({ id }) => setSelected(id)}
                           onOpenDay={openDay}
                         />

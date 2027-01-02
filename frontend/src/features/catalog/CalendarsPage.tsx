@@ -61,22 +61,27 @@ export function CalendarsPage({ me }: { me: Me }) {
           icon="layers"
           action={fromTemplate}
           textOf={({ name, description }) => `${name} ${description ?? ''}`}
+          cards
           render={(item) => (
             <>
-              <div className="flex min-w-0 flex-1 basis-52 items-center gap-3.5">
+              <div className="flex-1 space-y-3">
                 <span
                   aria-hidden="true"
                   style={{ backgroundColor: `var(--cal-${item.color})` }}
-                  className="h-10 w-1.5 shrink-0 rounded-full"
+                  className="block h-1.5 w-12 rounded-full"
                 />
-                <div className="min-w-0">
-                  <p className="font-semibold break-words">
+                <div>
+                  <p className="text-base font-bold break-words">
                     {item.name} {!item.is_active && <Badge>{texts.common.inactive}</Badge>}
                   </p>
-                  <p className="text-muted text-sm break-words">
-                    {t.summary(item.block_minutes, item.resource_ids.length)}
-                    {item.description && ` · ${item.description}`}
-                  </p>
+                  {item.description && (
+                    <p className="text-muted text-sm break-words">{item.description}</p>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <Badge>{t.summary(item.block_minutes, item.resource_ids.length)}</Badge>
+                  {item.max_blocks > 1 && <Badge>{t.upTo(item.max_blocks)}</Badge>}
+                  {item.buffer_minutes > 0 && <Badge>{t.margin(item.buffer_minutes)}</Badge>}
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
