@@ -17,7 +17,8 @@ PLAIN = "aaaaeeeeiiiioooouuuunc" * 2
 
 
 def contains_word(
-    text: ColumnElement[str] | InstrumentedAttribute[str], word: str
+    text: ColumnElement[str] | InstrumentedAttribute[str] | InstrumentedAttribute[str | None],
+    word: str,
 ) -> ColumnElement[bool]:
     sought = word.translate(str.maketrans(ACCENTED, PLAIN)).lower()
     return func.lower(func.translate(text, ACCENTED, PLAIN)).contains(sought, autoescape=True)

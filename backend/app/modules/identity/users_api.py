@@ -79,8 +79,9 @@ UsersDep = Annotated[UserService, Depends(get_users)]
 
 def _output(user: User, users: UserService) -> ManagedUserOut:
     result = ManagedUserOut.model_validate(user, from_attributes=True)
-    if result.locked_until and result.locked_until <= users.clock():
-        result.locked_until = None
+    now = users.clock()
+    locks = [at for at in (user.locked_until, user.origin_locked_until) if at and at > now]
+    result.locked_until = max(locks, default=None)
     return result
 
 

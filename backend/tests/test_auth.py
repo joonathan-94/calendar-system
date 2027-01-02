@@ -45,7 +45,9 @@ def test_login_returns_profile_and_secure_cookie(
     assert body["company"] == {"name": "Empresa Ficticia", "timezone": "America/Santiago"}
     assert "bookings.create" in body["permissions"]
     assert "users.manage" not in body["permissions"]
-    assert "password" not in response.text.replace("must_change_password", "")
+    assert "password" not in response.text.replace("must_change_password", "").replace(
+        "password_min_length", ""
+    )
     cookie = response.headers["set-cookie"]
     assert cookie.startswith("__Host-cs_session=")
     for attribute in ("HttpOnly", "Secure", "SameSite=lax", "Path=/", "Max-Age=43200"):
@@ -97,7 +99,7 @@ def test_simultaneous_failures_are_all_counted(api: Api, add_user: AddUser, engi
         list(pool.map(lambda client: login(client, "incorrecta"), [api() for _ in range(5)]))
 
     with engine.connect() as connection:
-        locked = connection.execute(text("SELECT locked_until IS NOT NULL FROM users"))
+        locked = connection.execute(text("SELECT locked_until IS NOT NULL FROM login_locks"))
         assert locked.scalar_one() is True
 
 

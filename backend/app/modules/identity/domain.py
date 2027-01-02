@@ -10,8 +10,12 @@ from enum import StrEnum
 from functools import cache
 from pathlib import Path
 
-MAX_FAILED_LOGINS = 5
-LOCK_DURATION = timedelta(minutes=15)
+# Con fallos desde muchos orígenes se bloquea la cuenta entera, no solo uno.
+ACCOUNT_LOCK_FACTOR = 4
+# Freno a quien prueba muchas cuentas desde el mismo equipo.
+ORIGIN_MAX_FAILURES = 30
+ORIGIN_WINDOW = timedelta(minutes=15)
+ACTIVITY_RETENTION = timedelta(days=180)
 LAST_SEEN_INTERVAL = timedelta(minutes=1)
 PASSWORD_MIN_LENGTH = 12
 PASSWORD_MAX_LENGTH = 128
@@ -151,10 +155,10 @@ def _common_passwords() -> frozenset[str]:
     return frozenset(path.read_text(encoding="ascii").split())
 
 
-def password_problem(password: str) -> str | None:
+def password_problem(password: str, min_length: int = PASSWORD_MIN_LENGTH) -> str | None:
     """Devuelve el motivo de rechazo, o None si la contraseña se acepta."""
-    if len(password) < PASSWORD_MIN_LENGTH:
-        return f"Debe tener al menos {PASSWORD_MIN_LENGTH} caracteres"
+    if len(password) < min_length:
+        return f"Debe tener al menos {min_length} caracteres"
     if len(password) > PASSWORD_MAX_LENGTH:
         return f"Debe tener como máximo {PASSWORD_MAX_LENGTH} caracteres"
     digest = hashlib.sha256(password.lower().encode()).hexdigest()
@@ -164,14 +168,37 @@ def password_problem(password: str) -> str | None:
 
 
 @dataclass(frozen=True)
-class SessionPolicy:
-    ttl: timedelta
-    idle: timedelta
-    display_ttl: timedelta
+class SecurityPolicy:
+    """Reglas de acceso de la empresa (DR-52). Los valores iniciales son los de fábrica."""
 
-    def expires_at(self, role: Role, now: datetime) -> datetime:
-        return now + (self.display_ttl if role is Role.VIEWER else self.ttl)
+    password_min_length: int = PASSWORD_MIN_LENGTH
+    max_failed_logins: int = 5
+    lock_minutes: int = 15
+    session_idle_minutes: int = 120
+    session_ttl_hours: int = 12
+    display_session_days: int = 30
+
+    @property
+    def lock_duration(self) -> timedelta:
+        return timedelta(minutes=self.lock_minutes)
+
+    def expires_at(self, role: Role, start: datetime) -> datetime:
+        if role is Role.VIEWER:
+            return start + timedelta(days=self.display_session_days)
+        return start + timedelta(hours=self.session_ttl_hours)
 
     def is_idle(self, role: Role, last_seen_at: datetime, now: datetime) -> bool:
         # La sesión de pantalla no se cierra por inactividad.
-        return role is not Role.VIEWER and now - last_seen_at >= self.idle
+        idle = timedelta(minutes=self.session_idle_minutes)
+        return role is not Role.VIEWER and now - last_seen_at >= idle
+
+
+# Lo mínimo y lo máximo que la empresa puede elegir: nunca se baja de un piso seguro.
+SECURITY_LIMITS: dict[str, tuple[int, int]] = {
+    "password_min_length": (PASSWORD_MIN_LENGTH, 64),
+    "max_failed_logins": (3, 10),
+    "lock_minutes": (5, 1440),
+    "session_idle_minutes": (5, 480),
+    "session_ttl_hours": (1, 24),
+    "display_session_days": (1, 90),
+}

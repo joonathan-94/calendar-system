@@ -5,6 +5,7 @@ import uuid
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.core.context import start_context
 from app.core.errors import problem
 from app.core.logging import request_id_var
 
@@ -14,6 +15,8 @@ CONTENT_SECURITY_POLICY = (
     "default-src 'self'; img-src 'self' data:; object-src 'none'; "
     "base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 )
+# La aplicación no usa nada de esto; así tampoco puede un contenido inyectado.
+PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 # La documentación interactiva (solo en desarrollo) carga recursos externos.
 DOCS_PATHS = ("/docs", "/redoc")
 
@@ -31,6 +34,8 @@ class RequestContextMiddleware:
 
         request_id = uuid.uuid4().hex
         token = request_id_var.set(request_id)
+        client = scope.get("client")
+        start_context(client[0] if client else None)
         started = time.perf_counter()
         status = 500
         response_started = False
@@ -44,6 +49,10 @@ class RequestContextMiddleware:
                 headers["X-Request-ID"] = request_id
                 headers["X-Content-Type-Options"] = "nosniff"
                 headers["Referrer-Policy"] = "same-origin"
+                headers["X-Frame-Options"] = "DENY"
+                headers["Cross-Origin-Opener-Policy"] = "same-origin"
+                headers["Cross-Origin-Resource-Policy"] = "same-origin"
+                headers["Permissions-Policy"] = PERMISSIONS_POLICY
                 if scope["path"] not in DOCS_PATHS:
                     headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
                 if scope["path"].startswith("/api/"):

@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 from app.core.database import Clock, SessionFactory
 from app.core.errors import AppError
 from app.core.search import contains_word
-from app.modules.identity.application import revoke_sessions, set_password
+from app.modules.identity.application import clear_locks, revoke_sessions, set_password
+from app.modules.identity.audit import Action, record
 from app.modules.identity.domain import Role
 from app.modules.identity.infrastructure import (
     CustomRole,
@@ -72,7 +73,8 @@ class UserService:
         if custom_role_id:
             found.append(User.custom_role_id == custom_role_id)
         if status is UserStatus.LOCKED:
-            found.append(User.locked_until > self.clock())
+            now = self.clock()
+            found.append((User.locked_until > now) | (User.origin_locked_until > now))
         elif status:
             found.append(User.is_active == (status is UserStatus.ACTIVE))
         with self.sessions() as db:
@@ -94,6 +96,9 @@ class UserService:
         with self.sessions.begin() as db:
             user.custom_role = _custom_role(db, role, custom_role_id)
             db.add(user)
+            record(db, self.clock(), Action.USER_CREATED, user.username)
+            db.flush()
+            db.refresh(user)
             db.flush()
             db.refresh(user)
         return user, password
@@ -135,8 +140,8 @@ class UserService:
             user = db.get(User, user_id, with_for_update=True)
             if user is None:
                 raise AppError(404, "NOT_FOUND", "No encontrado")
-            user.failed_login_count = 0
-            user.locked_until = None
+            clear_locks(db, user)
+            record(db, self.clock(), Action.USER_UNLOCKED, user.username)
             db.flush()
             db.refresh(user)
             return user

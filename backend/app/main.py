@@ -24,15 +24,16 @@ from app.modules.bookings.application import BookingService
 from app.modules.bookings.display import DisplayService
 from app.modules.catalog import api as catalog_api
 from app.modules.catalog.application import CatalogService
+from app.modules.identity import activity_api, roles_api, users_api
 from app.modules.identity import api as identity_api
-from app.modules.identity import roles_api, users_api
-from app.modules.identity.application import IdentityService, build_session_policy
+from app.modules.identity.application import IdentityService
+from app.modules.identity.audit import ActivityService
 from app.modules.identity.roles import RoleService
 from app.modules.identity.users import UserService
 from app.modules.reports import api as reports_api
 from app.modules.reports.application import DashboardService, ReportService
 from app.modules.settings import api as settings_api
-from app.modules.settings import branding_api
+from app.modules.settings import branding_api, security_api
 from app.modules.settings.application import SettingsService
 from app.modules.settings.branding import BrandingService
 
@@ -61,9 +62,10 @@ def create_app(settings: Settings | None = None, clock: Clock = utc_now) -> Fast
     app.state.engine = engine
     app.state.settings = settings
     sessions = build_session_factory(engine)
-    app.state.identity = IdentityService(sessions, build_session_policy(settings), clock)
+    app.state.identity = IdentityService(sessions, clock)
     app.state.users = UserService(sessions, clock)
     app.state.roles = RoleService(sessions, clock)
+    app.state.activity = ActivityService(sessions)
     app.state.company_settings = SettingsService(sessions, clock)
     app.state.branding = BrandingService(sessions)
     app.state.catalog = CatalogService(sessions, clock)
@@ -85,6 +87,10 @@ def create_app(settings: Settings | None = None, clock: Clock = utc_now) -> Fast
         identity_api.router,
         users_api.router,
         roles_api.router,
+        activity_api.own_router,
+        activity_api.router,
+        security_api.router,
+        security_api.defaults_router,
         settings_api.router,
         branding_api.public_router,
         branding_api.router,

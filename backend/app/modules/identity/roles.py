@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from app.core.database import Clock, SessionFactory
 from app.core.errors import AppError
 from app.modules.identity.application import revoke_sessions
+from app.modules.identity.audit import Action, record
 from app.modules.identity.domain import RESERVED_PERMISSIONS, Permission, with_required
 from app.modules.identity.infrastructure import CustomRole, User
 
@@ -51,6 +52,7 @@ class RoleService:
         )
         with self.sessions.begin() as db:
             db.add(role)
+            record(db, self.clock(), Action.ROLE_CREATED, data.name)
         return role
 
     def update(self, role_id: uuid.UUID, data: RoleData) -> tuple[CustomRole, int]:
@@ -66,6 +68,7 @@ class RoleService:
                     revoke_sessions(db, user_id, self.clock())
             role.name, role.description = data.name, data.description
             role.permissions = permissions
+            record(db, self.clock(), Action.ROLE_UPDATED, data.name)
         return role, len(users)
 
     def delete(self, role_id: uuid.UUID) -> None:
@@ -75,4 +78,5 @@ class RoleService:
                 raise AppError(404, "NOT_FOUND", "No encontrado")
             if db.scalar(select(User.id).where(User.custom_role_id == role_id).limit(1)):
                 raise AppError(409, "ROLE_IN_USE", "Hay usuarios con este rol")
+            record(db, self.clock(), Action.ROLE_DELETED, role.name)
             db.delete(role)
