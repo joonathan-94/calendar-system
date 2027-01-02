@@ -27,7 +27,7 @@ F3 se entrega en dos PR: **calendarios, recursos y horario semanal** (RF-05 a RF
 
 F4 agregó la pantalla `/cupos` para consultar disponibilidad. F5 la reemplaza por `/reservas/nueva`, con la misma búsqueda.
 
-F5 se entrega en dos PR: **reservas** (RF-11, RF-13, RF-14, RF-16) y **flujo del día, cierre, confirmación y reservas afectadas** (RF-15, RF-24, RF-27 y lo pendiente de RF-04 y RF-06 a RF-08).
+F5 se entrega en dos PR: **reservas** (RF-11, RF-13, RF-14, RF-16) y **flujo del día, cierre, confirmación y reservas afectadas** (RF-15, RF-24, RF-27 y lo pendiente de RF-04 y RF-06 a RF-08). Los botones del flujo del día están en el detalle de la reserva; F6 los lleva a la agenda.
 
 ### Requisitos por fase
 

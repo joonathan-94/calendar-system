@@ -39,6 +39,7 @@
 | `GET, PATCH /bookings/{id}` | según `04` |
 | `POST /bookings/{id}/cancel`, `/complete`, `/no-show` | según `04` |
 | `POST /bookings/{id}/arrive`, `/start`, `/undo-step` | `bookings.close` |
+| `GET /bookings/affected` | `bookings.read_all` |
 | `GET /bookings/{id}/calendar.ics` | quien puede ver la reserva |
 | `GET /bookings/{id}/events` | `bookings.history` |
 | `GET /display?calendar_id&resource_id&date` | `display.read` |
@@ -65,6 +66,8 @@ Con una contraseña temporal solo se permiten `GET /auth/me`, `POST /auth/passwo
 `GET /availability-blocks` devuelve los bloqueos que tocan el rango `from`–`to`; ambos son opcionales. `POST` recibe `resource_ids` (nulo: toda la empresa) y crea un bloqueo por recurso en una transacción. Las horas van en minutos locales, o ambas nulas para días completos.
 
 `GET /calendars/{id}/slots` y `/next-slots` devuelven `{items}` con `resource_id`, `timezone`, `start_at` y `end_at`, en orden de hora y luego de nombre del recurso. Los instantes llevan el offset del recurso. `from` y `to` son fechas locales inclusive, con un máximo de 31 días. Con `booking_id`, el horario de esa reserva cuenta como libre: se usa al reprogramar y exige poder verla. Un calendario inactivo, o un recurso que no lo atiende, responde `NOT_FOUND`.
+
+`GET /bookings/affected` devuelve, por páginas, las próximas reservas confirmadas que quedaron sin atención (`07` §6). `POST /availability-blocks`, `PUT /resources/{id}/availability`, `PATCH /resources/{id}` y `PATCH /settings` agregan a su respuesta `affected`: cuántas dejó fuera ese cambio.
 
 `POST /calendars/from-template` recibe la plantilla, el nombre del calendario, los recursos existentes que se usarán (`resource_ids`), los nombres de los nuevos (`new_resources`) y su ubicación. Exige al menos un recurso y crea todo en una transacción.
 
@@ -93,7 +96,7 @@ POST /api/v1/bookings
 
 `PATCH /bookings/{id}` cambia solo lo enviado: `start_at`, `blocks` y `resource_id` reprograman; `subject` y `extra_data` editan. `extra_data` lleva el formulario vigente completo; los valores de campos u opciones retirados se conservan (DR-30). Un envío sin diferencias no crea versión ni evento. `POST /bookings/{id}/cancel` recibe `version` y un `reason` opcional.
 
-La respuesta incluye `change_closes_at`, el último instante para reprogramar o cancelar sin excepción.
+La respuesta incluye `change_closes_at`, el último instante para reprogramar o cancelar sin excepción, y `steps`, lo que la persona puede registrar en ese momento: `arrive`, `start`, `complete`, `no-show` y `undo-step`. Son los mismos nombres de las rutas `POST /bookings/{id}/{paso}`, que reciben solo `version`. El servidor decide con la misma función que valida; el frontend muestra esos botones.
 
 ## 4. Errores
 
@@ -122,7 +125,7 @@ El frontend decide por `code`, nunca por el texto. No se exponen trazas ni detal
 | 405 | `METHOD_NOT_ALLOWED` | Método no admitido en la ruta |
 | 409 | `BOOKING_TIME_CONFLICT` | Otra reserva o su margen ocupa el horario |
 | 409 | `BOOKING_VERSION_CONFLICT` | La reserva cambió |
-| 409 | `BOOKING_INVALID_TRANSITION` | Estado no lo permite |
+| 409 | `BOOKING_INVALID_TRANSITION` | El estado, la hora o el calendario no lo permiten, o la atención ya comenzó |
 | 409 | `BOOKING_CHANGE_WINDOW_CLOSED` | Fuera de la ventana de cambio |
 | 409 | `AVAILABILITY_RULE_OVERLAP` | Tramos superpuestos o contiguos |
 | 409 | `DUPLICATE_VALUE` | Valor único repetido |

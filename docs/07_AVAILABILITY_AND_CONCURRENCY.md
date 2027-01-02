@@ -94,4 +94,10 @@ Un doble clic o un reintento de red no duplica reservas: la segunda petición ch
 
 ## 6. Cambios que afectan reservas existentes
 
-Al crear un bloqueo, modificar un horario, desactivar un recurso o cambiar la zona horaria de la empresa o de un recurso, la respuesta incluye las reservas confirmadas futuras que quedan fuera de disponibilidad. No se cancelan (DR-36) y la agenda las destaca.
+Al crear un bloqueo, modificar un horario, desactivar un recurso o cambiar la zona horaria de la empresa o de un recurso, la respuesta incluye en `affected` **cuántas** reservas confirmadas futuras dejó fuera ese cambio. No se cancelan (DR-36).
+
+La lista completa se consulta en `GET /bookings/affected`. Se calcula en el momento y no se guarda: una reserva desaparece al moverla o cancelarla, o si se quita el bloqueo. Así nadie la pierde de vista al cerrar el aviso, y la agenda puede destacarlas.
+
+- Una reserva está afectada si su recurso está inactivo, si no cabe completa en una ventana o si toca un bloqueo.
+- No se exige la grilla: cambiar el paso o la duración del bloque no deja mal a una reserva (DR-10).
+- El conteo compara antes y después dentro de la misma transacción, con los recursos bloqueados. Una reserva simultánea se rechaza o se cuenta.
