@@ -5,6 +5,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from enum import StrEnum
+from zoneinfo import ZoneInfo
 
 from app.modules.catalog.domain import FieldType
 
@@ -26,6 +27,49 @@ class EventType(StrEnum):
     RESCHEDULED = "rescheduled"
     UPDATED = "updated"
     CANCELLED = "cancelled"
+    ARRIVED = "arrived"
+    STARTED = "started"
+    STEP_UNDONE = "step_undone"
+    COMPLETED = "completed"
+    NO_SHOW = "no_show"
+
+
+class Step(StrEnum):
+    """Lo que se registra al atender. El valor es el tramo final de la dirección en la API."""
+
+    ARRIVE = "arrive"
+    START = "start"
+    COMPLETE = "complete"
+    NO_SHOW = "no-show"
+    UNDO = "undo-step"
+
+
+@dataclass(frozen=True)
+class Progress:
+    """Avance de una reserva confirmada y lo que permite su calendario."""
+
+    start_at: datetime
+    arrived_at: datetime | None
+    service_started_at: datetime | None
+    day_flow: bool
+    allow_no_show: bool
+
+
+def available_steps(progress: Progress, now: datetime, timezone: ZoneInfo) -> list[Step]:
+    """Única fuente de la regla: la usan la validación y los botones (DR-21, DR-45)."""
+    arrived = progress.arrived_at is not None
+    started = progress.service_started_at is not None
+    begun = now >= progress.start_at
+    same_day = now.astimezone(timezone).date() == progress.start_at.astimezone(timezone).date()
+    allowed = {
+        Step.ARRIVE: progress.day_flow and not arrived and same_day,
+        # Sin llegada marcada, iniciar registra ambas: rige el mismo día.
+        Step.START: progress.day_flow and not started and (arrived or same_day),
+        Step.COMPLETE: started or begun,
+        Step.NO_SHOW: progress.allow_no_show and begun and not arrived,
+        Step.UNDO: arrived,
+    }
+    return [step for step, possible in allowed.items() if possible]
 
 
 def change_closes_at(start: datetime, window_minutes: int) -> datetime:

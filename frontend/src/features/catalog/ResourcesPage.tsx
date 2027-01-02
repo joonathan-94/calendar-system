@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 
-import type { Me, Resource } from '../../shared/api/client'
+import type { Affected, Me, Resource } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
 import {
   Button,
@@ -11,6 +11,7 @@ import {
   RequestError,
   Select,
 } from '../../shared/ui/controls'
+import { AffectedNotice } from '../bookings/AffectedNotice'
 import { ItemList } from './ItemList'
 import { ScheduleEditor } from './ScheduleEditor'
 import { resourceLabel, useResources, useSaveResource } from './catalog'
@@ -25,7 +26,7 @@ function ResourceForm({
 }: {
   me: Me
   resource?: Resource
-  onSaved: (resource: Resource) => void
+  onSaved: (resource: Resource & Partial<Affected>) => void
   onClose: () => void
 }) {
   const save = useSaveResource(me, resource)
@@ -104,13 +105,22 @@ export function ResourcesPage({ me }: { me: Me }) {
   const [view, setView] = useState<View>({ name: 'list' })
   const resources = useResources()
   const canManage = me.permissions.includes('catalog.manage')
+  const [affected, setAffected] = useState(0)
   const close = () => setView({ name: 'list' })
+  const edit = (resource: Resource) => {
+    setAffected(0)
+    setView({ name: 'edit', resource })
+  }
 
   if (view.name === 'schedule') {
     return <ScheduleEditor me={me} resource={view.resource} onClose={close} />
   }
   if (view.name === 'edit') {
-    return <ResourceForm me={me} resource={view.resource} onSaved={close} onClose={close} />
+    const saved = (resource: Partial<Affected>) => {
+      setAffected(resource.affected ?? 0)
+      close()
+    }
+    return <ResourceForm me={me} resource={view.resource} onSaved={saved} onClose={close} />
   }
   if (view.name === 'create') {
     // Sin horario, un recurso no ofrece cupos: es el paso siguiente natural.
@@ -122,6 +132,7 @@ export function ResourcesPage({ me }: { me: Me }) {
       <div className="space-y-4">
         <p className="text-muted">{t.intro}</p>
         {canManage && <Button onClick={() => setView({ name: 'create' })}>{t.create}</Button>}
+        <AffectedNotice message={affected > 0 && texts.affected.caused(affected)} />
         <QueryStatus query={resources} />
         {resources.data && (
           <ItemList
@@ -152,7 +163,7 @@ export function ResourcesPage({ me }: { me: Me }) {
                       <Button
                         variant="secondary"
                         aria-label={`${texts.common.edit} ${resourceLabel(resource)}`}
-                        onClick={() => setView({ name: 'edit', resource })}
+                        onClick={() => edit(resource)}
                       >
                         {texts.common.edit}
                       </Button>

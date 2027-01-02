@@ -16,6 +16,10 @@ Un bloqueo quita cupos en fechas puntuales, sin tocar el [horario semanal](horar
 
 Con varios días y una franja horaria, se bloquean esas mismas horas en cada día. Si marcó varios recursos, queda un bloqueo por cada uno.
 
+## Si ya había reservas
+
+El bloqueo no las cancela. Al crearlo, un aviso indica cuántas quedaron sin atención. Presione **Revisar reservas afectadas** para resolverlas.
+
 ## Quitar un bloqueo
 
 1. Presione **Quitar bloqueo** y luego **Sí, quitar**.

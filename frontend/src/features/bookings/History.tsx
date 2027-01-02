@@ -12,7 +12,8 @@ export function History({ me, booking }: { me: Me; booking: Booking }) {
   const resources = useResources()
 
   function details({ previous_values: previous, reason, outside_window }: BookingEvent): string[] {
-    const { start_at, end_at, resource_id, subject } = previous as Record<string, string>
+    const { start_at, end_at, resource_id, subject, arrived_at, service_started_at } =
+      previous as Record<string, string>
     const resource = resources.data?.find(({ id }) => id === resource_id)
     const before =
       start_at && end_at
@@ -27,6 +28,8 @@ export function History({ me, booking }: { me: Me; booking: Booking }) {
       before && t.before(before),
       subject && t.before(subject),
       'extra_data' in previous && t.formChanged,
+      service_started_at && texts.attention.startRemoved,
+      arrived_at && texts.attention.arrivalRemoved,
       reason && t.withReason(reason),
       outside_window && t.exception,
     ].filter((line): line is string => Boolean(line))

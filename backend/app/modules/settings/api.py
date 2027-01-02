@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from pydantic import AfterValidator, StringConstraints
 
-from app.modules.identity.api import CompanyOut, StrictModel, require, require_csrf
+from app.modules.identity.api import AffectedOut, CompanyOut, StrictModel, require, require_csrf
 from app.modules.identity.domain import Permission
 from app.modules.settings.application import SettingsService
 from app.modules.settings.domain import is_valid_timezone
@@ -29,6 +29,10 @@ class SettingsUpdateIn(StrictModel):
     timezone: Annotated[str, AfterValidator(valid_timezone)] | None = None
 
 
+class CompanySavedOut(CompanyOut, AffectedOut):
+    pass
+
+
 def get_company_settings(request: Request) -> SettingsService:
     service: SettingsService = request.app.state.company_settings
     return service
@@ -43,6 +47,6 @@ def read_settings(service: ServiceDep) -> CompanyOut:
 
 
 @router.patch("", dependencies=[Depends(require_csrf)])
-def update_settings(data: SettingsUpdateIn, service: ServiceDep) -> CompanyOut:
-    company = service.update(data.name, data.timezone)
-    return CompanyOut.model_validate(company, from_attributes=True)
+def update_settings(data: SettingsUpdateIn, service: ServiceDep) -> CompanySavedOut:
+    company, affected = service.update(data.name, data.timezone)
+    return CompanySavedOut(name=company.name, timezone=company.timezone, affected=affected)

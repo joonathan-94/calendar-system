@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 
 import type { Booking, CalendarField, Me, Slot } from '../../shared/api/client'
@@ -7,8 +7,10 @@ import { texts } from '../../shared/i18n/es'
 import { Button, Card, Field, QueryStatus, RequestError } from '../../shared/ui/controls'
 import { resourceLabel, useCalendars, useFields, useResources } from '../catalog/catalog'
 import { SlotFinder, startSearch } from '../slots/SlotFinder'
+import { Attention, ConfirmStep, type FinalStep } from './Attention'
 import { BookingFields } from './BookingFields'
 import { History } from './History'
+import { Share } from './Share'
 import { StatusLabel } from './StatusLabel'
 import {
   isOutdated,
@@ -20,13 +22,25 @@ import {
 } from './bookings'
 
 const t = texts.bookings
-type Mode = 'view' | 'move' | 'edit' | 'cancel'
+type Mode = 'view' | 'move' | 'edit' | 'cancel' | FinalStep
 type Action = ReturnType<typeof useBookingAction>
 
 const when = ({ start_at, end_at, timezone }: Pick<Slot, 'start_at' | 'end_at' | 'timezone'>) =>
   `${formatDay(start_at.slice(0, 10))}, ${formatTimes(start_at, end_at, timezone)}`
 const place = ({ resource_name, resource_location }: Booking) =>
   resourceLabel({ name: resource_name, location: resource_location })
+
+/** Solo empresa, asunto, recurso y horario: nunca los datos del formulario (docs/04 §6). */
+function confirmation(me: Me, booking: Booking): string {
+  const zone =
+    booking.timezone === me.company.timezone ? '' : ` (${texts.slots.timezone(booking.timezone)})`
+  return [
+    texts.share.heading(me.company.name),
+    booking.subject,
+    when(booking) + zone,
+    place(booking),
+  ].join('\n')
+}
 
 function answer({ type, options }: CalendarField, value: unknown): string {
   if (type === 'boolean') return value === true ? t.yes : t.no
@@ -235,12 +249,24 @@ function Cancel({
   )
 }
 
-function Details({ me, booking, seenAt }: { me: Me; booking: Booking; seenAt: number }) {
+function Details({
+  me,
+  booking,
+  seenAt,
+  mode,
+  setMode,
+}: {
+  me: Me
+  booking: Booking
+  seenAt: number
+  mode: Mode
+  setMode: (mode: Mode) => void
+}) {
   const navigate = useNavigate()
   const { state } = useLocation() as { state: { created?: boolean } | null }
   const action = useBookingAction(me, booking)
   const fields = useFields(booking.calendar_id)
-  const [mode, setMode] = useState<Mode>('view')
+  const notice = useRef<HTMLParagraphElement>(null)
   const [done, setDone] = useState(state?.created ? t.created : '')
 
   const confirmed = booking.status === 'confirmed'
@@ -251,14 +277,15 @@ function Details({ me, booking, seenAt }: { me: Me; booking: Booking; seenAt: nu
     setDone('')
     setMode(next)
   }
+  const finish = (message: string) => {
+    setMode('view')
+    setDone(message)
+  }
   const forms = {
     action,
     booking,
     onClose: () => open('view'),
-    onDone: () => {
-      setMode('view')
-      setDone(texts.common.saved)
-    },
+    onDone: () => finish(texts.common.saved),
   }
 
   // Si la reserva cambió entretanto, se muestra como está ahora junto con el aviso.
@@ -266,10 +293,19 @@ function Details({ me, booking, seenAt }: { me: Me; booking: Booking; seenAt: nu
     if (mode === 'move') return <Move me={me} {...forms} />
     if (mode === 'edit' && fields.data) return <Edit {...forms} fields={fields.data} />
     if (mode === 'cancel') return <Cancel {...forms} exception={closed} />
+    if (mode === 'complete' || mode === 'no-show') {
+      return <ConfirmStep {...forms} onDone={finish} step={mode} when={when(booking)} />
+    }
   }
 
+  const started = booking.service_started_at !== null
+  const canMove = confirmed && !started && (!closed || canOverride)
+  const stamp = (label: string, instant: string | null): [string, string][] =>
+    instant ? [[label, formatInstant(instant, booking.timezone)]] : []
   const facts: [string, ReactNode][] = [
-    [t.status, <StatusLabel key="status" status={booking.status} />],
+    [t.status, <StatusLabel key="status" booking={booking} />],
+    ...stamp(texts.attention.arrivedAt, booking.arrived_at),
+    ...stamp(texts.attention.startedAt, booking.service_started_at),
     [texts.slots.calendar, booking.calendar_name],
     [texts.slots.resource, place(booking)],
     ...(fields.data ?? [])
@@ -284,16 +320,28 @@ function Details({ me, booking, seenAt }: { me: Me; booking: Booking; seenAt: nu
     <div className="space-y-4">
       <Card title={booking.subject} focusTitle>
         <div className="space-y-4">
-          <p role="status" className="text-ok">
+          <p role="status" ref={notice} tabIndex={-1} className="text-ok outline-none">
             {done}
           </p>
-          {isOutdated(action.error) && <RequestError error={action.error} />}
+          <RequestError error={action.error} />
           <div>
             <p className="text-lg font-medium">{when(booking)}</p>
             {booking.timezone !== me.company.timezone && (
               <p className="text-muted text-sm">{texts.slots.timezone(booking.timezone)}</p>
             )}
           </div>
+          <Attention
+            steps={booking.steps}
+            action={action}
+            onConfirm={open}
+            // Tras un conflicto pudo quedar abierta una edición que ya no se muestra.
+            onStart={() => open('view')}
+            onDone={(message, step) => {
+              setDone(message)
+              // Al deshacer puede desaparecer el botón que tenía el foco.
+              if (step === 'undo-step') notice.current?.focus()
+            }}
+          />
           <dl className="space-y-3">
             {facts.map(([label, value]) => (
               <div key={label}>
@@ -305,23 +353,30 @@ function Details({ me, booking, seenAt }: { me: Me; booking: Booking; seenAt: nu
           <QueryStatus query={fields} />
           {confirmed && (
             <p className="text-muted text-sm">
-              {!closed
-                ? t.until(formatInstant(booking.change_closes_at, booking.timezone))
-                : canOverride
-                  ? t.exceptionHint
-                  : t.closed}
+              {started
+                ? texts.attention.locked
+                : !closed
+                  ? t.until(formatInstant(booking.change_closes_at, booking.timezone))
+                  : canOverride
+                    ? t.exceptionHint
+                    : t.closed}
             </p>
           )}
           <Actions>
-            {confirmed && (!closed || canOverride) && (
-              <Button onClick={() => open('move')}>{t.move}</Button>
+            {canMove && (
+              <Button
+                variant={booking.steps.length > 0 ? 'secondary' : 'primary'}
+                onClick={() => open('move')}
+              >
+                {t.move}
+              </Button>
             )}
             {confirmed && (
               <Button variant="secondary" onClick={() => open('edit')}>
                 {t.edit}
               </Button>
             )}
-            {confirmed && (!closed || canOverride) && (
+            {canMove && (
               <Button variant="secondary" onClick={() => open('cancel')}>
                 {t.cancel}
               </Button>
@@ -332,20 +387,34 @@ function Details({ me, booking, seenAt }: { me: Me; booking: Booking; seenAt: nu
           </Actions>
         </div>
       </Card>
+      {confirmed && <Share bookingId={booking.id} text={confirmation(me, booking)} />}
       {me.permissions.includes('bookings.history') && <History me={me} booking={booking} />}
     </div>
   )
 }
 
-export function BookingPage({ me }: { me: Me }) {
-  const { id = '' } = useParams()
-  const booking = useBooking(id)
+function LoadedBooking({ me, id }: { me: Me; id: string }) {
+  const [mode, setMode] = useState<Mode>('view')
+  const booking = useBooking(id, mode === 'view')
   if (booking.data) {
-    return <Details key={id} me={me} booking={booking.data} seenAt={booking.dataUpdatedAt} />
+    return (
+      <Details
+        me={me}
+        booking={booking.data}
+        seenAt={booking.dataUpdatedAt}
+        mode={mode}
+        setMode={setMode}
+      />
+    )
   }
   return (
     <Card title={t.one}>
       <QueryStatus query={booking} />
     </Card>
   )
+}
+
+export function BookingPage({ me }: { me: Me }) {
+  const { id = '' } = useParams()
+  return <LoadedBooking key={id} me={me} id={id} />
 }

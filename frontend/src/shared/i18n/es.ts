@@ -345,11 +345,69 @@ export const texts = {
       rescheduled: 'Cambió de horario',
       updated: 'Datos editados',
       cancelled: 'Cancelada',
+      arrived: 'Llegó',
+      started: 'Comenzó la atención',
+      step_undone: 'Se deshizo un paso',
+      completed: 'Completada',
+      no_show: 'Inasistencia',
     },
     before: (value: string) => `Antes: ${value}`,
     formChanged: 'Cambiaron datos del formulario.',
     withReason: (reason: string) => `Motivo: ${reason}`,
     exception: 'Hecho fuera de plazo, como excepción.',
+  },
+  attention: {
+    title: 'Atención',
+    steps: {
+      arrive: 'Llegó',
+      start: 'Iniciar atención',
+      complete: 'Terminar',
+      'no-show': 'No asistió',
+      'undo-step': 'Deshacer',
+    },
+    done: {
+      arrive: 'Llegada registrada.',
+      start: 'Atención iniciada.',
+      complete: 'Reserva completada.',
+      'no-show': 'Inasistencia registrada.',
+      'undo-step': 'Se deshizo el último paso.',
+    },
+    confirm: {
+      complete: 'La reserva quedará completada. Esta acción no se puede deshacer.',
+      'no-show': 'Quedará registrado que no asistió. Esta acción no se puede deshacer.',
+    },
+    confirmSubmit: { complete: 'Sí, terminar', 'no-show': 'Sí, no asistió' },
+    arrived: 'Llegó',
+    inService: 'En atención',
+    arrivedAt: 'Hora de llegada',
+    startedAt: 'Inicio de la atención',
+    locked: 'La atención ya comenzó: no se puede cambiar de horario ni cancelar.',
+    arrivalRemoved: 'Se quitó la llegada.',
+    startRemoved: 'Se quitó el inicio de la atención.',
+  },
+  share: {
+    title: 'Confirmación',
+    hint: 'El sistema no envía mensajes. Copie el texto para enviarlo usted, o guarde la reserva en su calendario. Es una copia: si la reserva cambia, repítalo.',
+    copy: 'Copiar confirmación',
+    file: 'Agregar a mi calendario',
+    copied: 'Confirmación copiada.',
+    failed: 'No se pudo copiar. Seleccione el texto y cópielo manualmente.',
+    heading: (company: string) => `Reserva confirmada en ${company}`,
+  },
+  affected: {
+    title: 'Reservas afectadas',
+    intro:
+      'Siguen confirmadas, pero quedaron fuera del horario o dentro de un bloqueo. Avise a cada persona y cambie el horario o cancele.',
+    empty: 'No hay reservas afectadas.',
+    review: 'Revisar reservas afectadas',
+    caused: (count: number) =>
+      count === 1
+        ? 'Este cambio dejó 1 reserva confirmada sin atención. No se canceló.'
+        : `Este cambio dejó ${count} reservas confirmadas sin atención. No se cancelaron.`,
+    pending: (count: number) =>
+      count === 1
+        ? 'Hay 1 reserva confirmada en un horario sin atención.'
+        : `Hay ${count} reservas confirmadas en horarios sin atención.`,
   },
   users: {
     title: 'Usuarios',
@@ -426,7 +484,8 @@ const errors: Record<string, string> = {
   BOOKING_OUT_OF_RANGE: 'Ese horario está fuera del plazo para reservar. Elija otro.',
   BOOKING_VERSION_CONFLICT:
     'Otra persona cambió esta reserva. Ya se muestran los datos actuales: revíselos antes de repetir su cambio.',
-  BOOKING_INVALID_TRANSITION: 'La reserva ya no está confirmada, por lo que no se puede cambiar.',
+  BOOKING_INVALID_TRANSITION:
+    'La reserva ya no permite esa acción. Se muestran los datos actuales.',
   BOOKING_CHANGE_WINDOW_CLOSED:
     'Venció el plazo para cambiar el horario o cancelar. Si lo necesita, pídalo a un supervisor.',
   CONCURRENCY_CONFLICT: 'Otra operación ocurrió al mismo tiempo. Inténtelo de nuevo.',

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import type { Me, Resource, WeeklyWindow } from '../../shared/api/client'
 import { texts } from '../../shared/i18n/es'
 import { Button, Card, ErrorMessage, QueryStatus, RequestError } from '../../shared/ui/controls'
+import { AffectedNotice } from '../bookings/AffectedNotice'
 import { resourceLabel, useAvailability, useSaveAvailability } from './catalog'
 import {
   copyMonday,
@@ -128,6 +129,9 @@ function WeekForm({
       <p role="status" className="text-ok">
         {save.isSuccess ? texts.common.saved : ''}
       </p>
+      <AffectedNotice
+        message={!!save.data?.affected && texts.affected.caused(save.data.affected)}
+      />
       <div className="flex flex-wrap gap-3">
         <Button type="submit" aria-disabled={save.isPending}>
           {save.isPending ? texts.common.saving : t.save}

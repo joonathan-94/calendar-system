@@ -696,7 +696,9 @@ describe('catálogo', () => {
     })
 
     it('bloquea una franja de algunos recursos', async () => {
-      record('POST /api/v1/availability-blocks', () => Response.json({}, { status: 201 }))
+      record('POST /api/v1/availability-blocks', () =>
+        Response.json({ affected: 2 }, { status: 201 }),
+      )
       renderApp('/admin/bloqueos')
       await userEvent.click(await screen.findByRole('button', { name: t.create }))
       await userEvent.click(screen.getByLabelText(t.some))
@@ -729,6 +731,11 @@ describe('catálogo', () => {
         end_minute: 1440,
         reason: null,
       })
+      expect(screen.getByText(texts.affected.caused(2))).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: texts.affected.review })).toHaveAttribute(
+        'href',
+        '/reservas/afectadas',
+      )
     })
 
     it('quita un bloqueo después de confirmar', async () => {
@@ -785,6 +792,9 @@ describe('catálogo', () => {
       version: 3,
       extra_data: { bultos: 4 },
       requested_by: 'Ana Ficticia',
+      arrived_at: null,
+      service_started_at: null,
+      steps: [],
       change_closes_at: '2090-05-10T09:00:00-04:00',
     }
     let asked: URLSearchParams[]
@@ -873,6 +883,126 @@ describe('catálogo', () => {
       expect(await screen.findByText(t.statuses.cancelled)).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: t.edit })).not.toBeInTheDocument()
       expect(sent[0]![1]).toEqual({ version: 3, reason: 'Viaje' })
+    })
+
+    describe('atención', () => {
+      const a = texts.attention
+      const arrived = { ...booking, arrived_at: '2090-05-11T08:55:00-04:00' }
+
+      it('avanza con la versión vigente y deshace', async () => {
+        const saved: Booking[] = [
+          { ...arrived, version: 4, steps: ['start', 'undo-step'] },
+          { ...booking, version: 5, steps: ['arrive', 'start'] },
+        ]
+        const reply = () => {
+          const next = saved.shift()!
+          routes[`GET ${url}`] = () => Response.json(next)
+          return Response.json(next)
+        }
+        routes[`GET ${url}`] = () => Response.json({ ...booking, steps: ['arrive', 'start'] })
+        record(`POST ${url}/arrive`, reply)
+        record(`POST ${url}/undo-step`, reply)
+        renderApp(`/reservas/${booking.id}`)
+
+        // Un doble clic registra un solo paso.
+        await userEvent.dblClick(await screen.findByRole('button', { name: a.steps.arrive }))
+        expect(await screen.findByText(a.done.arrive)).toBeInTheDocument()
+        expect(screen.getByText(a.arrivedAt)).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: a.steps.start })).toHaveFocus()
+        await userEvent.click(screen.getByRole('button', { name: a.steps['undo-step'] }))
+        expect(await screen.findByText(a.done['undo-step'])).toHaveFocus()
+        expect(await screen.findByRole('button', { name: a.steps.arrive })).toBeInTheDocument()
+        expect(sent.map(([, body]) => body)).toEqual([{ version: 3 }, { version: 4 }])
+      })
+
+      it('pide confirmación para terminar y no deja mover una atención en curso', async () => {
+        routes[`GET ${url}`] = () =>
+          Response.json({
+            ...arrived,
+            service_started_at: '2090-05-11T09:00:00-04:00',
+            steps: ['complete', 'undo-step'],
+          })
+        record(`POST ${url}/complete`, () => {
+          routes[`GET ${url}`] = () =>
+            Response.json({ ...booking, status: 'completed', version: 4 })
+          return routes[`GET ${url}`]!()
+        })
+        renderApp(`/reservas/${booking.id}`)
+
+        expect(await screen.findByText(a.locked)).toBeInTheDocument()
+        expect(screen.getByText(a.inService)).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: t.move })).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: t.cancel })).not.toBeInTheDocument()
+        await userEvent.click(screen.getByRole('button', { name: a.steps.complete }))
+        expect(sent).toEqual([])
+        await userEvent.click(screen.getByRole('button', { name: a.confirmSubmit.complete }))
+        expect(await screen.findByText(a.done.complete)).toBeInTheDocument()
+        expect(screen.getByText(t.statuses.completed)).toBeInTheDocument()
+        expect(screen.queryByText(texts.share.title)).not.toBeInTheDocument()
+      })
+
+      it('avisa si otra persona registró antes el paso', async () => {
+        routes[`GET ${url}`] = () => Response.json({ ...booking, steps: ['arrive', 'start'] })
+        record(`POST ${url}/arrive`, () => {
+          routes[`GET ${url}`] = () =>
+            Response.json({ ...arrived, version: 4, steps: ['start', 'undo-step'] })
+          return problem(409, 'BOOKING_VERSION_CONFLICT')
+        })
+        renderApp(`/reservas/${booking.id}`)
+        await userEvent.click(await screen.findByRole('button', { name: a.steps.arrive }))
+        expect(await screen.findByRole('alert')).toHaveTextContent('Otra persona cambió')
+        expect(await screen.findByText(a.arrivedAt)).toBeInTheDocument()
+      })
+
+      it('tras un conflicto al editar, un paso no reabre la edición', async () => {
+        routes[`GET ${url}`] = () => Response.json({ ...booking, steps: ['arrive', 'start'] })
+        record(`PATCH ${url}`, () => problem(409, 'BOOKING_VERSION_CONFLICT'))
+        record(`POST ${url}/arrive`, () => {
+          routes[`GET ${url}`] = () =>
+            Response.json({ ...arrived, version: 4, steps: ['start', 'undo-step'] })
+          return routes[`GET ${url}`]!()
+        })
+        renderApp(`/reservas/${booking.id}`)
+        await userEvent.click(await screen.findByRole('button', { name: t.edit }))
+        await userEvent.click(await screen.findByRole('button', { name: texts.common.save }))
+        await userEvent.click(await screen.findByRole('button', { name: a.steps.arrive }))
+        expect(await screen.findByText(a.done.arrive)).toBeInTheDocument()
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: texts.common.save })).not.toBeInTheDocument()
+      })
+    })
+
+    it('copia la confirmación sin los datos del formulario', async () => {
+      routes[`GET ${url}`] = () => Response.json({ ...booking, resource_location: 'Sede Sur' })
+      const user = userEvent.setup()
+      renderApp(`/reservas/${booking.id}`)
+      await user.click(await screen.findByRole('button', { name: texts.share.copy }))
+      expect(await screen.findByText(texts.share.copied)).toBeInTheDocument()
+      expect(await navigator.clipboard.readText()).toMatch(
+        /^Reserva confirmada en Empresa Ficticia\nLuna\n.*11 de mayo de 2090, 09:00 – 09:30\nBox 1 · Sede Sur$/,
+      )
+      expect(screen.getByRole('link', { name: texts.share.file })).toHaveAttribute(
+        'href',
+        `${url}/calendar.ics`,
+      )
+
+      vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('sin permiso'))
+      await user.click(screen.getByRole('button', { name: texts.share.copy }))
+      expect(await screen.findByText(texts.share.failed)).toBeInTheDocument()
+      expect(screen.getByText(/^Reserva confirmada en/)).toBeInTheDocument()
+    })
+
+    it('reúne las reservas afectadas', async () => {
+      permissions = [...permissions, 'bookings.read_all']
+      const path = 'GET /api/v1/bookings/affected?limit=50&offset=0'
+      routes[path] = () => Response.json({ items: [booking], total: 1 })
+      renderApp('/reservas')
+      expect(await screen.findByText(texts.affected.pending(1))).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('link', { name: texts.affected.review }))
+      expect(await screen.findByRole('link', { name: 'Luna' })).toBeInTheDocument()
+      // La ayuda es la de esta pantalla, no la de una reserva.
+      await userEvent.click(screen.getByRole('button', { name: texts.help.title }))
+      expect(screen.getByText('Reservas afectadas por un cambio')).toBeInTheDocument()
     })
 
     it.each([

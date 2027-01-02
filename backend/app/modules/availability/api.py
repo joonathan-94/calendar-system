@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, model_validator
 from app.modules.availability.application import AvailabilityService
 from app.modules.availability.domain import WeeklyWindow
 from app.modules.availability.infrastructure import AvailabilityRule
-from app.modules.identity.api import StrictModel, require, require_csrf
+from app.modules.identity.api import AffectedOut, StrictModel, require, require_csrf
 from app.modules.identity.domain import Permission
 
 router = APIRouter(prefix="/resources/{resource_id}/availability", tags=["availability"])
@@ -42,6 +42,10 @@ class AvailabilityOut(BaseModel):
     windows: list[WindowOut]
 
 
+class AvailabilitySavedOut(AvailabilityOut, AffectedOut):
+    pass
+
+
 def get_availability(request: Request) -> AvailabilityService:
     service: AvailabilityService = request.app.state.availability
     return service
@@ -50,15 +54,13 @@ def get_availability(request: Request) -> AvailabilityService:
 ServiceDep = Annotated[AvailabilityService, Depends(get_availability)]
 
 
-def _output(rules: Sequence[AvailabilityRule]) -> AvailabilityOut:
-    return AvailabilityOut(
-        windows=[WindowOut.model_validate(rule, from_attributes=True) for rule in rules]
-    )
+def _windows(rules: Sequence[AvailabilityRule]) -> list[WindowOut]:
+    return [WindowOut.model_validate(rule, from_attributes=True) for rule in rules]
 
 
 @router.get("", dependencies=[Depends(require(Permission.CATALOG_READ))])
 def read_availability(resource_id: uuid.UUID, service: ServiceDep) -> AvailabilityOut:
-    return _output(service.get(resource_id))
+    return AvailabilityOut(windows=_windows(service.get(resource_id)))
 
 
 @router.put(
@@ -66,6 +68,7 @@ def read_availability(resource_id: uuid.UUID, service: ServiceDep) -> Availabili
 )
 def replace_availability(
     resource_id: uuid.UUID, data: AvailabilityIn, service: ServiceDep
-) -> AvailabilityOut:
+) -> AvailabilitySavedOut:
     windows = [WeeklyWindow(**window.model_dump()) for window in data.windows]
-    return _output(service.replace(resource_id, windows))
+    rules, affected = service.replace(resource_id, windows)
+    return AvailabilitySavedOut(windows=_windows(rules), affected=affected)

@@ -5,18 +5,22 @@ import { errorText, texts } from '../i18n/es'
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
+const buttonLook = (variant: 'primary' | 'secondary') =>
+  `min-h-11 rounded-lg px-4 font-medium ${variant === 'primary' ? 'bg-accent text-on-accent' : 'border border-control bg-surface'} ${focus}`
+
 export function Button({
   variant = 'primary',
   ...props
 }: ComponentProps<'button'> & { variant?: 'primary' | 'secondary' }) {
-  const look =
-    variant === 'primary' ? 'bg-accent text-on-accent' : 'border border-control bg-surface'
+  return <button type="button" {...props} className={buttonLook(variant)} />
+}
+
+/** Descarga un archivo del servidor, con aspecto de botón secundario. */
+export function DownloadLink({ href, children }: { href: string; children: string }) {
   return (
-    <button
-      type="button"
-      {...props}
-      className={`min-h-11 rounded-lg px-4 font-medium ${look} ${focus}`}
-    />
+    <a href={href} download className={`inline-flex items-center ${buttonLook('secondary')}`}>
+      {children}
+    </a>
   )
 }
 

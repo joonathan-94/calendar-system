@@ -7,8 +7,9 @@ from datetime import date
 
 from sqlalchemy import func, select
 
-from app.core.database import SessionFactory
+from app.core.database import Clock, SessionFactory
 from app.core.errors import AppError
+from app.modules.availability.affected import count_newly_affected
 from app.modules.availability.infrastructure import AvailabilityBlock
 from app.modules.availability.slots import BlockedDays
 from app.modules.catalog.infrastructure import Resource
@@ -17,6 +18,7 @@ from app.modules.catalog.infrastructure import Resource
 @dataclass(frozen=True)
 class BlockService:
     sessions: SessionFactory
+    clock: Clock
 
     def list(
         self, first: date | None, last: date | None, limit: int, offset: int
@@ -38,8 +40,11 @@ class BlockService:
         reason: str | None,
         resource_ids: Set[uuid.UUID] | None,
         created_by: uuid.UUID,
-    ) -> Sequence[AvailabilityBlock]:
-        """Un bloqueo por recurso, o uno solo para toda la empresa. Todo o nada."""
+    ) -> tuple[Sequence[AvailabilityBlock], int]:
+        """Un bloqueo por recurso, o uno solo para toda la empresa. Todo o nada.
+
+        También devuelve cuántas reservas confirmadas dejó fuera (DR-36).
+        """
         with self.sessions.begin() as db:
             # Orden fijo: una reserva no se valida contra un bloqueo a medio crear (docs/07 §3).
             query = select(Resource.id).order_by(Resource.id).with_for_update()
@@ -58,8 +63,8 @@ class BlockService:
                 )
                 for target in targets
             ]
-            db.add_all(items)
-            return items
+            affected = count_newly_affected(db, self.clock(), locked, lambda: db.add_all(items))
+            return items, affected
 
     def delete(self, block_id: uuid.UUID) -> None:
         with self.sessions.begin() as db:

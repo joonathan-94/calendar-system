@@ -1,4 +1,4 @@
-"""Crear, cambiar y cancelar reservas (RF-11, RF-13, RF-14, RF-16)."""
+"""Crear, cambiar, atender y cerrar reservas (RF-11, RF-13 a RF-16, RF-24)."""
 
 import uuid
 from collections.abc import Mapping, Sequence
@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.core.database import Clock, SessionFactory, run_transaction
 from app.core.errors import AppError
+from app.modules.availability.affected import affected_bookings
 from app.modules.availability.slot_search import require_slot
 from app.modules.availability.slots import limit_instant
 from app.modules.bookings.domain import (
@@ -20,6 +21,9 @@ from app.modules.bookings.domain import (
     FieldValue,
     FormField,
     InvalidForm,
+    Progress,
+    Step,
+    available_steps,
     change_closes_at,
     validate_form,
 )
@@ -92,6 +96,14 @@ class BookingService:
             page = query.order_by(Booking.start_at, Booking.id)
             return db.scalars(page.limit(search.limit).offset(search.offset)).all(), total
 
+    def affected(self, actor: Actor, limit: int, offset: int) -> tuple[Sequence[Booking], int]:
+        """Próximas confirmadas que quedaron fuera de disponibilidad: hay que moverlas (DR-36)."""
+        with self.sessions() as db:
+            ids = affected_bookings(db, self.clock())
+            query = visible_bookings(actor).where(Booking.id.in_(ids))
+            page = query.order_by(Booking.start_at, Booking.id).limit(limit).offset(offset)
+            return db.scalars(page).all(), len(ids)
+
     def get(self, actor: Actor, booking_id: uuid.UUID) -> Booking:
         with self.sessions() as db:
             return get_visible(db, booking_id, actor)
@@ -152,6 +164,8 @@ class BookingService:
                 booking.blocks,
                 booking.resource_id,
             )
+            if moved:
+                _require_not_started(booking)
             outside = moved and _outside_window(booking, calendar, actor, now)
             if moved:
                 require_slot(
@@ -163,6 +177,9 @@ class BookingService:
                     "blocks": booking.blocks,
                     "resource_id": str(booking.resource_id),
                 }
+                if booking.arrived_at is not None:
+                    previous["arrived_at"] = booking.arrived_at.astimezone(UTC).isoformat()
+                    booking.arrived_at = None
                 booking.resource_id = wanted
                 _place(booking, calendar, start, blocks)
             if changes.subject is not None and changes.subject != booking.subject:
@@ -189,6 +206,7 @@ class BookingService:
         def work(db: Session) -> Booking:
             now = self.clock()
             booking = _require_current(get_visible(db, booking_id, actor, lock=True), version)
+            _require_not_started(booking)
             outside = _outside_window(booking, booking.calendar, actor, now)
             booking.status = BookingStatus.CANCELLED
             booking.version += 1
@@ -206,6 +224,68 @@ class BookingService:
 
         return run_transaction(self.sessions, work)
 
+    def steps(self, actor: Actor, booking: Booking, company_timezone: str) -> Sequence[Step]:
+        """Lo que la persona puede registrar ahora sobre la reserva."""
+        confirmed = booking.status == BookingStatus.CONFIRMED
+        if not confirmed or not actor.can(Permission.BOOKINGS_CLOSE):
+            return []
+        calendar = booking.calendar
+        progress = Progress(
+            booking.start_at,
+            booking.arrived_at,
+            booking.service_started_at,
+            calendar.day_flow_enabled,
+            calendar.allow_no_show,
+        )
+        timezone = ZoneInfo(booking.resource.timezone or company_timezone)
+        return available_steps(progress, self.clock(), timezone)
+
+    def register(self, actor: Actor, booking_id: uuid.UUID, version: int, step: Step) -> Booking:
+        """Llegada, inicio, término o inasistencia, y deshacer el último avance (DR-21, DR-45)."""
+
+        def work(db: Session) -> Booking:
+            now = self.clock()
+            booking = _require_current(get_visible(db, booking_id, actor, lock=True), version)
+            if step not in self.steps(actor, booking, db.get_one(CompanySettings, 1).timezone):
+                raise AppError(409, "BOOKING_INVALID_TRANSITION", "Ese paso no corresponde ahora")
+            before = (booking.arrived_at, booking.service_started_at, booking.status)
+            event = _advance(booking, step, now)
+            after = (booking.arrived_at, booking.service_started_at, booking.status)
+            names = ("arrived_at", "service_started_at", "status")
+            previous = {
+                name: old.astimezone(UTC).isoformat() if isinstance(old, datetime) else old
+                for name, old, new in zip(names, before, after, strict=True)
+                if old != new
+            }
+            booking.version += 1
+            _record(db, booking, actor, event, now, previous)
+            return booking
+
+        return run_transaction(self.sessions, work)
+
+
+def _advance(booking: Booking, step: Step, now: datetime) -> EventType:
+    match step:
+        case Step.ARRIVE:
+            booking.arrived_at = now
+            return EventType.ARRIVED
+        case Step.START:
+            booking.arrived_at = booking.arrived_at or now
+            booking.service_started_at = now
+            return EventType.STARTED
+        case Step.COMPLETE:
+            booking.status = BookingStatus.COMPLETED
+            return EventType.COMPLETED
+        case Step.NO_SHOW:
+            booking.status = BookingStatus.NO_SHOW
+            return EventType.NO_SHOW
+        case Step.UNDO:
+            # Un inicio que también registró la llegada se deshace completo.
+            if booking.service_started_at in (None, booking.arrived_at):
+                booking.arrived_at = None
+            booking.service_started_at = None
+            return EventType.STEP_UNDONE
+
 
 def _share[T: (Calendar, Resource)](db: Session, model: type[T], item_id: uuid.UUID) -> T:
     """Impide que cambie la configuración mientras se valida; otras reservas no esperan."""
@@ -221,6 +301,12 @@ def _require_current(booking: Booking, version: int) -> Booking:
     if booking.status != BookingStatus.CONFIRMED:
         raise AppError(409, "BOOKING_INVALID_TRANSITION", "La reserva ya no está confirmada")
     return booking
+
+
+def _require_not_started(booking: Booking) -> None:
+    """Con la atención iniciada no se mueve ni se cancela (DR-45)."""
+    if booking.service_started_at is not None:
+        raise AppError(409, "BOOKING_INVALID_TRANSITION", "La atención ya comenzó")
 
 
 def _outside_window(booking: Booking, calendar: Calendar, actor: Actor, now: datetime) -> bool:

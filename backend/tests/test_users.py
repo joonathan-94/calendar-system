@@ -176,7 +176,10 @@ def test_company_settings(admin: TestClient) -> None:
     url = "/api/v1/settings"
     expected = {"name": "Nuevo Nombre", "timezone": "America/Punta_Arenas"}
 
-    assert admin.patch(url, json={**expected, "name": " Nuevo Nombre "}).json() == expected
+    assert admin.patch(url, json={**expected, "name": " Nuevo Nombre "}).json() == {
+        **expected,
+        "affected": 0,
+    }
     assert admin.get(url).json() == expected
     assert me(admin).json()["company"] == expected
     for invalid in ({"timezone": "Marte/Base"}, {"name": " "}, {"id": 2}):

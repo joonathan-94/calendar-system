@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import AwareDatetime, BaseModel, Field, StringConstraints
 
 from app.modules.availability.slots_api import Day
@@ -13,7 +13,14 @@ from app.modules.bookings.application import (
     BookingService,
     NewBooking,
 )
-from app.modules.bookings.domain import BookingStatus, EventType, FieldValue, change_closes_at
+from app.modules.bookings.calendar_file import CalendarEntry, build_ics
+from app.modules.bookings.domain import (
+    BookingStatus,
+    EventType,
+    FieldValue,
+    Step,
+    change_closes_at,
+)
 from app.modules.bookings.infrastructure import Booking
 from app.modules.identity.api import SessionDep, StrictModel, actor_of, require, require_csrf
 from app.modules.identity.domain import Actor, Permission
@@ -67,8 +74,11 @@ class BookingChangesIn(StrictModel):
     extra_data: Form | None = None
 
 
-class CancelIn(StrictModel):
+class StepIn(StrictModel):
     version: Version
+
+
+class CancelIn(StepIn):
     reason: Reason | None = None
 
 
@@ -92,6 +102,9 @@ class BookingOut(BaseModel):
     version: int
     extra_data: dict[str, FieldValue]
     requested_by: str
+    arrived_at: datetime | None
+    service_started_at: datetime | None
+    steps: list[Step] = Field(description="Lo que la persona puede registrar ahora (DR-45)")
     change_closes_at: datetime = Field(
         description="Después, solo cambia o cancela quien tiene `bookings.override_window`"
     )
@@ -128,10 +141,11 @@ BookingsDep = Annotated[BookingService, Depends(get_bookings)]
 ActorDep = Annotated[Actor, Depends(get_actor)]
 
 
-def _output(booking: Booking, session: SessionDep) -> BookingOut:
+def _output(booking: Booking, session: SessionDep, service: BookingService) -> BookingOut:
     calendar, resource = booking.calendar, booking.resource
     timezone = resource.timezone or session.company.timezone
     zone = ZoneInfo(timezone)
+    arrived, started = booking.arrived_at, booking.service_started_at
     return BookingOut(
         id=booking.id,
         calendar_id=calendar.id,
@@ -150,6 +164,9 @@ def _output(booking: Booking, session: SessionDep) -> BookingOut:
         version=booking.version,
         extra_data=booking.extra_data,
         requested_by=booking.requested_by.full_name,
+        arrived_at=arrived and arrived.astimezone(zone),
+        service_started_at=started and started.astimezone(zone),
+        steps=list(service.steps(actor_of(session), booking, session.company.timezone)),
         change_closes_at=change_closes_at(
             booking.start_at, calendar.change_window_minutes
         ).astimezone(zone),
@@ -168,7 +185,20 @@ def list_bookings(
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> BookingListOut:
     items, total = service.list(actor, BookingFilter(first, last, status, limit, offset))
-    return BookingListOut(items=[_output(item, session) for item in items], total=total)
+    return BookingListOut(items=[_output(item, session, service) for item in items], total=total)
+
+
+@router.get("/affected", dependencies=[Depends(require(Permission.BOOKINGS_READ_ALL))])
+def list_affected(
+    service: BookingsDep,
+    actor: ActorDep,
+    session: SessionDep,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> BookingListOut:
+    """Próximas confirmadas que quedaron fuera del horario o en un bloqueo (DR-36)."""
+    items, total = service.affected(actor, limit, offset)
+    return BookingListOut(items=[_output(item, session, service) for item in items], total=total)
 
 
 @router.post(
@@ -179,14 +209,14 @@ def list_bookings(
 def create_booking(
     data: BookingIn, service: BookingsDep, actor: ActorDep, session: SessionDep
 ) -> BookingOut:
-    return _output(service.create(actor, NewBooking(**data.model_dump())), session)
+    return _output(service.create(actor, NewBooking(**data.model_dump())), session, service)
 
 
 @router.get("/{booking_id}")
 def read_booking(
     booking_id: uuid.UUID, service: BookingsDep, actor: ActorDep, session: SessionDep
 ) -> BookingOut:
-    return _output(service.get(actor, booking_id), session)
+    return _output(service.get(actor, booking_id), session, service)
 
 
 @router.patch("/{booking_id}", dependencies=CHANGE)
@@ -198,7 +228,7 @@ def change_booking(
     session: SessionDep,
 ) -> BookingOut:
     changes = BookingChanges(**data.model_dump())
-    return _output(service.change(actor, booking_id, changes), session)
+    return _output(service.change(actor, booking_id, changes), session, service)
 
 
 @router.post("/{booking_id}/cancel", dependencies=CHANGE)
@@ -210,7 +240,7 @@ def cancel_booking(
     session: SessionDep,
 ) -> BookingOut:
     booking = service.cancel(actor, booking_id, data.version, data.reason or None)
-    return _output(booking, session)
+    return _output(booking, session, service)
 
 
 @router.get("/{booking_id}/events", dependencies=[Depends(require(Permission.BOOKINGS_HISTORY))])
@@ -228,3 +258,47 @@ def list_events(booking_id: uuid.UUID, service: BookingsDep, actor: ActorDep) ->
             for event in service.events(actor, booking_id)
         ]
     )
+
+
+@router.get(
+    "/{booking_id}/calendar.ics",
+    response_class=Response,
+    responses={200: {"content": {"text/calendar": {}}}},
+)
+def download_calendar_file(
+    booking_id: uuid.UUID, service: BookingsDep, actor: ActorDep, session: SessionDep
+) -> Response:
+    booking = service.get(actor, booking_id)
+    resource = booking.resource
+    entry = CalendarEntry(
+        id=booking.id,
+        version=booking.version,
+        company=session.company.name,
+        subject=booking.subject,
+        place=" · ".join(filter(None, (resource.name, resource.location))),
+        start_at=booking.start_at,
+        end_at=booking.end_at,
+        cancelled=booking.status == BookingStatus.CANCELLED,
+    )
+    return Response(
+        build_ics(entry, service.clock()),
+        media_type="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="reserva.ics"'},
+    )
+
+
+# Va al final: `/cancel` tiene su propia ruta, con motivo.
+@router.post(
+    "/{booking_id}/{step}",
+    dependencies=[Depends(require(Permission.BOOKINGS_CLOSE)), Depends(require_csrf)],
+)
+def register_step(
+    booking_id: uuid.UUID,
+    step: Step,
+    data: StepIn,
+    service: BookingsDep,
+    actor: ActorDep,
+    session: SessionDep,
+) -> BookingOut:
+    """Registra la llegada, el inicio, el término o la inasistencia, o deshace el avance."""
+    return _output(service.register(actor, booking_id, data.version, step), session, service)

@@ -11,6 +11,8 @@ En **Empresa** define el nombre, la zona horaria y cómo se ve la aplicación pa
 1. Edite **Nombre de la empresa** o **Zona horaria**.
 2. Presione **Guardar**.
 
+Al cambiar la zona horaria, las reservas conservan su instante y puede variar la hora que se muestra. Un aviso indica si alguna quedó fuera del horario.
+
 ## Cambiar la apariencia
 
 1. En **Apariencia**, presione **Elegir imagen** para subir el logo del tema claro, el del tema oscuro y el icono de la pestaña.

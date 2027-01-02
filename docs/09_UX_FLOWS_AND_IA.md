@@ -20,6 +20,7 @@
 | `/agenda` | Vista día y semana con filtros | admin, supervisor, operator |
 | `/reservas` | Lista y búsqueda; para `requester`, "Mis reservas" | todos salvo viewer |
 | `/reservas/nueva` | Asistente de reserva | todos salvo viewer |
+| `/reservas/afectadas` | Confirmadas que quedaron sin atención por un cambio | admin, supervisor, operator |
 | `/reservas/:id` | Detalle, acciones, historial | según permiso |
 | `/admin/calendarios` | Plantillas, color, reglas, recursos asociados, formulario | admin |
 | `/admin/recursos` | Recursos y horarios | admin; horarios también supervisor |
@@ -53,9 +54,13 @@ Desde el detalle, mientras la reserva esté confirmada: cliente o asunto y campo
 
 Confirmación con motivo opcional. Si la ventana cerró, el botón explica por qué; `admin` y `supervisor` ven un aviso de excepción.
 
+### Resolver reservas afectadas
+
+Al crear un bloqueo, o cambiar un horario, un recurso o la zona horaria, un aviso indica cuántas reservas quedaron sin atención y enlaza a la lista. Mientras quede alguna, **Reservas** muestra el aviso. Cada una se resuelve cambiando su horario o cancelándola.
+
 ### Flujo del día
 
-En la agenda y en el detalle, un botón principal muestra el siguiente paso: **Llegó → Iniciar atención → Terminar**. Cada paso ofrece **Deshacer** durante unos segundos y luego desde el detalle (terminar es definitivo y pide confirmación). El cupo en curso se identifica como **Atender ahora** para quien llega sin cita.
+En la agenda y en el detalle, un botón principal muestra el siguiente paso: **Llegó → Iniciar atención → Terminar**. En el detalle, **Deshacer** está disponible mientras la reserva siga confirmada; en la agenda, durante unos segundos (terminar es definitivo y pide confirmación). El cupo en curso se identifica como **Atender ahora** para quien llega sin cita.
 
 ### Configurar un rubro
 
@@ -119,7 +124,8 @@ Cada artículo declara el permiso que requiere y las pantallas a las que corresp
 | Agenda, filtros y búsqueda | `bookings.read_all` | admin, supervisor, operator |
 | Flujo del día, completar, inasistencia e historial | `bookings.close` | admin, supervisor, operator |
 | Cambios fuera de la ventana | `bookings.override_window` | admin, supervisor |
-| Horarios, pausas, bloqueos y reservas afectadas | `availability.manage` | admin, supervisor |
+| Horarios, pausas y bloqueos | `availability.manage` | admin, supervisor |
+| Reservas afectadas por un cambio | `bookings.read_all` | admin, supervisor, operator |
 | Plantillas, calendarios, recursos y campos extra | `catalog.manage` | admin |
 | Usuarios y roles | `users.manage` | admin |
 | Datos y apariencia de la empresa | `settings.manage` | admin |

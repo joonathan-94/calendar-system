@@ -37,6 +37,10 @@ class Booking(TimestampMixin, Base):
         CheckConstraint(
             "status IN ('confirmed', 'cancelled', 'completed', 'no_show')", name="status"
         ),
+        CheckConstraint(
+            "service_started_at IS NULL OR arrived_at IS NOT NULL",
+            name="day_flow",
+        ),
         CheckConstraint("jsonb_typeof(extra_data) = 'object'", name="extra_data"),
         Index(None, "start_at"),
         Index(None, "resource_id", "start_at"),
@@ -53,6 +57,8 @@ class Booking(TimestampMixin, Base):
     occupied_until: Mapped[datetime]
     blocks: Mapped[int] = mapped_column(SmallInteger)
     status: Mapped[str]
+    arrived_at: Mapped[datetime | None]
+    service_started_at: Mapped[datetime | None]
     extra_data: Mapped[dict[str, FieldValue]] = mapped_column(JSONB)
     version: Mapped[int]
 

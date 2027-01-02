@@ -6,7 +6,7 @@ from typing import Annotated, Self
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
 from app.modules.catalog.domain import MAX_LEAD_MINUTES, CalendarColor, FieldType, has_repeated
-from app.modules.identity.api import StrictModel
+from app.modules.identity.api import AffectedOut, StrictModel
 from app.modules.settings.api import valid_timezone
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
@@ -119,6 +119,10 @@ class ResourceOut(BaseModel):
     timezone: str | None
     is_active: bool
     has_schedule: bool
+
+
+class ResourceSavedOut(ResourceOut, AffectedOut):
+    pass
 
 
 class ResourceListOut(BaseModel):

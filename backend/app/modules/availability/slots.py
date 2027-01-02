@@ -82,6 +82,44 @@ def limit_instant(day: date, minute: int, timezone: ZoneInfo) -> datetime:
     return instant
 
 
+def _closed_hours(
+    day: date, timezone: ZoneInfo, blocked: Iterable[BlockedDays]
+) -> list[Interval] | None:
+    """Franjas bloqueadas de un día, o None si está bloqueado completo."""
+    closed = []
+    for item in blocked:
+        if not item.starts_on <= day <= item.ends_on:
+            continue
+        if item.start_minute is None or item.end_minute is None:
+            return None
+        closed.append(
+            Interval(
+                limit_instant(day, item.start_minute, timezone),
+                limit_instant(day, item.end_minute, timezone),
+            )
+        )
+    return closed
+
+
+def is_covered(
+    booked: Interval,
+    windows: Iterable[WeeklyWindow],
+    timezone: ZoneInfo,
+    blocked: Iterable[BlockedDays],
+) -> bool:
+    """Si cabe en una ventana y no toca un bloqueo, sin exigir la grilla (DR-36)."""
+    day = booked.start.astimezone(timezone).date()
+    closed = _closed_hours(day, timezone, blocked)
+    if closed is None or any(booked.overlaps(item) for item in closed):
+        return False
+    return any(
+        limit_instant(day, window.start_minute, timezone) <= booked.start
+        and booked.end <= limit_instant(day, window.end_minute, timezone)
+        for window in windows
+        if window.weekday == day.isoweekday()
+    )
+
+
 def _fitting_slots(
     day: date,
     windows: Iterable[WeeklyWindow],
@@ -90,18 +128,9 @@ def _fitting_slots(
     blocked: Iterable[BlockedDays],
 ) -> Iterator[Interval]:
     """Los de la grilla que caben en una ventana y no tocan un bloqueo (DR-15)."""
-    closed: list[Interval] = []
-    for item in blocked:
-        if not item.starts_on <= day <= item.ends_on:
-            continue
-        if item.start_minute is None or item.end_minute is None:
-            return
-        closed.append(
-            Interval(
-                limit_instant(day, item.start_minute, timezone),
-                limit_instant(day, item.end_minute, timezone),
-            )
-        )
+    closed = _closed_hours(day, timezone, blocked)
+    if closed is None:
+        return
     for window in windows:
         if window.weekday != day.isoweekday():
             continue

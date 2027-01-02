@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 from app.modules.availability.blocks import BlockService
 from app.modules.availability.slots import BlockedDays
 from app.modules.availability.slots_api import Day
-from app.modules.identity.api import SessionDep, StrictModel, require, require_csrf
+from app.modules.identity.api import AffectedOut, SessionDep, StrictModel, require, require_csrf
 from app.modules.identity.domain import Permission
 
 router = APIRouter(prefix="/availability-blocks", tags=["availability"])
@@ -57,6 +57,10 @@ class BlockListOut(BaseModel):
     total: int
 
 
+class BlocksCreatedOut(BlockListOut, AffectedOut):
+    pass
+
+
 def get_blocks(request: Request) -> BlockService:
     service: BlockService = request.app.state.blocks
     return service
@@ -81,12 +85,13 @@ def list_blocks(
 
 
 @router.post("", status_code=201, dependencies=MANAGE)
-def create_blocks(data: BlockIn, session: SessionDep, service: BlocksDep) -> BlockListOut:
+def create_blocks(data: BlockIn, session: SessionDep, service: BlocksDep) -> BlocksCreatedOut:
     days = BlockedDays(data.starts_on, data.ends_on, data.start_minute, data.end_minute)
-    items = service.create(days, data.reason or None, data.resource_ids, session.user.id)
-    return BlockListOut(
+    items, affected = service.create(days, data.reason or None, data.resource_ids, session.user.id)
+    return BlocksCreatedOut(
         items=[BlockOut.model_validate(item, from_attributes=True) for item in items],
         total=len(items),
+        affected=affected,
     )
 
 
