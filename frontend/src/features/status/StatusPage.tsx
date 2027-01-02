@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { texts } from '../../shared/i18n/es'
+import { Button } from '../../shared/ui/controls'
 
 async function fetchReady(): Promise<true> {
   const response = await fetch('/health/ready', { signal: AbortSignal.timeout(8000) })
@@ -29,14 +30,11 @@ export function StatusPage() {
         <span>{texts.status[state]}</span>
       </p>
       {state === 'error' && (
-        <button
-          type="button"
-          onClick={() => void query.refetch()}
-          disabled={query.isFetching}
-          className="bg-accent text-on-accent focus-visible:outline-accent mt-4 min-h-11 rounded-lg px-4 font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
-        >
-          {query.isFetching ? texts.status.checking : texts.status.retry}
-        </button>
+        <div className="mt-4">
+          <Button onClick={() => void query.refetch()} disabled={query.isFetching}>
+            {query.isFetching ? texts.status.checking : texts.retry}
+          </Button>
+        </div>
       )}
     </section>
   )
