@@ -1,0 +1,64 @@
+@import 'tailwindcss';
+
+/* Variables semánticas: los componentes no usan colores fijos. */
+:root {
+  color-scheme: light;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --line: #d9dde3;
+  --text: #1a1d23;
+  --muted: #525a68;
+  --accent: #1d4ed8;
+  --on-accent: #ffffff;
+  --ok: #166534;
+  --danger: #b91c1c;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #12161f;
+  --surface: #1c2230;
+  --line: rgb(255 255 255 / 0.14);
+  --text: #e4e7ec;
+  --muted: #a7b0bf;
+  --accent: #93b4f8;
+  --on-accent: #0d1526;
+  --ok: #86d6a0;
+  --danger: #f4a3a3;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-ok: var(--ok);
+  --color-danger: var(--danger);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: theme-reveal 300ms ease-in;
+}
+
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--reveal-x) var(--reveal-y));
+  }
+  to {
+    clip-path: circle(150vmax at var(--reveal-x) var(--reveal-y));
+  }
+}
