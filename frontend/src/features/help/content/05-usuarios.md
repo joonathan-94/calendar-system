@@ -22,11 +22,21 @@ En **Usuarios** crea las cuentas de su equipo y decide qué puede hacer cada per
 - **Solicitante**: agenda y ve solo sus propias reservas.
 - **Pantalla**: muestra la agenda en una pantalla de sala.
 
+Si ninguno calza, puede crear [roles propios](roles).
+
 ## Cambiar o desactivar una cuenta
 
 1. Presione **Editar** junto a la persona. Si la lista es larga, use **Buscar por nombre o usuario**.
 2. Cambie los datos, o desmarque **Cuenta activa** si ya no debe ingresar. Las cuentas no se borran, para conservar el historial.
 3. Presione **Guardar**. Al cambiar el rol o desactivar la cuenta se cierran sus sesiones.
+
+## Encontrar cuentas
+
+Use **Filtrar por rol** y **Filtrar por estado** junto al buscador. Bajo cada nombre aparece el último ingreso.
+
+## Si una cuenta está bloqueada
+
+Tras varios intentos fallidos el acceso se bloquea 15 minutos. Presione **Editar** junto a la persona y luego **Desbloquear**. Si no recuerda la contraseña, además restablézcala.
 
 ## Si alguien olvidó su contraseña
 

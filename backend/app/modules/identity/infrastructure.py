@@ -6,14 +6,24 @@ from datetime import datetime
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from sqlalchemy import CheckConstraint, ForeignKey, Index, LargeBinary, func
-from sqlalchemy.dialects.postgresql import INET
+from sqlalchemy import CheckConstraint, ForeignKey, Index, LargeBinary, Text, func, text
+from sqlalchemy.dialects.postgresql import ARRAY, INET
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base, TimestampMixin
-from app.modules.identity.domain import Role
+from app.modules.identity.domain import ROLE_PERMISSIONS, Permission, Role
 
 _ROLES_SQL = ", ".join(f"'{role}'" for role in Role)
+
+
+class CustomRole(TimestampMixin, Base):
+    __tablename__ = "custom_roles"
+    __table_args__ = (Index("uq_custom_roles_name", text("lower(name)"), unique=True),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    name: Mapped[str]
+    description: Mapped[str | None]
+    permissions: Mapped[list[str]] = mapped_column(ARRAY(Text))
 
 
 class User(TimestampMixin, Base):
@@ -21,6 +31,8 @@ class User(TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint(f"role IN ({_ROLES_SQL})", name="role"),
         CheckConstraint("username = lower(username)", name="username_lowercase"),
+        CheckConstraint("(role = 'custom') = (custom_role_id IS NOT NULL)", name="custom_role"),
+        Index("ix_users_custom_role_id", "custom_role_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -32,6 +44,22 @@ class User(TimestampMixin, Base):
     must_change_password: Mapped[bool] = mapped_column(default=False)
     failed_login_count: Mapped[int] = mapped_column(default=0)
     locked_until: Mapped[datetime | None]
+    custom_role_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("custom_roles.id"))
+    last_login_at: Mapped[datetime | None]
+
+    # Se carga aparte: un JOIN externo impediría bloquear la fila del usuario.
+    custom_role: Mapped[CustomRole | None] = relationship(lazy="selectin")
+
+    @property
+    def permissions(self) -> frozenset[Permission]:
+        if self.custom_role is None:
+            return ROLE_PERMISSIONS.get(Role(self.role), frozenset())
+        return frozenset(Permission(value) for value in self.custom_role.permissions)
+
+    @property
+    def role_name(self) -> str | None:
+        """Solo los roles propios tienen nombre; los demás los pone la interfaz."""
+        return self.custom_role.name if self.custom_role else None
 
 
 class UserSession(Base):

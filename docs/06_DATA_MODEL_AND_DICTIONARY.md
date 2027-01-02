@@ -8,6 +8,7 @@
 ```mermaid
 erDiagram
     users ||--o{ sessions : abre
+    custom_roles |o--o{ users : define
     calendars ||--o{ calendar_resources : ofrece
     resources ||--o{ calendar_resources : atiende
     calendars ||--o{ calendar_fields : define
@@ -66,6 +67,12 @@ Una sola fila.
 | `must_change_password` | boolean | |
 | `failed_login_count` | int | |
 | `locked_until` | timestamptz | nulo |
+
+### `custom_roles`
+
+Roles propios (DR-51). `id`, `name` (único sin distinguir mayúsculas), `description` (opcional), `permissions` (arreglo de texto), `created_at`, `updated_at`.
+
+En `users`, `role` vale `custom` cuando `custom_role_id` apunta a uno de estos roles (restricción `ck_users_custom_role`). `last_login_at` guarda el último ingreso.
 
 ### `sessions`
 | Columna | Tipo | Regla |

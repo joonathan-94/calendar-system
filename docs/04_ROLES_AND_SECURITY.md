@@ -5,7 +5,7 @@
 
 ## 1. Modelo de autorización
 
-Cada usuario tiene un rol. El código no pregunta por roles sino por **permisos**; la correspondencia rol → permisos vive en un único módulo. Así se puede agregar un rol sin tocar los casos de uso.
+Cada usuario tiene un rol. El código no pregunta por roles sino por **permisos**; la correspondencia de los roles del sistema vive en un único módulo y la de los roles propios, en la base. Así se puede agregar un rol sin tocar los casos de uso.
 
 ## 2. Matriz de permisos
 
@@ -30,6 +30,22 @@ Cada usuario tiene un rol. El código no pregunta por roles sino por **permisos*
 
 "Propia" significa creada por el usuario (`requested_by_user_id`).
 
+### Roles propios (DR-51)
+
+El `admin` puede crear roles eligiendo permisos de la matriz, salvo `settings.manage` y `users.manage`. Los cinco roles del sistema no se modifican.
+
+Al marcar un permiso se agregan los que necesita, y el servidor lo exige aunque la petición no venga de la interfaz:
+
+| Si incluye | Se agrega |
+|---|---|
+| Gestionar recursos y horarios | ver calendarios y la agenda completa |
+| Crear reservas | ver horarios disponibles y las propias |
+| Cambiar cualquier reserva | ver todas y cambiar las propias |
+| Saltarse plazos | cambiar cualquier reserva |
+| Flujo del día, historial o reportes | ver todas las reservas |
+
+La sesión larga de pantalla es solo para el rol `viewer` del sistema, no para un rol propio.
+
 ## 3. Autenticación y sesiones
 
 Base en `ADR/0004`.
@@ -40,8 +56,8 @@ Base en `ADR/0004`.
 - Cookie `HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` activado salvo en desarrollo. En producción se llama `__Host-cs_session`, sin atributo `Domain`, para que no se comparta entre subdominios.
 - Duración: 12 horas, con cierre por 2 horas de inactividad.
 - **Sesión de pantalla:** 30 días, sin cierre por inactividad, solo para usuarios `viewer`.
-- Cambiar la contraseña, el rol o desactivar un usuario revoca sus sesiones (DR-43).
-- 5 intentos fallidos bloquean la cuenta 15 minutos. La respuesta es la misma para usuario inexistente, contraseña errada o cuenta bloqueada. Los errores al escribir la contraseña actual para cambiarla cuentan como intentos.
+- Cambiar la contraseña, el rol o desactivar un usuario revoca sus sesiones (DR-43), igual que cambiar los permisos de su rol propio.
+- 5 intentos fallidos bloquean la cuenta 15 minutos. La respuesta es la misma para usuario inexistente, contraseña errada o cuenta bloqueada. Los errores al escribir la contraseña actual para cambiarla cuentan como intentos. El `admin` ve las cuentas bloqueadas y puede desbloquearlas.
 
 ### Alta y recuperación sin correo
 

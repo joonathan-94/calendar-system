@@ -11,7 +11,7 @@ from app import __version__
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.modules.identity.application import CurrentSession, IdentityService
-from app.modules.identity.domain import ROLE_PERMISSIONS, Actor, Permission, Role
+from app.modules.identity.domain import Actor, Permission, Role
 from app.modules.identity.infrastructure import csrf_token
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -36,6 +36,7 @@ class UserOut(BaseModel):
     username: str
     full_name: str
     role: Role
+    role_name: str | None
     must_change_password: bool
 
 
@@ -95,7 +96,7 @@ SessionDep = Annotated[CurrentSession, Depends(current_session)]
 
 
 def actor_of(session: CurrentSession) -> Actor:
-    return Actor(session.user.id, ROLE_PERMISSIONS[Role(session.user.role)])
+    return Actor(session.user.id, session.user.permissions)
 
 
 def require_csrf(request: Request, settings: SettingsDep, session: SessionDep) -> None:
@@ -112,17 +113,16 @@ def require(permission: Permission) -> Callable[[CurrentSession], None]:
     def check(session: SessionDep) -> None:
         if session.user.must_change_password:
             raise AppError(403, "PASSWORD_CHANGE_REQUIRED", "Debe cambiar su contraseña")
-        if permission not in ROLE_PERMISSIONS[Role(session.user.role)]:
+        if permission not in session.user.permissions:
             raise AppError(403, "FORBIDDEN", "No tiene permiso para esta acción")
 
     return check
 
 
 def _me(current: CurrentSession, settings: Settings) -> MeOut:
-    role = Role(current.user.role)
     return MeOut(
         user=UserOut.model_validate(current.user, from_attributes=True),
-        permissions=sorted(ROLE_PERMISSIONS[role]),
+        permissions=sorted(current.user.permissions),
         company=CompanyOut.model_validate(current.company, from_attributes=True),
         version=__version__,
         csrf_token=csrf_token(settings.secret_key.get_secret_value(), current.session_id),

@@ -67,7 +67,7 @@ def add_resource(client: TestClient, name: str = "Box 1") -> str:
     return str(response.json()["id"])
 
 
-@pytest.mark.parametrize("role", list(Role))
+@pytest.mark.parametrize("role", list(ROLE_PERMISSIONS))
 def test_each_role_reaches_only_its_endpoints(api: Api, add_user: AddUser, role: Role) -> None:
     add_user(role=role)
     client = api()

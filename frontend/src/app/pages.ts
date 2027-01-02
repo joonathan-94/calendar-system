@@ -42,6 +42,7 @@ export const BlocksPage = page(
   async () => (await import('../features/blocks/BlocksPage')).BlocksPage,
 )
 export const UsersPage = page(async () => (await import('../features/users/UsersPage')).UsersPage)
+export const RolesPage = page(async () => (await import('../features/users/RolesPage')).RolesPage)
 export const CompanyPage = page(
   async () => (await import('../features/company/CompanyPage')).CompanyPage,
 )
@@ -68,6 +69,7 @@ const MENU: [path: string, permission: Permission | null, page: { preload: () =>
   ['/admin/recursos', 'availability.manage', ResourcesPage],
   ['/admin/bloqueos', 'availability.manage', BlocksPage],
   ['/admin/usuarios', 'users.manage', UsersPage],
+  ['/admin/roles', 'users.manage', RolesPage],
   ['/admin/empresa', 'settings.manage', CompanyPage],
   ['/cuenta', null, AccountPage],
 ]

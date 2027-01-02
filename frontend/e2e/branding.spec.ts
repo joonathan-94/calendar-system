@@ -123,7 +123,7 @@ test('el manual se busca, se lee y se imprime completo', async ({ page }) => {
 
   await page.goto('/ayuda')
   await page.emulateMedia({ media: 'print', colorScheme: 'dark' })
-  await expect(page.getByRole('article')).toHaveCount(6)
+  await expect(page.getByRole('article')).toHaveCount(7)
   await expect(page.getByRole('article').first()).toBeVisible()
   await expect(page.getByRole('button', { name: /^Menú de/ })).toBeHidden()
   await expectAccessible(page)

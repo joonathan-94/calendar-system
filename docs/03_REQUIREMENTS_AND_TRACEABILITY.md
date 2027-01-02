@@ -11,7 +11,7 @@ Prioridad: **M** imprescindible para el MVP, **S** deseable dentro del MVP.
 |---|---|---|
 | RF-01 | Iniciar y cerrar sesión. | M |
 | RF-02 | Cambiar la propia contraseña. | M |
-| RF-03 | Administrar usuarios y sus roles. | M |
+| RF-03 | Administrar usuarios y sus roles: filtrarlos, ver su último ingreso y desbloquearlos. | M |
 | RF-04 | Configurar nombre y zona horaria de la empresa. | M |
 | RF-05 | Administrar calendarios, su color y sus reglas, incluidos paso y margen. | M |
 | RF-06 | Administrar recursos y asociarlos a calendarios. | M |
@@ -39,6 +39,7 @@ Prioridad: **M** imprescindible para el MVP, **S** deseable dentro del MVP.
 | RF-28 | Configurar la marca con vista previa en ambos temas y restaurarla. | M |
 | RF-29 | Ver al ingresar el estado del día: avance, ocupación, próximas reservas y pendientes. | S |
 | RF-30 | Consultar indicadores de un período, compararlos con el anterior y descargarlos en Excel o CSV. | S |
+| RF-31 | Crear roles propios eligiendo qué puede hacer cada uno. | S |
 
 ## 2. Requisitos no funcionales
 
@@ -87,6 +88,7 @@ Las cifras de RNF-06 son objetivos de diseño, no mediciones.
 | RF-28 | DR-47, DR-48 | `/branding`, `/settings/branding` | `company_settings`, `brand_assets` | TC-BRAND |
 | RF-29 | DR-36, DR-50 | `/dashboard` | `bookings`, `availability_rules`, `availability_blocks` | TC-REP |
 | RF-30 | DR-02, DR-50 | `/reports/summary`, `/reports/report.xlsx`, `/reports/bookings.csv` | `bookings`, `availability_rules`, `availability_blocks` | TC-REP |
+| RF-31 | DR-43, DR-51 | `/roles` | `custom_roles`, `users` | TC-SEC |
 
 Reglas que no dependen de un solo requisito:
 

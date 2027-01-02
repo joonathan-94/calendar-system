@@ -16,6 +16,7 @@ export const me: Me = {
     username: 'ana.ficticio',
     full_name: 'Ana Ficticia',
     role: 'operator',
+    role_name: null,
     must_change_password: false,
   },
   permissions: ['bookings.create'],

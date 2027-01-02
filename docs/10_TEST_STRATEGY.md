@@ -41,6 +41,8 @@ La prueba verifica primero que la versión en uso de `tzdata` tenga esas transic
 ### Seguridad y permisos (`TC-SEC`, `TC-AUTH`)
 - Un `requester` que usa identificadores de reservas ajenas recibe `404`.
 - Un cambio de rol o una desactivación cierra las sesiones.
+- Un rol propio puede exactamente lo que marca, nunca administrar usuarios ni la empresa; cambiar sus permisos cierra las sesiones, y no se elimina si está en uso.
+- Un usuario bloqueado aparece en el filtro y vuelve a ingresar al desbloquearlo.
 - Matriz de `04` recorrida de forma parametrizada: en F2, cada rol contra cada permiso; después, cada fase agrega sus endpoints.
 - La búsqueda y la agenda respetan lo que cada persona puede ver.
 - `viewer` nunca recibe el asunto ni campos no marcados, tampoco por otros endpoints; `requester` no ve detalles ajenos.

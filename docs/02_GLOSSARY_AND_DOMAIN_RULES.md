@@ -54,6 +54,7 @@ Los identificadores son estables: no se renumeran.
 - **DR-04 (Autenticación):** todos los actores, incluidas las pantallas, se autentican. No hay acceso anónimo.
 - **DR-42 (Último administrador):** la instancia conserva siempre al menos un `admin` activo.
 - **DR-43 (Revocación):** cambiar el rol, desactivar un usuario o cambiar su contraseña cierra sus sesiones (al cambiar la propia contraseña se conserva la actual).
+- **DR-51 (Roles propios):** además de los cinco roles del sistema, que no se modifican, el `admin` puede crear roles eligiendo permisos. Administrar usuarios y configurar la empresa no se pueden asignar: quedan solo para `admin`, de modo que nadie con un rol propio puede darse más permisos. Cada permiso trae los que necesita para funcionar. Un rol en uso no se elimina, y cambiar sus permisos cierra las sesiones de quienes lo tienen.
 
 ### 3.2 Tiempo y cambios de horario
 

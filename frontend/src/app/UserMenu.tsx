@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 
 import { useLogout } from '../features/session/session'
 import type { Me } from '../shared/api/client'
+import { roleName } from '../features/users/roleName'
 import { texts } from '../shared/i18n/es'
 import { ThemeSelector } from '../shared/theme/ThemeSelector'
 import { RequestError } from '../shared/ui/controls'
@@ -28,7 +29,7 @@ export function UserMenu({
   const { open, setOpen, root, button } = usePopover()
 
   const close = () => setOpen(false)
-  const role = texts.roles[me.user.role]
+  const role = roleName(me.user)
   return (
     <div ref={root} className="relative">
       <button

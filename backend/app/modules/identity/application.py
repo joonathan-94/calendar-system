@@ -93,6 +93,7 @@ class IdentityService:
             ip_address=ip_address,
             user_agent=user_agent[:300] if user_agent else None,
         )
+        user.last_login_at = now
         db.add(session)
         db.flush()
         return token, CurrentSession(session.id, session.expires_at, user, _company(db))

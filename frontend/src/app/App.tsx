@@ -28,6 +28,7 @@ import {
   ResourcesPage,
   StatusPage,
   UsersPage,
+  RolesPage,
   preloadAllowed,
 } from './pages'
 
@@ -88,6 +89,7 @@ function Screens({ me }: { me: Me }) {
         </>
       )}
       {can('users.manage') && <Route path="/admin/usuarios" element={<UsersPage me={me} />} />}
+      {can('users.manage') && <Route path="/admin/roles" element={<RolesPage me={me} />} />}
       {can('settings.manage') && <Route path="/admin/empresa" element={<CompanyPage me={me} />} />}
       <Route path="*" element={<NotFound />} />
     </Routes>
