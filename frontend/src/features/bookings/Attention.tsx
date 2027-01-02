@@ -52,7 +52,9 @@ export function Attention({
         if (event.detail <= 1) press(step)
       }}
     >
-      {t.steps[step]}
+      <span key={step} className="fade-in">
+        {t.steps[step]}
+      </span>
     </Button>
   )
   return (

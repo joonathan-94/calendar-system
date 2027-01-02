@@ -15,7 +15,9 @@ export const texts = {
   weekdays: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'],
   retry: 'Reintentar',
   nav: {
+    skip: 'Saltar al contenido',
     agenda: 'Agenda',
+    display: 'Pantalla de sala',
     bookings: 'Reservas',
     blocks: 'Bloqueos',
     calendars: 'Calendarios',
@@ -376,6 +378,17 @@ export const texts = {
     grid: 'Reservas del día por recurso',
     legend:
       'Lo gris está cerrado o bloqueado, y la línea roja marca la hora actual. Con un calendario elegido, las de borde punteado son de otros.',
+  },
+  display: {
+    title: 'Reservas de hoy',
+    now: 'Ahora',
+    next: 'Próximas',
+    count: (total: number) => (total === 1 ? '1 reserva' : `${total} reservas`),
+    empty: 'No quedan reservas por atender hoy.',
+    offline: (time: string) => `Sin conexión. Datos de las ${time}. Reintentando…`,
+    options: 'Opciones',
+    light: 'Fondo claro',
+    fullscreen: 'Pantalla completa',
   },
   attention: {
     title: 'Atención',

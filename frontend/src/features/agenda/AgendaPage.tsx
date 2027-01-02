@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
 import type { AgendaBooking, AgendaResource, Booking, Me } from '../../shared/api/client'
 import { addDays, formatDay, formatShortDay, today } from '../../shared/dates'
@@ -114,7 +114,7 @@ function EntryDialog({
       ref={dialog}
       aria-label={booking.subject}
       onClose={() => !dialog.current?.open && onClose()}
-      className="bg-surface text-text border-line m-auto w-full max-w-sm space-y-4 rounded-xl border p-4 backdrop:bg-black/40"
+      className="pop bg-surface text-text border-line m-auto w-full max-w-sm space-y-4 rounded-xl border p-4 backdrop:bg-black/40"
     >
       <EntryCard me={me} booking={booking} resource={resource} onDone={onDone} />
       <Button variant="secondary" onClick={onClose}>
@@ -126,6 +126,7 @@ function EntryDialog({
 
 export function AgendaPage({ me }: { me: Me }) {
   const navigate = useNavigate()
+  const highlight = (useLocation().state as { highlight?: string } | null)?.highlight
   const [search, change] = useAgendaSearch(me)
   const { day, view, calendarId, resourceId } = search
   const agenda = useAgenda(search)
@@ -247,7 +248,7 @@ export function AgendaPage({ me }: { me: Me }) {
             ))}
           </Select>
         </div>
-        <QueryStatus query={agenda} />
+        <QueryStatus query={agenda} skeleton />
         {agenda.data && (
           <div
             key={`${view} ${day}`}
@@ -264,6 +265,7 @@ export function AgendaPage({ me }: { me: Me }) {
                   day={day}
                   now={agenda.dataUpdatedAt}
                   calendarId={calendarId}
+                  highlight={highlight}
                   companyTimezone={me.company.timezone}
                   onOpen={({ id }) => setSelected(id)}
                 />
@@ -276,6 +278,7 @@ export function AgendaPage({ me }: { me: Me }) {
                 agenda={agenda.data}
                 day={day}
                 calendarId={calendarId}
+                highlight={highlight}
                 onDone={finish}
               />
             )}
@@ -304,6 +307,7 @@ export function AgendaPage({ me }: { me: Me }) {
                         agenda={agenda.data}
                         day={item}
                         calendarId={calendarId}
+                        highlight={highlight}
                         onDone={finish}
                       />
                     </section>

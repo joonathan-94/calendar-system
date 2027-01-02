@@ -317,7 +317,7 @@ function Details({
   ]
   return (
     <div className="space-y-4">
-      <Card title={booking.subject} focusTitle>
+      <Card title={booking.subject} pageTitle={t.one} focusTitle>
         <div className="space-y-4">
           <p role="status" ref={notice} tabIndex={-1} className="text-ok outline-none">
             {done}
@@ -386,7 +386,11 @@ function Details({
             {me.permissions.includes('bookings.read_all') && (
               <Button
                 variant="secondary"
-                onClick={() => void navigate(`/agenda?dia=${booking.start_at.slice(0, 10)}`)}
+                onClick={() =>
+                  void navigate(`/agenda?dia=${booking.start_at.slice(0, 10)}`, {
+                    state: { highlight: booking.id },
+                  })
+                }
               >
                 {t.toAgenda}
               </Button>

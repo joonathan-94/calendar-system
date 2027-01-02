@@ -33,6 +33,16 @@ export function formatTimes(start: string, end: string, timezone: string): strin
   return `${format.format(new Date(start))} – ${format.format(new Date(end))}`
 }
 
+/** «09:05» de un instante, en la zona indicada. */
+export function formatTime(instant: number, timezone: string): string {
+  return new Intl.DateTimeFormat(LOCALE, {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: timezone,
+  }).format(instant)
+}
+
 /** Fecha y hora breves de un instante, en la zona indicada. */
 export function formatInstant(instant: string, timezone: string): string {
   return new Intl.DateTimeFormat(LOCALE, {

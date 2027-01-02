@@ -1,6 +1,6 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router'
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useMatch } from 'react-router'
 
 import { AccountPage } from '../features/account/AccountPage'
 import { PasswordForm } from '../features/account/PasswordForm'
@@ -15,6 +15,7 @@ import { BlocksPage } from '../features/blocks/BlocksPage'
 import { CalendarsPage } from '../features/catalog/CalendarsPage'
 import { ResourcesPage } from '../features/catalog/ResourcesPage'
 import { CompanyPage } from '../features/company/CompanyPage'
+import { DisplayPage } from '../features/display/DisplayPage'
 import { HelpPage } from '../features/help/HelpPage'
 import { HelpPanel } from '../features/help/HelpPanel'
 import { LoginPage } from '../features/session/LoginPage'
@@ -53,6 +54,7 @@ function UserMenu({ me }: { me: Me }) {
         <>
           {can('bookings.read_all') && link('/agenda', texts.nav.agenda)}
           {can('bookings.read_own') && link('/reservas', texts.nav.bookings)}
+          {can('display.read') && link('/pantalla', texts.nav.display)}
           {can('catalog.manage') && link('/admin/calendarios', texts.nav.calendars)}
           {can('availability.manage') && link('/admin/recursos', texts.nav.resources)}
           {can('availability.manage') && link('/admin/bloqueos', texts.nav.blocks)}
@@ -74,6 +76,14 @@ function Layout({ me, children }: { me?: Me | null; children: ReactNode }) {
   const { pathname } = useLocation()
   const [helpOpen, setHelpOpen] = useState(false)
   const helpButton = useRef<HTMLButtonElement>(null)
+  const main = useRef<HTMLElement>(null)
+  const shown = useRef(pathname)
+  useEffect(() => {
+    if (shown.current === pathname) return
+    shown.current = pathname
+    // Si el botón que llevó a otra pantalla desapareció, el teclado sigue desde el contenido.
+    if (document.activeElement === document.body) main.current?.focus()
+  }, [pathname])
   const closeHelp = () => {
     // Mientras la ventana está abierta la página no puede recibir el foco.
     flushSync(() => setHelpOpen(false))
@@ -82,6 +92,16 @@ function Layout({ me, children }: { me?: Me | null; children: ReactNode }) {
 
   return (
     <>
+      <a
+        href="#contenido"
+        onClick={(event) => {
+          event.preventDefault()
+          main.current?.focus()
+        }}
+        className="bg-surface text-accent focus:outline-accent sr-only underline focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:p-3 focus:outline-2"
+      >
+        {texts.nav.skip}
+      </a>
       <header className="border-line bg-surface border-b print:hidden">
         <div className={`space-y-3 p-4 ${me ? '' : 'mx-auto max-w-3xl'}`}>
           <div className="flex items-center justify-between gap-3">
@@ -106,10 +126,13 @@ function Layout({ me, children }: { me?: Me | null; children: ReactNode }) {
           )}
         </div>
       </header>
-      <div className="lg:flex">
+      <div className="overflow-x-clip lg:flex">
         <main
+          id="contenido"
+          ref={main}
+          tabIndex={-1}
           // La agenda aprovecha todo el ancho para sus columnas.
-          className={`mx-auto w-full min-w-0 p-4 ${pathname === '/agenda' ? '' : 'max-w-3xl'}`}
+          className={`mx-auto w-full min-w-0 p-4 outline-none ${pathname === '/agenda' ? '' : 'max-w-3xl'}`}
         >
           {children}
         </main>
@@ -131,6 +154,7 @@ function HelpRoute() {
 
 function SessionRoutes() {
   const session = useSession()
+  const onDisplay = useMatch('/pantalla') !== null
 
   if (session.isPending) {
     return (
@@ -177,7 +201,17 @@ function SessionRoutes() {
     ? '/agenda'
     : me.permissions.includes('bookings.read_own')
       ? '/reservas'
-      : '/cuenta'
+      : me.permissions.includes('display.read')
+        ? '/pantalla'
+        : '/cuenta'
+  if (onDisplay && me.permissions.includes('display.read')) {
+    // Sin cabecera ni menú.
+    return (
+      <Routes>
+        <Route path="/pantalla" element={<DisplayPage me={me} />} />
+      </Routes>
+    )
+  }
   return (
     <Layout me={me}>
       <Routes>

@@ -92,8 +92,58 @@ body {
   }
 }
 
-/* Al cambiar de fecha, el contenido entra desde el lado hacia el que se avanza. */
+/* La vista de sala se lee de lejos: más contraste que el resto. */
+.display[data-theme='light'] {
+  --text: #000000;
+  --muted: #333b48;
+}
+@media not print {
+  .display[data-theme='dark'] {
+    --bg: #0a0d13;
+    --surface: #141a26;
+    --control: #a7b0bf;
+    --text: #ffffff;
+    --muted: #d3d9e4;
+  }
+}
+
+/* Lo enfocado nunca queda detrás del aviso fijo al pie (WCAG 2.4.11). */
+html {
+  scroll-padding-bottom: 6rem;
+}
+
+/* Movimiento (docs/09 §7): comunica un cambio y nunca bloquea. Los fundidos se
+   conservan con movimiento reducido; los desplazamientos y escalas, no. */
+.fade-in {
+  animation: fade 200ms ease-out;
+}
+
+/* Espera un poco: una carga rápida no llega a mostrarlo. */
+.skeleton {
+  animation: fade 200ms 200ms ease-out backwards;
+}
+
+/* Necesita un elemento posicionado. */
+.highlight::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--accent);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  animation: unfade 2s 300ms ease-in backwards;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .pressable {
+    transition: scale 120ms ease-out;
+  }
+  .pressable:active {
+    scale: 0.97;
+  }
+
+  /* Al avanzar o retroceder, el contenido entra desde ese lado. */
   .slide-next {
     animation: slide 200ms ease-out;
     --from: 1.5rem;
@@ -102,11 +152,54 @@ body {
     animation: slide 200ms ease-out;
     --from: -1.5rem;
   }
+  .slide-in {
+    animation: slide 300ms ease-out;
+    --from: 2rem;
+  }
+  .pop {
+    animation: pop 200ms ease-out;
+  }
+
+  /* Cambia de lugar unos píxeles cada 5 minutos para no marcar el televisor. */
+  .drift {
+    animation: drift 1200s step-end infinite;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes unfade {
+  from {
+    opacity: 1;
+  }
 }
 
 @keyframes slide {
   from {
     opacity: 0;
     transform: translateX(var(--from));
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes drift {
+  25% {
+    transform: translate(6px, 3px);
+  }
+  50% {
+    transform: translate(0, 6px);
+  }
+  75% {
+    transform: translate(-6px, 3px);
   }
 }

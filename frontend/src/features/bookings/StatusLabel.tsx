@@ -13,12 +13,17 @@ type Progress = Pick<Booking, 'status' | 'arrived_at' | 'service_started_at'>
 
 export const statusLook = ({ status }: Progress) => LOOK[status]
 
+// El selector U+FE0E evita que se dibuje como emoji.
+export const PROGRESS = {
+  arrived: { icon: '→', text: texts.attention.arrived },
+  in_service: { icon: '▶\uFE0E', text: texts.attention.inService },
+}
+
 /** El avance del día, mientras siga confirmada. */
 export function progressOf({ status, arrived_at, service_started_at }: Progress) {
   if (status !== 'confirmed') return null
-  // El selector U+FE0E evita que se dibuje como emoji.
-  if (service_started_at) return { icon: '▶\uFE0E', text: texts.attention.inService }
-  return arrived_at ? { icon: '→', text: texts.attention.arrived } : null
+  if (service_started_at) return PROGRESS.in_service
+  return arrived_at ? PROGRESS.arrived : null
 }
 
 export function StatusLabel({ booking }: { booking: Progress }) {
@@ -31,7 +36,7 @@ export function StatusLabel({ booking }: { booking: Progress }) {
       </span>
       {texts.bookings.statuses[booking.status]}
       {progress && (
-        <span className="font-medium">
+        <span key={progress.text} className="fade-in font-medium">
           <span aria-hidden="true">{progress.icon} </span>
           {progress.text}
         </span>

@@ -12,6 +12,7 @@ import type {
   BrandingSettings,
   Calendar,
   CalendarField,
+  Display,
   FieldInput,
   Me,
   Resource,
@@ -276,7 +277,7 @@ describe('marca', () => {
     expect(root.dataset.theme).toBe('dark')
     expect(root.style.getPropertyValue('--brand-dark')).toBe('#ffff00')
     expect(root.style.getPropertyValue('--brand-light')).not.toBe('#ffff00')
-    expect(document.title).toBe('Empresa Ficticia')
+    expect(document.title).toBe(`${texts.login.title} · Empresa Ficticia`)
     expect(localStorage.getItem(BRAND_STORAGE_KEY)).toContain('#ffff00')
   })
 
@@ -467,6 +468,92 @@ describe('administración', () => {
     renderApp('/admin/usuarios')
 
     expect(await screen.findByRole('heading', { name: texts.login.title })).toBeInTheDocument()
+  })
+})
+
+describe('pantalla de sala', () => {
+  const t = texts.display
+  const entry: Display['entries'][number] = {
+    id: '00000000-0000-0000-0000-0000000000e1',
+    resource_name: 'Box 1',
+    resource_location: null,
+    timezone: 'America/Santiago',
+    start_at: '2026-05-11T09:00:00-04:00',
+    end_at: '2026-05-11T09:30:00-04:00',
+    progress: 'in_service',
+    subject: null,
+    details: [{ label: 'Carga', type: 'select', value: 'A granel' }],
+  }
+  const calendarId = '00000000-0000-0000-0000-0000000000c1'
+  const shown: Display = {
+    now: '2026-05-11T09:05:30-04:00',
+    version: me.version,
+    show_logo: false,
+    calendars: [{ id: calendarId, name: 'Retiro' }],
+    resources: [{ id: '00000000-0000-0000-0000-00000000000a', name: 'Box 1', location: null }],
+    entries: [
+      entry,
+      {
+        ...entry,
+        id: '00000000-0000-0000-0000-0000000000e2',
+        start_at: '2026-05-11T10:00:00-04:00',
+        end_at: '2026-05-11T10:30:00-04:00',
+        progress: null,
+        subject: 'Luna',
+      },
+    ],
+  }
+
+  beforeEach(() => {
+    routes['GET /api/v1/auth/me'] = () =>
+      Response.json({ ...me, permissions: ['display.read'], user: { ...me.user, role: 'viewer' } })
+    routes['GET /api/v1/display'] = () => Response.json(shown)
+    routes[`GET /api/v1/display?calendar_id=${calendarId}`] = () =>
+      Response.json({ ...shown, entries: [] })
+  })
+
+  it('es el inicio de la cuenta de pantalla y usa la hora del servidor', async () => {
+    renderApp()
+    const now = within((await screen.findByRole('heading', { name: t.now })).closest('section')!)
+    const next = within(screen.getByRole('heading', { name: t.next }).closest('section')!)
+    expect(screen.getByText('09:05')).toBeInTheDocument()
+    expect(now.getByText('Box 1')).toBeInTheDocument()
+    expect(now.getByText(texts.attention.inService)).toBeInTheDocument()
+    expect(now.getByText('A granel')).toBeInTheDocument()
+    expect(next.getByText('Luna')).toBeInTheDocument()
+    // Sin menú ni botones para cambiar nada.
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(document.title).toBe(`${t.title} · Empresa Ficticia`)
+  })
+
+  it('filtra por calendario y abre su ayuda', async () => {
+    renderApp()
+    await userEvent.click(await screen.findByRole('button', { name: t.options }))
+    await userEvent.selectOptions(screen.getByLabelText(texts.slots.calendar), 'Retiro')
+    expect(await screen.findByText(t.empty)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Retiro' })).toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText(t.light))
+    expect(screen.getByText(t.empty).closest('[data-theme]')).toHaveAttribute('data-theme', 'light')
+    await userEvent.click(screen.getByRole('button', { name: texts.help.title }))
+    expect(screen.getByText('Usar la pantalla de sala')).toBeInTheDocument()
+  })
+
+  it('sin conexión conserva los datos, avisa y se recupera sola', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      renderApp()
+      await screen.findByText('Luna')
+      delete routes['GET /api/v1/display']
+      await vi.advanceTimersByTimeAsync(31_000)
+      expect(await screen.findByText(t.offline('09:05'), { exact: false })).toBeInTheDocument()
+      expect(screen.getByText('Luna')).toBeInTheDocument()
+      routes['GET /api/v1/display'] = () => Response.json({ ...shown, entries: [] })
+      await vi.advanceTimersByTimeAsync(31_000)
+      expect(await screen.findByText(t.empty)).toBeInTheDocument()
+      expect(screen.queryByText(/Sin conexión/)).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

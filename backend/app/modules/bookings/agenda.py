@@ -50,11 +50,15 @@ class Agenda:
     fields: Mapping[uuid.UUID, Sequence[CalendarField]]
 
     def summary(self, booking: Booking) -> list[SummaryItem]:
-        return [
-            SummaryItem(field.label, field.type, _readable(field, booking.extra_data[field.key]))
-            for field in self.fields.get(booking.calendar_id, ())
-            if field.key in booking.extra_data
-        ]
+        return summarize(self.fields.get(booking.calendar_id, ()), booking)
+
+
+def summarize(fields: Sequence[CalendarField], booking: Booking) -> list[SummaryItem]:
+    return [
+        SummaryItem(field.label, field.type, _readable(field, booking.extra_data[field.key]))
+        for field in fields
+        if field.key in booking.extra_data
+    ]
 
 
 def _readable(field: CalendarField, value: FieldValue) -> FieldValue:

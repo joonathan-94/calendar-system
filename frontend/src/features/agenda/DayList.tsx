@@ -7,18 +7,23 @@ import { EntryCard } from './EntryCard'
 
 const t = texts.agenda
 
+const reveal = (element: HTMLElement | null) => element?.scrollIntoView({ block: 'center' })
+
 /** Las reservas de un día por hora: sirve en teléfonos y en cada día de la semana. */
 export function DayList({
   me,
   agenda,
   day,
   calendarId,
+  highlight,
   onDone,
 }: {
   me: Me
   agenda: Agenda
   day: string
   calendarId: string
+  /** La reserva de la que se viene, para encontrarla de un vistazo. */
+  highlight?: string
   onDone: (saved: Booking, message: string) => void
 }) {
   const resources = new Map(agenda.resources.map((resource) => [resource.id, resource]))
@@ -48,7 +53,11 @@ export function DayList({
       {bookings.length === 0 && <p className="text-muted">{t.empty}</p>}
       <ul className="space-y-3">
         {bookings.map((booking) => (
-          <li key={booking.id} className="border-line bg-surface rounded-lg border p-3">
+          <li
+            key={booking.id}
+            ref={booking.id === highlight ? reveal : undefined}
+            className={`border-line bg-surface relative rounded-lg border p-3 ${booking.id === highlight ? 'highlight' : ''}`}
+          >
             <EntryCard
               me={me}
               booking={booking}

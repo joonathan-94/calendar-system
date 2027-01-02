@@ -11,6 +11,7 @@ import {
 import { texts } from '../../shared/i18n/es'
 import { accentFor } from '../../shared/theme/color'
 import { applyBrand, watchSystemTheme } from '../../shared/theme/theme'
+import { setCompanyTitle } from '../../shared/ui/title'
 
 export const BRANDING_KEY = ['branding']
 const SETTINGS_KEY = ['branding-settings']
@@ -37,7 +38,7 @@ export function useApplyBranding(): void {
       theme: branding.default_theme,
       ...(color && { light: accentFor('light', color), dark: accentFor('dark', color) }),
     })
-    document.title = branding.name ?? texts.appName
+    setCompanyTitle(branding.name ?? texts.appName)
     document.querySelector('link[rel="icon"]')?.setAttribute('href', branding.icon_url ?? BASE_ICON)
   }, [branding])
 }

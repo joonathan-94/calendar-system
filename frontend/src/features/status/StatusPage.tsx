@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { texts } from '../../shared/i18n/es'
 import { Button } from '../../shared/ui/controls'
+import { usePageTitle } from '../../shared/ui/title'
 
 async function fetchReady(): Promise<true> {
   const response = await fetch('/health/ready', { signal: AbortSignal.timeout(8000) })
@@ -20,6 +21,7 @@ export function StatusPage() {
     error: { icon: '!', color: 'text-danger' },
   }[state]
 
+  usePageTitle(texts.status.title)
   return (
     <section className="border-line bg-surface rounded-xl border p-6 shadow-sm">
       <h1 className="text-xl font-semibold">{texts.status.title}</h1>

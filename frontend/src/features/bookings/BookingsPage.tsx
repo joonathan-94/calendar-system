@@ -90,7 +90,7 @@ export function BookingsPage({ me }: { me: Me }) {
           </Select>
         </div>
         {days !== null && !valid && <ErrorMessage>{t.range(maxDays)}</ErrorMessage>}
-        {valid && <QueryStatus query={bookings} />}
+        {valid && <QueryStatus query={bookings} skeleton />}
         {valid && bookings.data && (
           <BookingList
             page={bookings.data}

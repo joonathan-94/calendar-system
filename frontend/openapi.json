@@ -2244,6 +2244,74 @@
           }
         }
       }
+    },
+    "/api/v1/display": {
+      "get": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Read Display",
+        "description": "Las reservas confirmadas de hoy que siguen pendientes o en atención, por hora.",
+        "operationId": "read_display_api_v1_display_get",
+        "parameters": [
+          {
+            "name": "calendar_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Calendar Id"
+            }
+          },
+          {
+            "name": "resource_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3763,6 +3831,196 @@
           "timezone"
         ],
         "title": "CompanySavedOut"
+      },
+      "DisplayCalendarOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "DisplayCalendarOut"
+      },
+      "DisplayEntryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "resource_name": {
+            "type": "string",
+            "title": "Resource Name"
+          },
+          "resource_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Location"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start At"
+          },
+          "end_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End At"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DisplayProgress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject",
+            "description": "Nulo si el calendario no permite mostrarlo"
+          },
+          "details": {
+            "items": {
+              "$ref": "#/components/schemas/SummaryOut"
+            },
+            "type": "array",
+            "title": "Details",
+            "description": "Solo los campos marcados para la pantalla"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "resource_name",
+          "resource_location",
+          "timezone",
+          "start_at",
+          "end_at",
+          "progress",
+          "subject",
+          "details"
+        ],
+        "title": "DisplayEntryOut",
+        "description": "Sin calendario, versión ni quién la pidió: la pantalla la ve cualquiera (DR-40)."
+      },
+      "DisplayOut": {
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now",
+            "description": "Hora del servidor: el reloj de un televisor puede fallar"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "description": "Si cambia, la pantalla se vuelve a cargar"
+          },
+          "show_logo": {
+            "type": "boolean",
+            "title": "Show Logo"
+          },
+          "calendars": {
+            "items": {
+              "$ref": "#/components/schemas/DisplayCalendarOut"
+            },
+            "type": "array",
+            "title": "Calendars"
+          },
+          "resources": {
+            "items": {
+              "$ref": "#/components/schemas/DisplayResourceOut"
+            },
+            "type": "array",
+            "title": "Resources"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/DisplayEntryOut"
+            },
+            "type": "array",
+            "title": "Entries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "now",
+          "version",
+          "show_logo",
+          "calendars",
+          "resources",
+          "entries"
+        ],
+        "title": "DisplayOut"
+      },
+      "DisplayProgress": {
+        "type": "string",
+        "enum": [
+          "arrived",
+          "in_service"
+        ],
+        "title": "DisplayProgress"
+      },
+      "DisplayResourceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "location"
+        ],
+        "title": "DisplayResourceOut"
       },
       "EventListOut": {
         "properties": {

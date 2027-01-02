@@ -105,64 +105,70 @@ function Wizard({
     })
   })
   const [slot, setSlot] = useState<Slot | null>(null)
+  const [returning, setReturning] = useState(false)
   // Lo escrito se conserva aunque haya que elegir otro horario.
   const [values, setValues] = useState(emptyValues)
   const calendar = calendars.find(({ id }) => id === search.calendarId) ?? calendars[0]!
 
   if (!slot) {
     return (
-      <Card key="slot" title={t.create} focusTitle={create.isError}>
-        <div className="space-y-4">
-          <p className="text-muted">{texts.slots.intro}</p>
-          <RequestError error={create.error} />
-          <SlotFinder
-            me={me}
-            calendars={calendars}
-            resources={resources}
-            search={search}
-            onSearch={(next) => {
-              if (next.calendarId !== search.calendarId) setValues({ ...values, extra: {} })
-              setSearch(next)
-            }}
-            onPick={(next) => {
-              create.reset()
-              setSlot(next)
-            }}
-          />
-        </div>
-      </Card>
+      <div key="slot" className={returning ? 'slide-previous' : ''}>
+        <Card title={t.create} focusTitle={returning}>
+          <div className="space-y-4">
+            <p className="text-muted">{texts.slots.intro}</p>
+            <RequestError error={create.error} />
+            <SlotFinder
+              me={me}
+              calendars={calendars}
+              resources={resources}
+              search={search}
+              onSearch={(next) => {
+                if (next.calendarId !== search.calendarId) setValues({ ...values, extra: {} })
+                setSearch(next)
+              }}
+              onPick={(next) => {
+                create.reset()
+                setReturning(true)
+                setSlot(next)
+              }}
+            />
+          </div>
+        </Card>
+      </div>
     )
   }
   return (
-    <DetailsForm
-      calendar={calendar}
-      slot={slot}
-      resource={resources.find(({ id }) => id === slot.resource_id)}
-      values={values}
-      onChange={setValues}
-      onBack={() => {
-        create.reset()
-        setSlot(null)
-      }}
-      pending={create.isPending}
-      error={create.error}
-      onSubmit={(extra_data) =>
-        create.mutate(
-          {
-            calendar_id: calendar.id,
-            resource_id: slot.resource_id,
-            start_at: slot.start_at,
-            blocks: search.blocks,
-            subject: values.subject,
-            extra_data,
-          },
-          {
-            onSuccess: ({ id }) => navigate(`/reservas/${id}`, { state: { created: true } }),
-            onError: (error) => needsOtherSlot(error) && setSlot(null),
-          },
-        )
-      }
-    />
+    <div key="details" className="slide-next">
+      <DetailsForm
+        calendar={calendar}
+        slot={slot}
+        resource={resources.find(({ id }) => id === slot.resource_id)}
+        values={values}
+        onChange={setValues}
+        onBack={() => {
+          create.reset()
+          setSlot(null)
+        }}
+        pending={create.isPending}
+        error={create.error}
+        onSubmit={(extra_data) =>
+          create.mutate(
+            {
+              calendar_id: calendar.id,
+              resource_id: slot.resource_id,
+              start_at: slot.start_at,
+              blocks: search.blocks,
+              subject: values.subject,
+              extra_data,
+            },
+            {
+              onSuccess: ({ id }) => navigate(`/reservas/${id}`, { state: { created: true } }),
+              onError: (error) => needsOtherSlot(error) && setSlot(null),
+            },
+          )
+        }
+      />
+    </div>
   )
 }
 
