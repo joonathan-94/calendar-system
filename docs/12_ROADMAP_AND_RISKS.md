@@ -31,6 +31,8 @@ F5 se entrega en dos PR: **reservas** (RF-11, RF-13, RF-14, RF-16) y **flujo del
 
 F6 se entrega en dos PR: **agenda y búsqueda** (RF-12, RF-18) y **vista de sala, animaciones y accesibilidad** (RF-17, RNF-01, RNF-02, RNF-03, RNF-11).
 
+La revisión de accesibilidad de F6 combina el análisis automático (axe) con un recorrido por teclado, títulos y ancho de 320 px. Queda pendiente probarla con un lector de pantalla.
+
 ### Requisitos por fase
 
 | Fase | Funcionales | No funcionales |

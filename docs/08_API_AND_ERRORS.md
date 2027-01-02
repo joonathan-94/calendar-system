@@ -43,12 +43,14 @@
 | `GET /bookings/affected` | `bookings.read_all` |
 | `GET /bookings/{id}/calendar.ics` | quien puede ver la reserva |
 | `GET /bookings/{id}/events` | `bookings.history` |
-| `GET /display?calendar_id&resource_id&date` | `display.read` |
+| `GET /display?calendar_id&resource_id` | `display.read` |
 | `GET /health/live`, `GET /health/ready` (sin prefijo) | público |
 
 Sin permiso de lectura total, `GET /bookings` devuelve solo las reservas propias. `GET /bookings` exige `from` y `to`, fechas inclusive en la zona de la empresa, con un máximo de 62 días, y acepta `status` y `q`.
 
 `q` busca en el cliente o asunto y en los valores del formulario. Cada palabra debe aparecer, sin distinguir tildes ni mayúsculas. Con `q` el rango llega a 366 días. El texto viaja en la dirección, pero los registros solo guardan la ruta (RNF-10).
+
+`GET /display` entrega las reservas confirmadas de hoy, según la fecha local de cada recurso, que aún faltan por atender. Se retiran al cerrarse y, si nadie marcó la llegada, al pasar su hora. Cada una trae horario, recurso y avance; el cliente o asunto es nulo y los campos no aparecen, salvo que estén marcados para la pantalla (DR-40). No incluye el calendario de cada reserva, porque junto a un nombre puede revelar un dato sensible. Agrega la hora del servidor, para no depender del reloj del televisor, y la versión en uso, para que la pantalla se recargue tras una actualización.
 
 `GET /agenda` entrega sin páginas todo lo necesario para dibujar de 1 a 7 días: `resources` con su horario semanal, `blocks` y `bookings` no canceladas. Cada reserva trae los campos marcados para la tarjeta (`summary`), los pasos disponibles (`steps`) y si quedó sin atención (`affected`). `from` y `to` son fechas locales de cada recurso. Un recurso inactivo aparece solo si tiene reservas en el rango. Con `calendar_id` se devuelven los recursos de ese calendario y también lo que otros calendarios ocupan en ellos: si no, un horario ocupado parecería libre (DR-41).
 

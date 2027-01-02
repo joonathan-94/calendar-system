@@ -43,7 +43,7 @@ La prueba verifica primero que la versión en uso de `tzdata` tenga esas transic
 - Un cambio de rol o una desactivación cierra las sesiones.
 - Matriz de `04` recorrida de forma parametrizada: en F2, cada rol contra cada permiso; después, cada fase agrega sus endpoints.
 - La búsqueda y la agenda respetan lo que cada persona puede ver.
-- `viewer` nunca recibe campos no marcados; `requester` no ve detalles ajenos.
+- `viewer` nunca recibe el asunto ni campos no marcados, tampoco por otros endpoints; `requester` no ve detalles ajenos.
 - CSRF, sesión expirada o revocada, bloqueo por intentos.
 - DR-42: no se desactiva al último `admin`, tampoco con dos desactivaciones simultáneas.
 
@@ -82,6 +82,7 @@ La prueba verifica primero que la versión en uso de `tzdata` tenga esas transic
 - Con movimiento reducido no hay desplazamientos ni revelados.
 - Sin soporte de View Transitions, el tema cambia igualmente.
 - El contraste AA se verifica en ambos temas.
+- Vista de sala: sin conexión conserva los datos, avisa y se recupera sola; en 1080p se lee sin desplazarla.
 - Agenda: cada reserva aparece en el día local de su recurso, y un recurso compartido no parece libre al filtrar por calendario.
 
 ### E2E

@@ -14,9 +14,11 @@ Aplicación web para gestionar disponibilidad, recursos y reservas. Se adapta a 
 
 ![Agenda del día con una columna por andén](docs/images/agenda.png)
 
+![Pantalla de sala con las reservas de hoy](docs/images/sala.png)
+
 ## Estado del proyecto
 
-En desarrollo. Hoy se puede crear la empresa, ingresar, administrar usuarios y roles, personalizar la apariencia con logo y color, consultar la ayuda integrada, configurar calendarios, recursos, horarios y formularios a partir de 14 plantillas de rubro, registrar bloqueos, crear, buscar, cambiar, atender y cerrar reservas, y ver la agenda por día y semana. **Falta la vista de sala**.
+En desarrollo. Hoy se puede crear la empresa, ingresar, administrar usuarios y roles, personalizar la apariencia con logo y color, consultar la ayuda integrada, configurar calendarios, recursos, horarios y formularios a partir de 14 plantillas de rubro, registrar bloqueos, crear, buscar, cambiar, atender y cerrar reservas, ver la agenda por día y semana, y mostrar las reservas de hoy en la pantalla de una sala. **Falta la preparación para instalarlo en una empresa**: HTTPS, respaldo y guía de despliegue.
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -26,7 +28,7 @@ En desarrollo. Hoy se puede crear la empresa, ingresar, administrar usuarios y r
 | F3 | Calendarios, recursos, horarios y plantillas de rubro | Terminada |
 | F4 | Bloqueos y cálculo de cupos | Terminada |
 | F5 | Reservas y flujo del día | Terminada |
-| F6 | Agenda y vista de sala | En curso: agenda y búsqueda listas |
+| F6 | Agenda y vista de sala | Terminada |
 | F7 | HTTPS, respaldo y guía de despliegue | Pendiente |
 
 El detalle está en el [plan](docs/12_ROADMAP_AND_RISKS.md).

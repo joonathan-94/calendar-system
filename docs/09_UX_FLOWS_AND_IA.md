@@ -88,7 +88,11 @@ Si ya existen recursos con los nombres sugeridos, aparecen marcados, para no dup
 
 ### Vista de sala
 
-Agenda del día en letra grande, hora actual destacada, avance de cada reserva (llegó, en atención), refresco cada 30 segundos, sin controles de escritura. Si pierde conexión, muestra la hora de la última actualización y reintenta.
+Lo que falta por atender hoy en letra grande, en dos grupos: **Ahora** y **Próximas**. Muestra la hora actual destacada y el avance de cada reserva (llegó, en atención), con refresco cada 30 segundos y sin controles de escritura. Si pierde conexión, conserva los datos, muestra la hora de la última actualización y reintenta.
+
+- No muestra inasistencias ni cancelaciones: la ve cualquiera.
+- Es el inicio de las cuentas `viewer`. En **Opciones** se elige calendario, recurso, fondo claro y pantalla completa; lo elegido queda en la dirección, para guardarla como página de inicio del televisor.
+- En 1080p caben unas 12 reservas. Junto a cada grupo se indica cuántas hay, y las demás suben a medida que avanza el día.
 
 ## 4. Adaptación por dispositivo
 
@@ -105,6 +109,9 @@ Televisores antiguos pueden no tener un navegador compatible (ver RNF-01); en es
 
 - WCAG 2.2 AA: contraste, foco visible, navegación por teclado, etiquetas en formularios, errores anunciados.
 - El estado nunca se comunica solo con color.
+- Cada pantalla tiene su propio título en la pestaña. El detalle de una reserva dice «Reserva», sin el nombre del cliente.
+- Un enlace **Saltar al contenido** evita recorrer el menú con el teclado. Si al cambiar de pantalla se pierde el foco, pasa al contenido.
+- Sin desplazamiento horizontal desde 320 px.
 - Objetivos táctiles de al menos 44 px.
 - Temas y animaciones: ver §7.
 - Textos en español, centralizados para poder traducirlos. Formatos con `Intl` (`es-CL`).
@@ -164,7 +171,7 @@ Lenguaje sencillo, sin términos técnicos. Si se usan capturas, con datos ficti
 | Líneas de la agenda | grises tenues | bordes translúcidos |
 | Texto | gris casi negro | blanco atenuado |
 
-La vista de sala usa alto contraste, oscuro por defecto, y desplaza levemente su contenido cada cierto tiempo para reducir marcas en la pantalla.
+La vista de sala usa alto contraste, oscuro por defecto, y desplaza su contenido unos píxeles cada 5 minutos para reducir marcas en la pantalla.
 
 ### Estados de reserva
 
@@ -188,17 +195,17 @@ Revelado circular desde el botón, de unos 300 ms, con la API View Transitions. 
 |---|---|
 | Cambiar de día o semana | deslizamiento corto en la dirección elegida |
 | Abrir panel o diálogo | entrada lateral o aparición con leve escala |
-| Crear o mover una reserva | resaltado breve en la agenda |
-| Cargar datos | esqueletos con la forma del contenido |
+| Ir de una reserva a la agenda | resaltado breve de esa reserva |
+| Cargar la agenda o las reservas | esqueletos con la forma del contenido |
 | Asistente de reserva | transición entre pasos que indica avance o retroceso |
-| Avanzar en el flujo del día | el icono y la etiqueta se transforman en el siguiente paso |
+| Avanzar en el flujo del día | el icono y la etiqueta nuevos aparecen con un fundido |
 | Refresco de la sala | fundido suave solo de lo que cambió |
 
 Reglas:
 
 - Cada animación comunica algo (origen, dirección o cambio); no hay adornos en bucle.
 - Se animan `transform` y `opacity`; nunca se bloquea la interacción.
-- Con `prefers-reduced-motion` se eliminan desplazamientos, escalas y revelados.
+- Con `prefers-reduced-motion` se eliminan desplazamientos, escalas y revelados; quedan los fundidos.
 - Nada parpadea.
 - Primero CSS; una librería de animación (con licencia permisiva) solo si CSS no alcanza.
 
