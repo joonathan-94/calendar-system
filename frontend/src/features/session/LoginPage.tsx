@@ -1,8 +1,7 @@
 import type { FormEvent } from 'react'
 
-import { ApiError } from '../../shared/api/client'
-import { errorText, texts } from '../../shared/i18n/es'
-import { Button, Card, ErrorMessage, Field } from '../../shared/ui/controls'
+import { texts } from '../../shared/i18n/es'
+import { Button, Card, RequestError, Field } from '../../shared/ui/controls'
 import { useLogin } from './session'
 
 export function LoginPage() {
@@ -12,7 +11,7 @@ export function LoginPage() {
     event.preventDefault()
     if (login.isPending) return
     const data = new FormData(event.currentTarget)
-    login.mutate({ email: String(data.get('email')), password: String(data.get('password')) })
+    login.mutate({ username: String(data.get('username')), password: String(data.get('password')) })
   }
 
   return (
@@ -20,10 +19,11 @@ export function LoginPage() {
       <Card title={texts.login.title}>
         <form onSubmit={submit} className="space-y-4">
           <Field
-            id="email"
-            name="email"
-            type="email"
-            label={texts.login.email}
+            id="username"
+            name="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            label={texts.login.username}
             autoComplete="username"
           />
           <Field
@@ -33,7 +33,7 @@ export function LoginPage() {
             label={texts.login.password}
             autoComplete="current-password"
           />
-          {login.error instanceof ApiError && <ErrorMessage>{errorText(login.error)}</ErrorMessage>}
+          <RequestError error={login.error} />
           <Button type="submit" aria-disabled={login.isPending}>
             {login.isPending ? texts.login.submitting : texts.login.submit}
           </Button>

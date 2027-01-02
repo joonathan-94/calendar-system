@@ -1,5 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+
+import { expectAccessible } from './accessibility'
 
 const PASSWORD = 'correcto caballo 42'
 
@@ -10,7 +11,7 @@ async function mockSession(page: Page) {
   const me = () => ({
     user: {
       id: '00000000-0000-0000-0000-000000000001',
-      email: 'ana.nombre.muy.largo@empresa-ficticia.example.com',
+      username: 'ana.con.un.nombre.de.usuario.muy.extenso',
       full_name: 'Ana Ficticia',
       role: 'operator',
       must_change_password: mustChange,
@@ -35,14 +36,6 @@ async function mockSession(page: Page) {
   })
 }
 
-async function expectAccessible(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  )
-  expect(overflow).toBeLessThanOrEqual(0)
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-}
-
 for (const scheme of ['light', 'dark'] as const) {
   test(`ingreso, contraseña temporal y cierre con teclado (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
@@ -50,7 +43,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.goto('/')
     await expect(page).toHaveURL('/login')
 
-    await page.getByLabel('Correo').fill('ana@example.com')
+    await page.getByLabel('Usuario').fill('ana.ficticia')
     await page.getByLabel('Contraseña').fill('incorrecta')
     await page.keyboard.press('Enter')
     await expect(page.getByRole('alert')).toContainText('no son correctos')

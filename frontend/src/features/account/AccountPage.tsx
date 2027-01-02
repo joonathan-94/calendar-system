@@ -7,7 +7,7 @@ import { PasswordForm } from './PasswordForm'
 export function AccountPage({ me }: { me: Me }) {
   const rows = [
     [texts.account.name, me.user.full_name],
-    [texts.account.email, me.user.email],
+    [texts.account.username, me.user.username],
     [texts.account.role, texts.roles[me.user.role]],
     [texts.account.company, me.company.name],
     [texts.account.version, me.version],
