@@ -10,17 +10,17 @@ Aplicación web para gestionar disponibilidad, recursos y reservas. Se adapta a 
 
 | Tema claro | Tema oscuro |
 |---|---|
-| ![Página de estado en tema claro](docs/images/estado-claro.png) | ![Página de estado en tema oscuro](docs/images/estado-oscuro.png) |
+| ![Pantalla de ingreso en tema claro](docs/images/ingreso-claro.png) | ![Pantalla de ingreso en tema oscuro](docs/images/ingreso-oscuro.png) |
 
 ## Estado del proyecto
 
-En desarrollo. Hoy funciona la base técnica; **las funciones de agendamiento todavía no están disponibles**.
+En desarrollo. Hoy se puede crear la empresa, ingresar con usuario y contraseña y cambiar la contraseña; **las funciones de agendamiento todavía no están disponibles**.
 
 | Fase | Contenido | Estado |
 |---|---|---|
 | F0 | Documentación base | Terminada |
 | F1 | Esqueleto: servidor, web, base de datos, temas y pruebas | Terminada |
-| F2 | Usuarios, permisos y marca de la empresa | Siguiente |
+| F2 | Acceso, usuarios, permisos y marca de la empresa | En curso: acceso terminado |
 | F3 | Calendarios, recursos, horarios y plantillas de rubro | Pendiente |
 | F4 | Bloqueos y cálculo de cupos | Pendiente |
 | F5 | Reservas y flujo del día | Pendiente |
@@ -95,10 +95,21 @@ pip install -r requirements-dev.txt
 cp .env.example .env
 ```
 
-Abre `backend/.env` y reemplaza `CONTRASENA` las dos veces que aparece. Ese archivo no se sube al repositorio. Luego:
+Abre `backend/.env` y completa dos cosas. Ese archivo no se sube al repositorio.
+
+- Reemplaza `CONTRASENA` las dos veces que aparece.
+- En `SECRET_KEY`, pega el resultado de `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+
+Prepara la base y crea la empresa con su primer administrador. El segundo comando pregunta los datos:
 
 ```bash
 alembic upgrade head
+python -m app.cli init
+```
+
+Inicia el servidor:
+
+```bash
 uvicorn app.main:create_app --factory --reload
 ```
 
@@ -112,13 +123,16 @@ npm ci
 npm run dev
 ```
 
-Abre <http://localhost:5173>. Debe decir **"El servicio está disponible."**
+Abre <http://localhost:5173> e ingresa con el correo y la contraseña del administrador. Usa `localhost`, no `127.0.0.1`: la dirección debe coincidir con `PUBLIC_ORIGIN`.
 
 ### Si algo falla
 
 | Síntoma | Qué revisar |
 |---|---|
 | "El servicio no está disponible" | Que el servidor y PostgreSQL estén encendidos, la contraseña en `backend/.env` y haber ejecutado `alembic upgrade head` |
+| "No se pudo validar la solicitud" al ingresar | Que la dirección del navegador sea igual a `PUBLIC_ORIGIN` en `backend/.env` |
+| Ningún administrador puede ingresar | Ejecutar `python -m app.cli recover-admin` en `backend` |
+| No sabes si el servidor responde | Abrir <http://localhost:5173/estado> |
 | `Falta TEST_DATABASE_URL` al probar | Que `CONTRASENA` esté reemplazada también en esa línea |
 | Playwright no encuentra el navegador | Ejecutar `npx playwright install` en `frontend` |
 

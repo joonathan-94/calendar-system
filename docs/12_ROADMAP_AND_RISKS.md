@@ -21,6 +21,8 @@ La interfaz de cada función se construye junto con su API; F6 reúne la agenda 
 
 El botón de ayuda y el filtrado por permisos se construyen en F2. Desde entonces, cada fase entrega los artículos de sus funciones, y en F7 se revisa el manual completo con cada rol.
 
+F2 se entrega en tres PR: **acceso** (RF-01, RF-02, RF-19), **usuarios y empresa** (RF-03, RF-04) y **marca y ayuda** (RF-20 a RF-22, RF-28).
+
 ### Requisitos por fase
 
 | Fase | Funcionales | No funcionales |
