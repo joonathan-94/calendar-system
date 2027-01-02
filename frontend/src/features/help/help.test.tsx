@@ -22,7 +22,7 @@ describe('TC-HELP: artículos', () => {
   it.each([
     ['sin sesión', null, PUBLIC],
     ['sin permisos', withPermissions(), SESSION],
-    ['usuarios', withPermissions('users.manage'), [...SESSION, 'usuarios', 'roles']],
+    ['usuarios', withPermissions('users.manage'), [...SESSION, 'usuarios', 'roles', 'actividad']],
     [
       'catálogo',
       withPermissions('catalog.manage'),
@@ -39,7 +39,7 @@ describe('TC-HELP: artículos', () => {
     ],
     ['reportes', withPermissions('reports.read'), [...SESSION, 'reportes']],
     ['pantalla', withPermissions('display.read'), [...SESSION, 'pantalla']],
-    ['empresa', withPermissions('settings.manage'), [...SESSION, 'empresa']],
+    ['empresa', withPermissions('settings.manage'), [...SESSION, 'empresa', 'seguridad']],
   ])('muestra exactamente los que corresponden: %s', (_, me, expected) => {
     expect(slugs(readableArticles(me))).toEqual(expected)
   })

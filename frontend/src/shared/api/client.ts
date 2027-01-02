@@ -6,6 +6,11 @@ export type Role = Schemas['Role']
 export type Permission = Schemas['Permission']
 export type RoleList = Schemas['RoleListOut']
 export type CustomRole = Schemas['CustomRoleOut']
+export type SecurityRules = Schemas['SecurityOut']
+export type Session = Schemas['SessionOut']
+export type ActivityList = Schemas['ActivityListOut']
+export type Action = Schemas['Action']
+export type CalendarDefaults = Schemas['CalendarDefaults']
 export type Company = Schemas['CompanyOut']
 /** Cuántas reservas dejó fuera un cambio de horario, bloqueo, recurso o zona (DR-36). */
 export type Affected = Pick<Schemas['BlocksCreatedOut'], 'affected'>

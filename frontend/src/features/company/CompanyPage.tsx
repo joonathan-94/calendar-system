@@ -11,6 +11,7 @@ import { BOOKINGS_KEY } from '../bookings/bookings'
 import { AppearanceCard } from '../branding/AppearanceCard'
 import { BRANDING_KEY } from '../branding/branding'
 import { SESSION_KEY } from '../session/session'
+import { CalendarDefaultsCard } from './CalendarDefaultsCard'
 
 export function CompanyPage({ me }: { me: Me }) {
   const client = useQueryClient()
@@ -59,6 +60,7 @@ export function CompanyPage({ me }: { me: Me }) {
           </Button>
         </form>
       </Section>
+      <CalendarDefaultsCard me={me} />
       <AppearanceCard me={me} />
     </Page>
   )

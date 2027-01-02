@@ -4,7 +4,7 @@ import { texts } from '../../shared/i18n/es'
 import { Button, ErrorMessage, PasswordField, RequestError, Saved } from '../../shared/ui/controls'
 import { useChangePassword } from '../session/session'
 
-export function PasswordForm({ csrf }: { csrf: string }) {
+export function PasswordForm({ csrf, minLength }: { csrf: string; minLength: number }) {
   const change = useChangePassword(csrf)
   const [mismatch, setMismatch] = useState(false)
 
@@ -38,7 +38,7 @@ export function PasswordForm({ csrf }: { csrf: string }) {
         id="next"
         name="next"
         label={texts.password.next}
-        hint={texts.password.nextHint}
+        hint={texts.password.nextHint(minLength)}
         autoComplete="new-password"
       />
       <PasswordField

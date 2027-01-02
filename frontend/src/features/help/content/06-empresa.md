@@ -13,6 +13,10 @@ En **Empresa** define el nombre, la zona horaria y cómo se ve la aplicación pa
 
 Al cambiar la zona horaria, las reservas conservan su instante y puede variar la hora que se muestra. Un aviso indica si alguna quedó fuera del horario.
 
+## Reglas para calendarios nuevos
+
+En **Reglas para calendarios nuevos** fije la duración, el margen y los plazos habituales de su empresa, y presione **Guardar reglas para calendarios**. Se proponen al crear un calendario; los que ya existen no cambian.
+
 ## Cambiar la apariencia
 
 1. En **Apariencia**, presione **Elegir imagen** para subir el logo del tema claro, el del tema oscuro y el icono de la pestaña.

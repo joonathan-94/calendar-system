@@ -16,6 +16,6 @@ Cada persona ingresa con su propio nombre de usuario y su contraseña. Los entre
 ## Problemas frecuentes
 
 - «El usuario o la contraseña no son correctos»: revise que no esté activado el bloqueo de mayúsculas e inténtelo otra vez.
-- Después de varios intentos fallidos, el acceso se bloquea 15 minutos. Espere ese tiempo antes de volver a intentar.
+- Después de varios intentos fallidos, el acceso se bloquea por un rato. Espere antes de volver a intentar.
 - Olvidó su contraseña o su usuario: pida ayuda al administrador de su empresa, que puede darle una contraseña temporal.
 - «No hay conexión con el servidor»: revise su red. Si otras páginas funcionan, lea [El servicio no está disponible](servicio).
