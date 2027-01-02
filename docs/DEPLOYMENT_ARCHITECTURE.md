@@ -49,7 +49,7 @@ Navegadores --HTTPS--> Proxy (p. ej. Caddy) --> Uvicorn (API + frontend) --> Pos
 
 ## 5. Actualizar una instancia
 
-1. Preparar la versión etiquetada: dependencias desde los archivos de bloqueo y frontend ya compilado, el mismo para todas las instancias (ADR-0010).
+1. Preparar la versión etiquetada: dependencias desde las listas de versiones fijas y frontend ya compilado, el mismo para todas las instancias (ADR-0010).
 2. Detener la aplicación, para que no entren datos después del respaldo.
 3. Respaldar la base de datos.
 4. Ejecutar `alembic upgrade head` como paso separado, no al arrancar la aplicación.
@@ -68,7 +68,7 @@ Se actualiza un cliente a la vez. Si falla, se restaura el respaldo y la versió
 - Sin rutas, nombres de máquina ni credenciales fijas.
 - Sin estado en disco local ni en memoria del proceso.
 - Registros a la salida estándar.
-- Dependencias con versiones bloqueadas y compatibles con Linux.
+- Dependencias con versiones fijas y compatibles con Linux (la lista de Python se comprueba en Linux antes de desplegar allí).
 - Sin funciones exclusivas de un sistema operativo.
 
 Para la etapa 3 bastará agregar un `Dockerfile` por etapas y un archivo de composición. Antes de la etapa 4 se revisan los puntos previos a la venta de `12`.

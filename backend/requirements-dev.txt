@@ -1,0 +1,7 @@
+# Herramientas de pruebas y calidad.
+-r requirements.txt
+httpx2==2.18.4
+mypy==2.5.0
+pip-audit==2.10.1
+pytest==9.2.0
+ruff==0.17.8

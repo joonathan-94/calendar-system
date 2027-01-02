@@ -2,30 +2,142 @@
 
 **Professional Calendar & Scheduling Platform**
 
-Aplicación web para gestionar disponibilidad, recursos y reservas, adaptable a distintos rubros por configuración: clínicas, logística, recintos deportivos o agendas ejecutivas. Cada empresa tiene su propio despliegue, con su base de datos.
+Aplicación web para gestionar disponibilidad, recursos y reservas. Se adapta a distintos rubros por configuración, sin cambiar el código: clínicas, andenes de carga, recintos deportivos o agendas ejecutivas.
 
-Se usa desde un navegador moderno en Windows, macOS, Linux, Android o iOS. El servidor es autoalojado y portable entre sistemas operativos.
+- **Sin instalación para quien la usa:** basta un navegador moderno, en computador, tableta o teléfono.
+- **Autoalojada:** cada empresa tiene su propia instancia y su propia base de datos.
+- **Portable:** el servidor está pensado para Windows, Linux y macOS.
 
-## Funciones previstas para el MVP
-
-- Una instancia dedicada por empresa, con usuarios y roles.
-- Calendarios, recursos, horarios semanales y bloqueos por días u horas.
-- Reservas sin solapamientos, con zonas horarias y cambios de hora.
-- Formularios configurables por calendario.
-- Plantillas por rubro para comenzar rápido y búsqueda del próximo cupo disponible.
-- Flujo del día: llegada, atención y término, visibles en la vista de sala.
-- Logo, color y apariencia configurables por cada empresa.
-- Interfaz responsive, con tema claro y oscuro y vista de sala.
-- Ayuda integrada con manual de usuario según el rol.
-
-## Stack previsto
-
-| Componente | Tecnología |
+| Tema claro | Tema oscuro |
 |---|---|
-| Backend | Python, FastAPI, Pydantic |
-| Persistencia | PostgreSQL, SQLAlchemy, Alembic |
-| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| ![Página de estado en tema claro](docs/images/estado-claro.png) | ![Página de estado en tema oscuro](docs/images/estado-oscuro.png) |
+
+## Estado del proyecto
+
+En desarrollo. Hoy funciona la base técnica; **las funciones de agendamiento todavía no están disponibles**.
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| F0 | Documentación base | Terminada |
+| F1 | Esqueleto: servidor, web, base de datos, temas y pruebas | Terminada |
+| F2 | Usuarios, permisos y marca de la empresa | Siguiente |
+| F3 | Calendarios, recursos, horarios y plantillas de rubro | Pendiente |
+| F4 | Bloqueos y cálculo de cupos | Pendiente |
+| F5 | Reservas y flujo del día | Pendiente |
+| F6 | Agenda y vista de sala | Pendiente |
+| F7 | HTTPS, respaldo y guía de despliegue | Pendiente |
+
+El detalle está en el [plan](docs/12_ROADMAP_AND_RISKS.md).
+
+## Qué ofrecerá el MVP
+
+**Agendar**
+- Reservas sin solapamientos, garantizadas por la base de datos.
+- Búsqueda del próximo cupo disponible.
+- Zonas horarias y cambios de hora resueltos correctamente.
+
+**Operar el día**
+- Llegada, atención y término de cada reserva.
+- Vista de sala para mostrar la agenda en una pantalla.
+
+**Configurar**
+- Calendarios, recursos, horarios semanales y bloqueos.
+- Plantillas por rubro y campos propios en cada formulario.
+- Usuarios con roles, y logo y color de la empresa.
+
+**Usar**
+- Interfaz en español, con tema claro y oscuro.
+- Manual de usuario integrado, según los permisos de cada persona.
+
+## Tecnología
+
+| Componente | Herramientas |
+|---|---|
+| Servidor | Python, FastAPI, Pydantic |
+| Base de datos | PostgreSQL, SQLAlchemy, Alembic |
+| Web | React, TypeScript, Vite, Tailwind CSS |
 | Pruebas | Pytest, Vitest, Playwright |
+
+```
+backend/    API, migraciones y sus pruebas
+frontend/   aplicación web y pruebas de navegador
+scripts/    comprobaciones del proyecto
+docs/       documentación y decisiones de arquitectura
+```
+
+## Puesta en marcha
+
+Los comandos son para Git Bash, Linux y macOS, y parten desde la raíz del proyecto.
+
+### 1. Requisitos
+
+- Python 3.12 o superior
+- Node 26
+- PostgreSQL 16 o superior
+
+### 2. Base de datos
+
+Crea el usuario de la aplicación y dos bases de su propiedad: una para desarrollar y otra para las pruebas. El primer comando pide la contraseña nueva de ese usuario; usa solo letras y números, porque irá dentro de una dirección.
+
+```bash
+createuser -U postgres -P calendar_system
+createdb -U postgres -O calendar_system calendar_system
+createdb -U postgres -O calendar_system calendar_system_test
+```
+
+### 3. Servidor
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/Scripts/activate      # Linux y macOS: source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env
+```
+
+Abre `backend/.env` y reemplaza `CONTRASENA` las dos veces que aparece. Ese archivo no se sube al repositorio. Luego:
+
+```bash
+alembic upgrade head
+uvicorn app.main:create_app --factory --reload
+```
+
+### 4. Web
+
+En otra terminal:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Abre <http://localhost:5173>. Debe decir **"El servicio está disponible."**
+
+### Si algo falla
+
+| Síntoma | Qué revisar |
+|---|---|
+| "El servicio no está disponible" | Que el servidor y PostgreSQL estén encendidos, la contraseña en `backend/.env` y haber ejecutado `alembic upgrade head` |
+| `Falta TEST_DATABASE_URL` al probar | Que `CONTRASENA` esté reemplazada también en esa línea |
+| Playwright no encuentra el navegador | Ejecutar `npx playwright install` en `frontend` |
+
+## Pruebas y calidad
+
+La primera vez, descarga los navegadores de prueba:
+
+```bash
+cd frontend
+npx playwright install
+```
+
+Después, desde la raíz, un solo comando ejecuta formato, análisis, tipos y todas las pruebas:
+
+```bash
+python scripts/check.py
+```
+
+Las pruebas del servidor usan PostgreSQL real y las de navegador se ejecutan en Chromium, Firefox y WebKit, con tamaños de escritorio y teléfono emulado.
 
 ## Documentación
 
@@ -46,10 +158,6 @@ Se usa desde un navegador moderno en Windows, macOS, Linux, Android o iOS. El se
 | [13 Mercado](docs/13_MARKET_BENCHMARK.md) | Productos similares y posicionamiento |
 | [Despliegue](docs/DEPLOYMENT_ARCHITECTURE.md) | De equipo local a servidor |
 | [Decisiones (ADR)](docs/ADR/) | Decisiones de arquitectura |
-
-## Estado
-
-Planificación documentada. El desarrollo de funciones comienza con la fase F1 del [plan](docs/12_ROADMAP_AND_RISKS.md).
 
 ## Autor
 
