@@ -15,7 +15,6 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import (
-    InstrumentedAttribute,
     Mapped,
     Session,
     joinedload,
@@ -25,6 +24,7 @@ from sqlalchemy.orm import (
 
 from app.core.database import Base, TimestampMixin
 from app.core.errors import AppError
+from app.core.search import contains_word
 from app.modules.bookings.domain import FieldValue
 from app.modules.catalog.infrastructure import Calendar, Resource
 from app.modules.identity.domain import Actor, Permission
@@ -99,24 +99,12 @@ class BookingEvent(Base):
     actor: Mapped[User] = relationship(viewonly=True)
 
 
-# Sin la extensión `unaccent`: basta con las letras del español y sus vecinas.
-ACCENTED = "ÁÀÄÂÉÈËÊÍÌÏÎÓÒÖÔÚÙÜÛÑÇáàäâéèëêíìïîóòöôúùüûñç"
-PLAIN = "aaaaeeeeiiiioooouuuunc" * 2
-
-
 def mentions(word: str) -> ColumnElement[bool]:
     """Si aparece en el cliente o asunto o en un dato del formulario, sin tildes ni mayúsculas."""
-
-    def plain(text: ColumnElement[str] | InstrumentedAttribute[str]) -> ColumnElement[str]:
-        return func.lower(func.translate(text, ACCENTED, PLAIN))
-
-    sought = word.translate(str.maketrans(ACCENTED, PLAIN)).lower()
     # Solo los valores: el nombre del campo está en todas las reservas del calendario.
     form = func.jsonb_each_text(Booking.extra_data).table_valued("key", "value").alias("form")
-    in_form = (
-        exists().select_from(form).where(plain(form.c.value).contains(sought, autoescape=True))
-    )
-    return plain(Booking.subject).contains(sought, autoescape=True) | in_form
+    in_form = exists().select_from(form).where(contains_word(form.c.value, word))
+    return contains_word(Booking.subject, word) | in_form
 
 
 def bookings_with_names() -> Select[Booking]:

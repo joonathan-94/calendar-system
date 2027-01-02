@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 
-EXTRA_KEYS = ("method", "path", "status", "duration_ms", "error")
+EXTRA_KEYS = ("method", "path", "status", "duration_ms", "error", "user_id", "rows")
 
 
 class JsonFormatter(logging.Formatter):

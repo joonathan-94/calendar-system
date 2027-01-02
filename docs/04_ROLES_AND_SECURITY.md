@@ -26,6 +26,7 @@ Cada usuario tiene un rol. El código no pregunta por roles sino por **permisos*
 | `bookings.close` (flujo del día, completar, inasistencia) | ✔ | ✔ | ✔ | | |
 | `bookings.history` | ✔ | ✔ | ✔ | | |
 | `display.read` | ✔ | ✔ | ✔ | | ✔ |
+| `reports.read` (reportes y su exportación) | ✔ | ✔ | | | |
 
 "Propia" significa creada por el usuario (`requested_by_user_id`).
 
@@ -76,5 +77,7 @@ El cliente o asunto y los campos extra pueden contener datos personales, incluso
 - El texto de confirmación y el `.ics` incluyen solo empresa, asunto, recurso y horario, nunca campos extra.
 - La marca es pública, porque se muestra antes de ingresar: no debe contener datos internos.
 - No escribir sus valores en registros ni en mensajes de error.
+- Un reporte descargado contiene esos datos y sale del control del sistema. Solo lo obtiene quien tiene `reports.read`, y cada descarga queda en los registros con el usuario y la cantidad de filas, sin su contenido.
+- Un texto que comienza como fórmula (`=`, `+`, `-`, `@`) se exporta de modo que la planilla no lo ejecute.
 - Usar datos ficticios en desarrollo, pruebas y capturas de portafolio.
-- **Antes de vender o usar con datos reales:** revisar la legislación chilena de protección de datos (Ley 19.628 y su reforma, Ley 21.719) con asesoría legal. Según una fuente secundaria ([Cuatrecasas](https://www.cuatrecasas.com/es/latam/propiedad-intelectual/art/ley-posterga-proteccion-datos-personales), consultada el 1 de enero de 2027), la Ley 21.855, publicada el 23 de noviembre de 2026, aplazó la entrada en vigencia de la reforma al 15 de octubre de 2027; debe confirmarse en la fuente oficial. El MVP no incluye herramientas de exportación ni anonimización.
+- **Antes de vender o usar con datos reales:** revisar la legislación chilena de protección de datos (Ley 19.628 y su reforma, Ley 21.719) con asesoría legal. Según una fuente secundaria ([Cuatrecasas](https://www.cuatrecasas.com/es/latam/propiedad-intelectual/art/ley-posterga-proteccion-datos-personales), consultada el 1 de enero de 2027), la Ley 21.855, publicada el 23 de noviembre de 2026, aplazó la entrada en vigencia de la reforma al 15 de octubre de 2027; debe confirmarse en la fuente oficial. El MVP no incluye herramientas para atender solicitudes de una persona sobre sus datos, ni anonimización.

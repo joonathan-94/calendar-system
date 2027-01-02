@@ -640,6 +640,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Report
+         * @description Totales del período y del anterior de igual largo, con su detalle por día y por uso.
+         */
+        get: operations["read_report_api_v1_reports_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/bookings.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Csv
+         * @description El detalle de las reservas, para otros sistemas.
+         */
+        get: operations["export_csv_api_v1_reports_bookings_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/report.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Xlsx
+         * @description El resumen y el detalle en un libro de Excel.
+         */
+        get: operations["export_xlsx_api_v1_reports_report_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Dashboard
+         * @description El estado del día para comenzar a trabajar.
+         */
+        get: operations["read_dashboard_api_v1_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1207,6 +1287,48 @@ export interface components {
              */
             is_active: boolean;
         };
+        /** CalendarUseOut */
+        CalendarUseOut: {
+            /** Total */
+            total: number;
+            /** Confirmed */
+            confirmed: number;
+            /** Completed */
+            completed: number;
+            /** No Show */
+            no_show: number;
+            /** Cancelled */
+            cancelled: number;
+            /**
+             * Unclosed
+             * @description Confirmadas cuya hora ya pasó
+             */
+            unclosed: number;
+            /**
+             * No Show Rate
+             * @description Inasistencias sobre las cerradas
+             */
+            no_show_rate: number | null;
+            /**
+             * Cancel Rate
+             * @description Canceladas sobre el total
+             */
+            cancel_rate: number | null;
+            /**
+             * Average Wait
+             * @description Minutos entre la llegada y la atención
+             */
+            average_wait: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string;
+        };
         /** CancelIn */
         CancelIn: {
             /**
@@ -1235,6 +1357,93 @@ export interface components {
             name: string;
             /** Timezone */
             timezone: string;
+        };
+        /** CountsOut */
+        CountsOut: {
+            /** Total */
+            total: number;
+            /** Confirmed */
+            confirmed: number;
+            /** Completed */
+            completed: number;
+            /** No Show */
+            no_show: number;
+            /** Cancelled */
+            cancelled: number;
+        };
+        /** DashboardOut */
+        DashboardOut: {
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            totals: components["schemas"]["CountsOut"];
+            /**
+             * Waiting
+             * @description Llegaron y aún no comienza su atención
+             */
+            waiting: number;
+            /** In Service */
+            in_service: number;
+            /**
+             * Occupancy
+             * @description De 0 a 1; nulo si no hay con qué calcularla
+             */
+            occupancy: number | null;
+            /**
+             * Resources
+             * @description Los que atienden hoy
+             */
+            resources: components["schemas"]["ResourceUseOut"][];
+            /**
+             * Upcoming
+             * @description Confirmadas que no han terminado
+             */
+            upcoming: components["schemas"]["BookingOut"][];
+            /**
+             * Days
+             * @description Hoy y los seis días siguientes, sin canceladas
+             */
+            days: components["schemas"]["DayTotalOut"][];
+            /**
+             * Unclosed
+             * @description Confirmadas de días anteriores, desde `unclosed_since`
+             */
+            unclosed: number;
+            /**
+             * Unclosed Since
+             * Format: date
+             */
+            unclosed_since: string;
+        };
+        /** DayOut */
+        DayOut: {
+            /** Total */
+            total: number;
+            /** Confirmed */
+            confirmed: number;
+            /** Completed */
+            completed: number;
+            /** No Show */
+            no_show: number;
+            /** Cancelled */
+            cancelled: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+        };
+        /** DayTotalOut */
+        DayTotalOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Total */
+            total: number;
         };
         /** DisplayCalendarOut */
         DisplayCalendarOut: {
@@ -1469,6 +1678,21 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HourOut */
+        HourOut: {
+            /**
+             * Weekday
+             * @description 1 es lunes
+             */
+            weekday: number;
+            /**
+             * Hour
+             * @description Hora local del recurso
+             */
+            hour: number;
+            /** Total */
+            total: number;
+        };
         /** LoginIn */
         LoginIn: {
             /** Username */
@@ -1516,11 +1740,46 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** PeriodOut */
+        PeriodOut: {
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
+            totals: components["schemas"]["TotalsOut"];
+            /**
+             * Occupancy
+             * @description Tiempo reservado sobre tiempo de atención (DR-50)
+             */
+            occupancy: number | null;
+        };
         /**
          * Permission
          * @enum {string}
          */
-        Permission: "settings.manage" | "users.manage" | "catalog.manage" | "availability.manage" | "catalog.read" | "slots.read" | "bookings.create" | "bookings.read_all" | "bookings.read_own" | "bookings.change_all" | "bookings.change_own" | "bookings.override_window" | "bookings.close" | "bookings.history" | "display.read";
+        Permission: "settings.manage" | "users.manage" | "catalog.manage" | "availability.manage" | "catalog.read" | "slots.read" | "bookings.create" | "bookings.read_all" | "bookings.read_own" | "bookings.change_all" | "bookings.change_own" | "bookings.override_window" | "bookings.close" | "bookings.history" | "display.read" | "reports.read";
+        /**
+         * ReportOut
+         * @description `days` y `hours` traen solo los que tienen reservas.
+         */
+        ReportOut: {
+            current: components["schemas"]["PeriodOut"];
+            previous: components["schemas"]["PeriodOut"];
+            /** Days */
+            days: components["schemas"]["DayOut"][];
+            /** Calendars */
+            calendars: components["schemas"]["CalendarUseOut"][];
+            /** Resources */
+            resources: components["schemas"]["ResourceUseOut"][];
+            /** Hours */
+            hours: components["schemas"]["HourOut"][];
+        };
         /** ResourceCreateIn */
         ResourceCreateIn: {
             /** Name */
@@ -1603,6 +1862,40 @@ export interface components {
              * @default true
              */
             is_active: boolean;
+        };
+        /** ResourceUseOut */
+        ResourceUseOut: {
+            /** Total */
+            total: number;
+            /** Confirmed */
+            confirmed: number;
+            /** Completed */
+            completed: number;
+            /** No Show */
+            no_show: number;
+            /** Cancelled */
+            cancelled: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Location */
+            location: string | null;
+            /** Booked Minutes */
+            booked_minutes: number;
+            /**
+             * Available Minutes
+             * @description Nulo si el recurso está inactivo
+             */
+            available_minutes: number | null;
+            /**
+             * Occupancy
+             * @description De 0 a 1; nulo si no hay con qué calcularla
+             */
+            occupancy: number | null;
         };
         /**
          * Role
@@ -1714,6 +2007,39 @@ export interface components {
          * @enum {string}
          */
         ThemeChoice: "system" | "light" | "dark";
+        /** TotalsOut */
+        TotalsOut: {
+            /** Total */
+            total: number;
+            /** Confirmed */
+            confirmed: number;
+            /** Completed */
+            completed: number;
+            /** No Show */
+            no_show: number;
+            /** Cancelled */
+            cancelled: number;
+            /**
+             * Unclosed
+             * @description Confirmadas cuya hora ya pasó
+             */
+            unclosed: number;
+            /**
+             * No Show Rate
+             * @description Inasistencias sobre las cerradas
+             */
+            no_show_rate: number | null;
+            /**
+             * Cancel Rate
+             * @description Canceladas sobre el total
+             */
+            cancel_rate: number | null;
+            /**
+             * Average Wait
+             * @description Minutos entre la llegada y la atención
+             */
+            average_wait: number | null;
+        };
         /** UserCreateIn */
         UserCreateIn: {
             /** Username */
@@ -1955,6 +2281,8 @@ export interface operations {
     list_users_api_v1_users_get: {
         parameters: {
             query?: {
+                /** @description Nombre o usuario */
+                q?: string;
                 limit?: number;
                 offset?: number;
             };
@@ -3288,6 +3616,134 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_report_api_v1_reports_summary_get: {
+        parameters: {
+            query: {
+                /** @description Fecha en la zona de la empresa */
+                from: string;
+                /** @description Inclusive; hasta 366 días */
+                to: string;
+                calendar_id?: string | null;
+                resource_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_csv_api_v1_reports_bookings_csv_get: {
+        parameters: {
+            query: {
+                /** @description Fecha en la zona de la empresa */
+                from: string;
+                /** @description Inclusive; hasta 366 días */
+                to: string;
+                calendar_id?: string | null;
+                resource_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_xlsx_api_v1_reports_report_xlsx_get: {
+        parameters: {
+            query: {
+                /** @description Fecha en la zona de la empresa */
+                from: string;
+                /** @description Inclusive; hasta 366 días */
+                to: string;
+                calendar_id?: string | null;
+                resource_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_dashboard_api_v1_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardOut"];
                 };
             };
         };

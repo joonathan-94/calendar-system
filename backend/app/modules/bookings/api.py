@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import AwareDatetime, BaseModel, Field, StringConstraints
 
+from app.core.search import NO_CONTROL, SearchText
 from app.modules.availability.slots_api import Day
 from app.modules.bookings.application import (
     BookingChanges,
@@ -33,16 +34,12 @@ router = APIRouter(
 )
 CHANGE = [Depends(require(Permission.BOOKINGS_CHANGE_OWN)), Depends(require_csrf)]
 
-NO_CONTROL = r"^[^\x00-\x1f\x7f]*$"
 Subject = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=120, pattern=NO_CONTROL),
 ]
 Reason = Annotated[
     str, StringConstraints(strip_whitespace=True, max_length=160, pattern=NO_CONTROL)
-]
-SearchText = Annotated[
-    str, StringConstraints(strip_whitespace=True, max_length=120, pattern=NO_CONTROL)
 ]
 # Acota los instantes para que la aritmética nunca se salga del calendario.
 Instant = Annotated[
@@ -144,7 +141,7 @@ BookingsDep = Annotated[BookingService, Depends(get_bookings)]
 ActorDep = Annotated[Actor, Depends(get_actor)]
 
 
-def _output(booking: Booking, session: SessionDep, service: BookingService) -> BookingOut:
+def booking_output(booking: Booking, session: SessionDep, service: BookingService) -> BookingOut:
     calendar, resource = booking.calendar, booking.resource
     timezone = resource.timezone or session.company.timezone
     zone = ZoneInfo(timezone)
@@ -192,7 +189,9 @@ def list_bookings(
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> BookingListOut:
     items, total = service.list(actor, BookingFilter(first, last, status, limit, offset, text))
-    return BookingListOut(items=[_output(item, session, service) for item in items], total=total)
+    return BookingListOut(
+        items=[booking_output(item, session, service) for item in items], total=total
+    )
 
 
 @router.get("/affected", dependencies=[Depends(require(Permission.BOOKINGS_READ_ALL))])
@@ -205,7 +204,9 @@ def list_affected(
 ) -> BookingListOut:
     """Próximas confirmadas que quedaron fuera del horario o en un bloqueo (DR-36)."""
     items, total = service.affected(actor, limit, offset)
-    return BookingListOut(items=[_output(item, session, service) for item in items], total=total)
+    return BookingListOut(
+        items=[booking_output(item, session, service) for item in items], total=total
+    )
 
 
 @router.post(
@@ -216,14 +217,14 @@ def list_affected(
 def create_booking(
     data: BookingIn, service: BookingsDep, actor: ActorDep, session: SessionDep
 ) -> BookingOut:
-    return _output(service.create(actor, NewBooking(**data.model_dump())), session, service)
+    return booking_output(service.create(actor, NewBooking(**data.model_dump())), session, service)
 
 
 @router.get("/{booking_id}")
 def read_booking(
     booking_id: uuid.UUID, service: BookingsDep, actor: ActorDep, session: SessionDep
 ) -> BookingOut:
-    return _output(service.get(actor, booking_id), session, service)
+    return booking_output(service.get(actor, booking_id), session, service)
 
 
 @router.patch("/{booking_id}", dependencies=CHANGE)
@@ -235,7 +236,7 @@ def change_booking(
     session: SessionDep,
 ) -> BookingOut:
     changes = BookingChanges(**data.model_dump())
-    return _output(service.change(actor, booking_id, changes), session, service)
+    return booking_output(service.change(actor, booking_id, changes), session, service)
 
 
 @router.post("/{booking_id}/cancel", dependencies=CHANGE)
@@ -247,7 +248,7 @@ def cancel_booking(
     session: SessionDep,
 ) -> BookingOut:
     booking = service.cancel(actor, booking_id, data.version, data.reason or None)
-    return _output(booking, session, service)
+    return booking_output(booking, session, service)
 
 
 @router.get("/{booking_id}/events", dependencies=[Depends(require(Permission.BOOKINGS_HISTORY))])
@@ -308,4 +309,4 @@ def register_step(
     session: SessionDep,
 ) -> BookingOut:
     """Registra la llegada, el inicio, el término o la inasistencia, o deshace el avance."""
-    return _output(service.register(actor, booking_id, data.version, step), session, service)
+    return booking_output(service.register(actor, booking_id, data.version, step), session, service)
