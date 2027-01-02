@@ -58,6 +58,15 @@ Confirmación con motivo opcional. Si la ventana cerró, el botón explica por q
 
 Al crear un bloqueo, o cambiar un horario, un recurso o la zona horaria, un aviso indica cuántas reservas quedaron sin atención y enlaza a la lista. Mientras quede alguna, **Reservas** muestra el aviso. Cada una se resuelve cambiando su horario o cancelándola.
 
+### Ver la agenda
+
+Es la página de inicio de quien tiene `bookings.read_all`. Se elige día o semana, fecha, calendario y recurso; lo elegido queda en la dirección, así que se puede volver atrás. Se actualiza cada minuto.
+
+- El día en columnas muestra el horario de cada recurso, sus bloqueos y la hora actual en su zona. Presionar una reserva abre su tarjeta, con el siguiente paso.
+- La escala se adapta para que la reserva más corta mida al menos 44 px.
+- Con un calendario elegido, lo que otros calendarios ocupan se ve con borde punteado.
+- No hay arrastrar y soltar: mover una reserva exige confirmar el cambio en su detalle.
+
 ### Flujo del día
 
 En la agenda y en el detalle, un botón principal muestra el siguiente paso: **Llegó → Iniciar atención → Terminar**. En el detalle, **Deshacer** está disponible mientras la reserva siga confirmada; en la agenda, durante unos segundos (terminar es definitivo y pide confirmación). El cupo en curso se identifica como **Atender ahora** para quien llega sin cita.
@@ -85,9 +94,9 @@ Agenda del día en letra grande, hora actual destacada, avance de cada reserva (
 
 | Ancho | Agenda |
 |---|---|
-| menor a 768 px | un día, lista por hora, un recurso a la vez |
-| 768–1279 px | un día con columnas por recurso |
-| 1280 px o más | semana o día multirrecurso |
+| menor a 768 px | día o semana como lista por hora, con filtro por recurso |
+| 768–1279 px | día con columnas por recurso; semana como lista |
+| 1280 px o más | día con columnas por recurso; semana en siete columnas |
 | Pantalla de sala | alto contraste y tipografía ampliada |
 
 Televisores antiguos pueden no tener un navegador compatible (ver RNF-01); en ese caso se conecta un equipo o dispositivo con un navegador actual.

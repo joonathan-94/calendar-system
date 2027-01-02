@@ -12,9 +12,11 @@ Aplicación web para gestionar disponibilidad, recursos y reservas. Se adapta a 
 |---|---|
 | ![Pantalla de ingreso en tema claro](docs/images/ingreso-claro.png) | ![Pantalla de ingreso en tema oscuro](docs/images/ingreso-oscuro.png) |
 
+![Agenda del día con una columna por andén](docs/images/agenda.png)
+
 ## Estado del proyecto
 
-En desarrollo. Hoy se puede crear la empresa, ingresar, administrar usuarios y roles, personalizar la apariencia con logo y color, consultar la ayuda integrada, configurar calendarios, recursos, horarios y formularios a partir de 14 plantillas de rubro, registrar bloqueos, y crear, cambiar, atender y cerrar reservas. **Faltan la agenda y la vista de sala**.
+En desarrollo. Hoy se puede crear la empresa, ingresar, administrar usuarios y roles, personalizar la apariencia con logo y color, consultar la ayuda integrada, configurar calendarios, recursos, horarios y formularios a partir de 14 plantillas de rubro, registrar bloqueos, crear, buscar, cambiar, atender y cerrar reservas, y ver la agenda por día y semana. **Falta la vista de sala**.
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -24,7 +26,7 @@ En desarrollo. Hoy se puede crear la empresa, ingresar, administrar usuarios y r
 | F3 | Calendarios, recursos, horarios y plantillas de rubro | Terminada |
 | F4 | Bloqueos y cálculo de cupos | Terminada |
 | F5 | Reservas y flujo del día | Terminada |
-| F6 | Agenda y vista de sala | Pendiente |
+| F6 | Agenda y vista de sala | En curso: agenda y búsqueda listas |
 | F7 | HTTPS, respaldo y guía de despliegue | Pendiente |
 
 El detalle está en el [plan](docs/12_ROADMAP_AND_RISKS.md).
@@ -37,6 +39,8 @@ El detalle está en el [plan](docs/12_ROADMAP_AND_RISKS.md).
 - Zonas horarias y cambios de hora resueltos correctamente.
 
 **Operar el día**
+- Agenda por día y semana, con una columna por recurso.
+- Búsqueda por nombre o por cualquier dato del formulario.
 - Llegada, atención y término de cada reserva.
 - Vista de sala para mostrar la agenda en una pantalla.
 
