@@ -14,14 +14,14 @@ Aplicación web para gestionar disponibilidad, recursos y reservas. Se adapta a 
 
 ## Estado del proyecto
 
-En desarrollo. Hoy se puede crear la empresa, ingresar, administrar usuarios y roles, y editar los datos de la empresa; **las funciones de agendamiento todavía no están disponibles**.
+En desarrollo. Hoy se puede crear la empresa, ingresar, administrar usuarios y roles, personalizar la apariencia con logo y color, y consultar la ayuda integrada; **las funciones de agendamiento todavía no están disponibles**.
 
 | Fase | Contenido | Estado |
 |---|---|---|
 | F0 | Documentación base | Terminada |
 | F1 | Esqueleto: servidor, web, base de datos, temas y pruebas | Terminada |
-| F2 | Acceso, usuarios, permisos y marca de la empresa | En curso: faltan marca y ayuda |
-| F3 | Calendarios, recursos, horarios y plantillas de rubro | Pendiente |
+| F2 | Acceso, usuarios, permisos y marca de la empresa | Terminada |
+| F3 | Calendarios, recursos, horarios y plantillas de rubro | Siguiente |
 | F4 | Bloqueos y cálculo de cupos | Pendiente |
 | F5 | Reservas y flujo del día | Pendiente |
 | F6 | Agenda y vista de sala | Pendiente |
@@ -124,6 +124,19 @@ npm run dev
 ```
 
 Abre <http://localhost:5173> e ingresa con el nombre de usuario y la contraseña del administrador. Usa `localhost`, no `127.0.0.1`: la dirección debe coincidir con `PUBLIC_ORIGIN`.
+
+### Al descargar cambios
+
+En `backend`, con el entorno activado, y luego en `frontend`:
+
+```bash
+pip install -r requirements-dev.txt
+alembic upgrade head
+```
+
+```bash
+npm ci
+```
 
 ### Si algo falla
 

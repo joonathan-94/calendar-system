@@ -20,7 +20,7 @@
 | `POST /auth/logout`, `GET /auth/me`, `POST /auth/password` | sesión |
 | `GET, PATCH /settings` | `settings.manage` |
 | `GET /branding`, `GET /branding/assets/{kind}` | público |
-| `PATCH /settings/branding`, `DELETE /settings/branding` (restaurar) | `settings.manage` |
+| `GET, PATCH /settings/branding`, `DELETE /settings/branding` (restaurar) | `settings.manage` |
 | `PUT, DELETE /settings/branding/assets/{kind}` | `settings.manage` |
 | `GET, POST /users`, `PATCH /users/{id}` | `users.manage` |
 | `POST /users/{id}/reset-password` | `users.manage` |
@@ -55,6 +55,8 @@ Con una contraseña temporal solo se permiten `GET /auth/me`, `POST /auth/passwo
 `POST /users` y `POST /users/{id}/reset-password` devuelven `temporary_password` una única vez. `PATCH /users/{id}` cierra las sesiones de la persona solo si cambia su rol o la desactiva.
 
 `GET /branding` entrega solo nombre, color, tema inicial, mensaje de ingreso y direcciones de las imágenes, porque la pantalla de ingreso las necesita. Las imágenes llevan su `sha256` en la dirección para poder guardarse en caché.
+
+`PUT /settings/branding/assets/{kind}` recibe el archivo como cuerpo de la petición, sin `multipart`. El servidor reconoce el formato por el contenido e ignora el nombre y el tipo declarados. Reduce el logo a 1024 px y el icono a 256 px por lado.
 
 `POST /calendars/from-template` recibe la plantilla, el nombre del calendario y los nombres de los recursos, y crea todo en una transacción.
 
