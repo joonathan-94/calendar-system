@@ -4,6 +4,7 @@ import type { Agenda, AgendaBooking, AgendaResource } from '../../shared/api/cli
 import { formatTime } from '../../shared/dates'
 import { texts } from '../../shared/i18n/es'
 import { SCALE, useReading } from '../../shared/theme/reading'
+import { useMediaQuery } from '../../shared/ui/media'
 import { resourceLabel } from '../catalog/catalog'
 import { toTime } from '../catalog/schedule'
 import {
@@ -23,6 +24,8 @@ const t = texts.agenda
 const ROOMY = 64
 /** Minutos entre la línea de una hora y el centro de su rótulo, que va debajo. */
 const LABEL_MIDDLE = 9
+/** Los televisores 4K agrandan todo en proporción al ancho (ver index.css). */
+const TELEVISION = '(min-width: 188rem)'
 
 /** Una columna por recurso, con el alto según la duración. Lo cerrado queda sombreado. */
 export function DayGrid({
@@ -45,7 +48,8 @@ export function DayGrid({
 }) {
   const bookings = agenda.bookings.filter(({ start_at }) => localDay(start_at) === day)
   // Con la letra más grande las tarjetas crecen igual, para que su texto siga cabiendo.
-  const scale = SCALE[useReading().size]
+  const television = useMediaQuery(TELEVISION)
+  const scale = SCALE[useReading().size] * (television ? (window.innerWidth * 0.008334) / 16 : 1)
   const {
     start,
     end,

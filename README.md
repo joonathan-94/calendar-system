@@ -4,10 +4,10 @@
 
 Aplicación web para agendar y atender reservas, medir el uso de cada recurso y mostrar la jornada en una pantalla. Se adapta a distintos rubros por configuración, sin cambiar el código.
 
-![Panel de inicio con el estado del día, las próximas reservas y la ocupación de cada recurso](docs/images/inicio.png)
+![Calendar System: agenda y reservas para su empresa, con la agenda del día por recurso](docs/images/social-preview.png)
 
 - **Nunca dos reservas en el mismo horario:** lo garantiza la base de datos, aunque dos personas confirmen a la vez.
-- **Sin instalación para quien la usa:** basta un navegador moderno, en computador, tableta o teléfono.
+- **Sin instalación para quien la usa:** basta un navegador moderno, en computador, tableta, teléfono o televisor.
 - **Autoalojada:** cada empresa tiene su propia instancia y su propia base de datos, sin depender de servicios externos.
 
 ## Para quién sirve
@@ -33,6 +33,8 @@ Incluye 14 plantillas que dejan un rubro configurado en pocos pasos.
 ### Operar el día
 
 ![Agenda del día con una columna por recurso](docs/images/agenda.png)
+
+![Panel de inicio con el estado del día, las próximas reservas y la ocupación de cada recurso](docs/images/inicio.png)
 
 - Agenda por día y semana, con una columna por recurso.
 - Llegada, atención y término de cada reserva, con historial de cambios.

@@ -892,7 +892,7 @@ describe('catálogo', () => {
       await userEvent.click(screen.getByRole('button', { name: t.submit }))
 
       expect(await screen.findByRole('alert')).toHaveTextContent('se acaba de ocupar')
-      expect(screen.getByLabelText(texts.slots.duration)).toHaveValue('2')
+      expect(await screen.findByLabelText(texts.slots.duration)).toHaveValue('2')
       await userEvent.click(await screen.findByRole('button', pick))
       expect(await screen.findByLabelText('Bultos')).toHaveValue(4)
       await userEvent.click(screen.getByRole('button', { name: t.submit }))

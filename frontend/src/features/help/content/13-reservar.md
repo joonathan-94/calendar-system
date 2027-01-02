@@ -10,7 +10,7 @@ Una reserva ocupa un recurso en un horario. El sistema solo ofrece horas libres,
 
 1. En **Inicio**, **Agenda** o **Reservas**, presione **Nueva reserva**.
 2. Elija el **Calendario**. Si aparecen **Recurso** y **Duración**, elija lo que necesite o deje **Cualquiera**.
-3. Busque en **Próximos cupos**, o elija una **Fecha** en **Cupos de un día**.
+3. Busque en **Próximos cupos**, o toque un día en **Cupos de un día**. Para más adelante, use **Fecha**.
 4. Presione el horario.
 5. Complete los datos y presione **Reservar**.
 

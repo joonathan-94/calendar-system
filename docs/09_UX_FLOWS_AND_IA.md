@@ -126,10 +126,11 @@ Lo que falta por atender hoy en letra grande, en dos grupos: **Ahora** y **Próx
 
 | Ancho | Agenda |
 |---|---|
-| menor a 768 px | día o semana como lista por hora, con filtro por recurso |
-| 768–1279 px | día con columnas por recurso; semana como lista |
+| menor a 768 px | día como lista por hora, con tira de días y filtros plegables; semana resumida (tres por día) |
+| 768–1279 px | día con columnas por recurso; semana en dos o tres columnas según el espacio |
 | 1280 px o más | día con columnas por recurso; semana en siete columnas |
 | Pantalla de sala | alto contraste y tipografía ampliada |
+| Televisor 4K sin escalado (desde 3008 px) | toda la aplicación crece en proporción al ancho, como en 1080p |
 
 Televisores antiguos pueden no tener un navegador compatible (ver RNF-01); en ese caso se conecta un equipo o dispositivo con un navegador actual.
 

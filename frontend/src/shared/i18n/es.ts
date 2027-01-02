@@ -308,6 +308,8 @@ export const texts = {
     noResources: 'Todavía no hay recursos. Puede crearlos después y volver aquí.',
     summary: (minutes: number, resources: number) =>
       `Bloques de ${minutes} min · ${resources === 1 ? '1 recurso' : `${resources} recursos`}`,
+    upTo: (blocks: number) => `Hasta ${blocks} bloques`,
+    margin: (minutes: number) => `Margen de ${minutes} min`,
   },
   resources: {
     title: 'Recursos',
@@ -452,6 +454,8 @@ export const texts = {
     noDay:
       'No hay cupos ese día. Puede que no se atienda, que esté bloqueado, que esté lleno o que esté fuera del plazo para reservar.',
     ongoing: 'En curso',
+    nextDays: 'Próximos días',
+    count: (total: number) => (total === 1 ? '1 cupo' : `${total} cupos`),
     timezone: (timezone: string) => `hora de ${timezone}`,
   },
   bookings: {
@@ -525,6 +529,9 @@ export const texts = {
     previous: { day: 'Día anterior', week: 'Semana anterior' },
     next: { day: 'Día siguiente', week: 'Semana siguiente' },
     today: 'Hoy',
+    days: 'Días de la semana',
+    filters: 'Filtros',
+    filtersOn: (count: number) => `Filtros (${count})`,
     empty: 'Sin reservas.',
     allCalendars: 'Todos los calendarios',
     allResources: 'Todos los recursos',

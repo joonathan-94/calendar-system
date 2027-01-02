@@ -6,8 +6,6 @@ import { CompactCard } from './CompactCard'
 import { DayBlocks } from './DayBlocks'
 
 const t = texts.agenda
-/** Las que se alcanzan a leer en una semana; el día completo está a un toque. */
-const SHOWN = 25
 
 /** Un día dentro de la semana. */
 export function DaySummary({
@@ -16,6 +14,7 @@ export function DaySummary({
   calendarId,
   companyTimezone,
   highlight,
+  shown,
   onOpen,
   onOpenDay,
 }: {
@@ -24,6 +23,8 @@ export function DaySummary({
   calendarId: string
   companyTimezone: string
   highlight?: string
+  /** Cuántas se muestran; el día completo está a un toque. */
+  shown: number
   onOpen: (booking: AgendaBooking) => void
   onOpenDay: () => void
 }) {
@@ -34,7 +35,7 @@ export function DaySummary({
       <DayBlocks agenda={agenda} day={day} />
       {bookings.length === 0 && <p className="text-muted px-2 text-sm">{t.empty}</p>}
       <ul className="space-y-1.5">
-        {bookings.slice(0, SHOWN).map((booking) => (
+        {bookings.slice(0, shown).map((booking) => (
           <li key={booking.id}>
             <CompactCard
               booking={booking}
@@ -47,7 +48,7 @@ export function DaySummary({
           </li>
         ))}
       </ul>
-      {bookings.length > SHOWN && (
+      {bookings.length > shown && (
         <Button variant="ghost" onClick={onOpenDay}>
           {t.seeAll(bookings.length)}
         </Button>
